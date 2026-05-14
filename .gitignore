@@ -1,0 +1,38 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Editores
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Dependencias (por si en el futuro se migra a Node)
+node_modules/
+.pnpm-store/
+
+# Build artifacts
+dist/
+.cache/
+.parcel-cache/
+
+# Vercel
+.vercel/
+
+# Datos sensibles / drafts
+uploads/
+*.local
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+
+# Borradores de propuestas reales (contienen datos de clientes)
+*-draft.html
+*-cliente-real.html

@@ -1,0 +1,120 @@
+/* global React */
+
+// ============================================================
+// Icons (Lucide-style inline SVG, currentColor stroke)
+// ============================================================
+const Ico = {
+  Grid: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>,
+  Plus: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14"/></svg>,
+  File: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>,
+  Users: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+  Cog: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>,
+  Search: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>,
+  Send: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>,
+  Download: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>,
+  Check: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>,
+  CheckList: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>,
+  X: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l18 18"/></svg>,
+  Sparkles: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/></svg>,
+  ArrowRight: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>,
+  ArrowLeft: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>,
+  Refresh: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>,
+  More: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>,
+  UserPlus: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>,
+  Bolt: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>,
+  Edit: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>,
+  ZoomIn: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>,
+  ZoomOut: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>,
+  Open: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>,
+  Paperclip: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>,
+  FileText: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>,
+};
+
+// Small status dot pill
+function StatusBadge({ status }) {
+  const label = window.STATUS_LABELS[status] || status;
+  return <span className={`prop-status ${status}`}><span className="dot"></span>{label}</span>;
+}
+
+function ModePill({ mode, dense }) {
+  const isStaff = mode === 'staff-aug';
+  return (
+    <span className={`prop-mode-pill ${isStaff ? 'staff' : 'sprint'}`}>
+      {dense ? (isStaff ? 'Staff' : 'Sprint') : (isStaff ? 'Staff Aug' : 'Sprint')}
+    </span>
+  );
+}
+
+function NiuroMark({ size = 22 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="#FFD166" stroke="#050F41" strokeWidth="2"/>
+      <circle cx="32" cy="32" r="4" fill="#050F41"/>
+      <circle cx="20" cy="22" r="2.5" fill="#050F41"/>
+      <circle cx="44" cy="22" r="2.5" fill="#050F41"/>
+      <circle cx="20" cy="42" r="2.5" fill="#050F41"/>
+      <circle cx="44" cy="42" r="2.5" fill="#050F41"/>
+      <line x1="32" y1="32" x2="20" y2="22" stroke="#050F41" strokeWidth="1.5"/>
+      <line x1="32" y1="32" x2="44" y2="22" stroke="#050F41" strokeWidth="1.5"/>
+      <line x1="32" y1="32" x2="20" y2="42" stroke="#050F41" strokeWidth="1.5"/>
+      <line x1="32" y1="32" x2="44" y2="42" stroke="#050F41" strokeWidth="1.5"/>
+    </svg>
+  );
+}
+
+function Sidebar({ route, setRoute, counts }) {
+  const links = [
+    { id: 'dashboard', label: 'Propuestas', icon: Ico.Grid, count: counts.all },
+    { id: 'team', label: 'Equipo', icon: Ico.Users, count: 4 },
+    { id: 'settings', label: 'Ajustes', icon: Ico.Cog },
+  ];
+  return (
+    <aside className="sidebar">
+      <div className="sidebar-brand">
+        <NiuroMark size={26} />
+        <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1 }}>
+          <strong style={{ fontFamily: 'var(--font-heading)', fontSize: 18, color: 'var(--niuro-warm-white)', fontWeight: 700, letterSpacing: '-0.01em' }}>niuro</strong>
+          <span style={{ fontSize: 10, color: 'rgba(250,249,245,0.55)', fontFamily: 'var(--font-mono)', textTransform: 'lowercase', letterSpacing: '0.04em' }}>cotizador</span>
+        </div>
+        <span className="tag">v3.0</span>
+      </div>
+
+      <button className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', marginBottom: 8 }} onClick={() => setRoute({ name: 'new' })}>
+        <Ico.Plus /> Nueva propuesta
+      </button>
+
+      <div className="sidebar-section">Workspace</div>
+      <nav className="sidebar-nav">
+        {links.map(L => (
+          <button key={L.id} className={`sidebar-link ${route.name === L.id ? 'active' : ''}`} onClick={() => setRoute({ name: L.id })}>
+            <L.icon /> {L.label}
+            {L.count != null && <span className="count">{L.count}</span>}
+          </button>
+        ))}
+      </nav>
+
+      <div className="sidebar-section">Filtros rápidos</div>
+      <nav className="sidebar-nav">
+        <button className="sidebar-link" onClick={() => setRoute({ name: 'dashboard', filter: 'staff-aug' })}>
+          <Ico.UserPlus /> Staff Augmentation
+          <span className="count">{counts.staff}</span>
+        </button>
+        <button className="sidebar-link" onClick={() => setRoute({ name: 'dashboard', filter: 'sprint' })}>
+          <Ico.Bolt /> Project Sprint
+          <span className="count">{counts.sprint}</span>
+        </button>
+      </nav>
+
+      <div className="sidebar-footer">
+        <div className="avatar">T</div>
+        <div className="who">
+          <strong>Tomás Ffrench-Davis</strong>
+          <span>tomas@niuro.io</span>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+// expose to other JSX files
+window.NiuroUI = { Ico, StatusBadge, ModePill, Sidebar, NiuroMark };

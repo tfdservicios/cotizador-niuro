@@ -1,0 +1,680 @@
+/* global React */
+const { useState, useEffect, useRef, useMemo, useCallback } = React;
+
+// ============================================================
+// CHAT STATE MACHINE
+// step order per mode. Each step has a question and a handler
+// that updates the proposal draft.
+// ============================================================
+const STAFF_STEPS = ['client_name', 'industry', 'country', 'role', 'transcript', 'pricing', 'notes', 'ready'];
+const SPRINT_STEPS = ['client_name', 'industry', 'country', 'duration', 'start_date', 'transcript', 'pricing', 'notes', 'ready'];
+
+function QUESTIONS(mode) {
+  const greeting = "Hola. Soy el cotizador de Niuro. Voy a armar tu propuesta paso a paso, y vas viendo cómo queda en el panel de la derecha. Cuando tenga lo esencial te aviso para que generemos el borrador completo con IA.";
+  const common = {
+    client_name: "¿Para qué cliente es la propuesta? Solo el nombre.",
+    industry: "Bacán. ¿En qué rubro / industria está {client}?",
+    country: "¿En qué país opera? (Chile, México, Colombia…)",
+    transcript: "Pégame la **transcripción** de la reunión con {client}. Mientras más completa, mejor sale el contexto. Si no tienes, escribe \"sin transcripción\" y seguimos.",
+    notes: "¿Hay **notas adicionales**, PRD o descripción de cargo que quieras agregar? Si no, escribe \"no\" y arrancamos a generar.",
+    ready: "✅ Tengo todo lo necesario. ¿Genero el borrador ahora?",
+  };
+  if (mode === 'staff-aug') {
+    return {
+      greeting,
+      ...common,
+      role: "¿Qué **perfil / rol** vamos a buscar para {client}? Ej: \"Senior Full Stack Developer · Django + Flutter\".",
+      pricing: "Pricing del rol. Pégame: **moneda, monto mensual mínimo y máximo** (costo empresa). Ej: \"CLP 4.200.000 a 4.500.000\" o \"USD 6500 a 7200\".",
+    };
+  }
+  return {
+    greeting,
+    ...common,
+    duration: "¿Cuántos **meses** dura el sprint? Ej: \"3 meses\".",
+    start_date: "¿Cuándo es la **fecha oficial de inicio** del sprint? Formato: AAAA-MM-DD (ej: 2026-06-15).",
+    pricing: "Pricing del sprint. Pégame: **precio total + estructura de pagos**. Ej: \"USD 13500 total. 20% al inicio el 20-abr, después 3 cuotas mensuales iguales\". Si tienes fechas exactas, mejor.",
+  };
+}
+
+// ============================================================
+// PARSERS — turn freeform user input into structured fields
+// ============================================================
+function parseMonthlyPricing(text) {
+  // Detect currency
+  let currency = 'USD';
+  if (/\bCLP\b|chilenos?|pesos? chilen/i.test(text)) currency = 'CLP';
+  else if (/\bMXN\b|mexican|pesos? mexic/i.test(text)) currency = 'MXN';
+  else if (/\bUSD\b|d[oó]lar/i.test(text)) currency = 'USD';
+
+  // Find numbers (handle dot/comma thousands)
+  const nums = [];
+  const re = /([\d][\d.,]*)/g;
+  let m;
+  while ((m = re.exec(text))) {
+    const raw = m[1].replace(/[\.,]/g, '');
+    const n = parseInt(raw, 10);
+    if (!isNaN(n) && n > 100) nums.push(n);
+  }
+  if (nums.length === 0) return { currency, monthlyMin: null, monthlyMax: null };
+  // If CLP and looks like a single small number followed by hundreds-thousands, multiply
+  const sorted = [...nums].sort((a, b) => a - b);
+  return {
+    currency,
+    monthlyMin: sorted[0],
+    monthlyMax: sorted[1] || null,
+    iva: !/sin\s+iva/i.test(text),
+  };
+}
+
+function parseSprintPricing(text) {
+  let currency = 'USD';
+  if (/\bCLP\b/i.test(text)) currency = 'CLP';
+  else if (/\bMXN\b/i.test(text)) currency = 'MXN';
+
+  // Find numbers
+  const re = /([\d][\d.,]*)/g;
+  const nums = [];
+  let m;
+  while ((m = re.exec(text))) {
+    const raw = m[1].replace(/[\.,]/g, '');
+    const n = parseInt(raw, 10);
+    if (!isNaN(n) && n >= 100) nums.push(n);
+  }
+  const total = nums.length ? Math.max(...nums) : null;
+  return { currency, total, iva: false };
+}
+
+function buildSprintMilestones(total, startDateISO, n = 4) {
+  if (!total || !startDateISO) return [];
+  // 20% setup fee + (n-1) equal monthly installments
+  const setup = Math.round(total * 0.20);
+  const remaining = total - setup;
+  const per = Math.floor(remaining / (n - 1));
+  const last = remaining - per * (n - 2);
+  const milestones = [];
+  const startDate = new Date(startDateISO + 'T00:00:00');
+  milestones.push({ date: startDateISO, amount: setup, note: 'Setup fee · 20%' });
+  for (let i = 1; i < n; i++) {
+    const d = new Date(startDate);
+    d.setMonth(d.getMonth() + i);
+    const iso = d.toISOString().slice(0, 10);
+    milestones.push({
+      date: iso,
+      amount: i === n - 1 ? last : per,
+      note: i === n - 1 ? 'Cuota final · entrega' : `Cuota ${i}`,
+    });
+  }
+  return milestones;
+}
+
+// ============================================================
+// BUILDER COMPONENT
+// ============================================================
+function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
+  const { Ico, ModePill } = window.NiuroUI;
+  const [proposal, setProposal] = useState(initialProposal);
+  const isExisting = !!initialProposal.id;
+
+  // Chat state
+  const Q = useMemo(() => QUESTIONS(proposal.mode), [proposal.mode]);
+  const STEPS = proposal.mode === 'sprint' ? SPRINT_STEPS : STAFF_STEPS;
+
+  const [step, setStep] = useState(isExisting ? 'ready' : 'client_name');
+  const [messages, setMessages] = useState(() => {
+    if (isExisting) {
+      return [{
+        role: 'bot',
+        text: `Cargué la propuesta de **${initialProposal.client.name}**. Puedes editarla aquí, o pedirme cambios específicos al borrador en el panel de la derecha.`,
+      }];
+    }
+    return [
+      { role: 'bot', text: Q.greeting },
+      { role: 'bot', text: Q.client_name },
+    ];
+  });
+  const [input, setInput] = useState('');
+  const [thinking, setThinking] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [showChecklist, setShowChecklist] = useState(false);
+  const [zoom, setZoom] = useState(0.7);
+  const [view, setView] = useState('preview'); // preview | source
+
+  const scrollRef = useRef(null);
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }, [messages, thinking]);
+
+  // ============================================================
+  // Live preview
+  // ============================================================
+  const proposalHtml = useMemo(() => {
+    // Always inline CSS — srcdoc iframes are opaque-origin and can't resolve
+    // relative stylesheet paths against the parent.
+    return window.NiuroTemplates.renderDocumentStandalone(proposal, proposalCss || '');
+  }, [proposal, proposalCss]);
+
+  // ============================================================
+  // Helpers
+  // ============================================================
+  const pushBot = (text) => setMessages(prev => [...prev, { role: 'bot', text }]);
+  const pushUser = (text, kind) => setMessages(prev => [...prev, { role: 'user', text, kind }]);
+
+  const updateProposal = useCallback((patch) => {
+    setProposal(prev => {
+      const next = typeof patch === 'function' ? patch(prev) : { ...prev, ...patch };
+      // initial / logo colour fallbacks
+      if (patch.client && patch.client.name && !next.client.initial) {
+        next.client = { ...next.client, initial: next.client.name.charAt(0).toUpperCase() };
+      }
+      return next;
+    });
+  }, []);
+
+  // ============================================================
+  // Step handler — runs when user submits the current step
+  // ============================================================
+  // Sanitize a short field — strip HTML, collapse whitespace, hard cap.
+  function sanitizeShort(text, maxLen = 80) {
+    return String(text)
+      .replace(/<[^>]*>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, maxLen);
+  }
+  // Detect "user pasted a whole transcript into a short-field step".
+  function looksLikeBigPaste(text) {
+    return text.length > 120 || text.split(/\n/).length > 2;
+  }
+
+  function handleStep(rawInput) {
+    const text = rawInput.trim();
+    if (!text) return;
+
+    // Guard: pasos cortos no deben aceptar transcripciones gigantes
+    const isShortStep = ['client_name', 'industry', 'country', 'role', 'duration', 'start_date'].includes(step);
+    if (isShortStep && looksLikeBigPaste(text)) {
+      pushUser(text.slice(0, 160) + (text.length > 160 ? '…' : ''));
+      setThinking(true);
+      setTimeout(() => {
+        setThinking(false);
+        pushBot(`Eso parece más largo de lo que esperaba para este paso. ¿Querías pegar la **transcripción**? Si es así, dime solo el dato corto que te pedí y más adelante te pido la transcripción completa.`);
+      }, 350);
+      setInput('');
+      return;
+    }
+
+    const advance = (nextStep, botMsgKey, ctx = {}) => {
+      pushUser(text);
+      setThinking(true);
+      setTimeout(() => {
+        setThinking(false);
+        const qText = (Q[botMsgKey] || '').replace('{client}', ctx.client || proposal.client.name || 'el cliente');
+        pushBot(qText);
+        setStep(nextStep);
+      }, 380);
+    };
+
+    if (step === 'client_name') {
+      const color = ['#0ea5e9', '#7c3aed', '#16a34a', '#dc2626', '#f59e0b', '#0891b2'][Math.floor(Math.random() * 6)];
+      const name = sanitizeShort(text, 60);
+      updateProposal(prev => ({
+        ...prev,
+        client: { ...prev.client, name, initial: name.charAt(0).toUpperCase(), logoColor: color },
+      }));
+      advance('industry', 'industry', { client: name });
+    }
+    else if (step === 'industry') {
+      updateProposal(prev => ({ ...prev, client: { ...prev.client, industry: sanitizeShort(text, 60) } }));
+      advance('country', 'country');
+    }
+    else if (step === 'country') {
+      updateProposal(prev => ({ ...prev, client: { ...prev.client, country: sanitizeShort(text, 40) } }));
+      if (proposal.mode === 'staff-aug') advance('role', 'role');
+      else advance('duration', 'duration');
+    }
+    else if (step === 'role') {
+      updateProposal({ role: sanitizeShort(text, 80) });
+      advance('transcript', 'transcript');
+    }
+    else if (step === 'duration') {
+      updateProposal({ duration: sanitizeShort(text, 30) });
+      advance('start_date', 'start_date');
+    }
+    else if (step === 'start_date') {
+      // accept AAAA-MM-DD or similar
+      const m = text.match(/(\d{4})[\-\/](\d{1,2})[\-\/](\d{1,2})/);
+      let iso = null;
+      if (m) {
+        iso = `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+      }
+      updateProposal(prev => ({ ...prev, pricing: { ...prev.pricing, startDate: iso || text } }));
+      advance('transcript', 'transcript');
+    }
+    else if (step === 'transcript') {
+      const isShort = text.length < 40 || /sin\s+transcripci/i.test(text);
+      // Don't show full transcript in chat — show a pill
+      const preview = isShort ? text : `Transcripción recibida (${text.length.toLocaleString()} caracteres)`;
+      pushUser(preview, isShort ? null : 'transcript');
+      updateProposal({ transcript: isShort ? '' : text });
+      setThinking(true);
+      setTimeout(() => {
+        setThinking(false);
+        pushBot(isShort
+          ? "Sin transcripción, sin drama. Voy a apoyarme en lo que ya tengo del contexto. " + Q.pricing
+          : `Listo. Cuando generemos el borrador, voy a leer la transcripción completa para sacar contexto, dolor, stakeholders y el stack. ` + Q.pricing);
+        setStep('pricing');
+      }, 400);
+    }
+    else if (step === 'pricing') {
+      pushUser(text);
+      setThinking(true);
+      setTimeout(() => {
+        setThinking(false);
+        if (proposal.mode === 'staff-aug') {
+          const parsed = parseMonthlyPricing(text);
+          updateProposal(prev => ({ ...prev, pricing: { ...prev.pricing, ...parsed } }));
+          const summary = parsed.monthlyMin
+            ? `Anoté: **${parsed.currency} ${parsed.monthlyMin.toLocaleString('es-CL')}${parsed.monthlyMax ? ' a ' + parsed.monthlyMax.toLocaleString('es-CL') : ''} / mes**${parsed.iva ? ' + IVA' : ''}.\n\n${Q.notes}`
+            : "No te pillé bien los montos. Igual seguimos — los podemos editar después. " + Q.notes;
+          pushBot(summary);
+        } else {
+          const parsed = parseSprintPricing(text);
+          updateProposal(prev => {
+            const merged = { ...prev.pricing, ...parsed };
+            if (parsed.total && prev.pricing.startDate) {
+              merged.milestones = buildSprintMilestones(parsed.total, prev.pricing.startDate, 4);
+            }
+            return { ...prev, pricing: merged };
+          });
+          const summary = parsed.total
+            ? `Anoté: **total ${parsed.currency} ${parsed.total.toLocaleString('en-US')}**, dividido en 20% al setup + 3 cuotas mensuales iguales. Lo ves al lado.\n\n${Q.notes}`
+            : "No te pillé el monto total. Igual seguimos — lo podemos editar después. " + Q.notes;
+          pushBot(summary);
+        }
+        setStep('notes');
+      }, 500);
+    }
+    else if (step === 'notes') {
+      const has = !/^no\.?$/i.test(text) && text.length > 3;
+      pushUser(text);
+      if (has) updateProposal({ notes: text });
+      setThinking(true);
+      setTimeout(() => {
+        setThinking(false);
+        pushBot(Q.ready);
+        setStep('ready');
+      }, 380);
+    }
+    else if (step === 'ready') {
+      // Free-form refinement — pretend Claude refines
+      pushUser(text);
+      handleRefine(text);
+    }
+
+    setInput('');
+  }
+
+  // ============================================================
+  // AI generation — uses window.claude.complete when available
+  // ============================================================
+  async function handleGenerate() {
+    if (generating) return;
+    setGenerating(true);
+    pushBot("Dale, leo la transcripción y armo el borrador completo. Esto toma unos segundos.");
+    setThinking(true);
+
+    const promptObj = {
+      mode: proposal.mode,
+      client: proposal.client,
+      role: proposal.role,
+      duration: proposal.duration,
+      pricing: proposal.pricing,
+      transcript: proposal.transcript,
+      notes: proposal.notes,
+    };
+
+    const sysPrompt = `Eres el cotizador de Niuro. Lee el contexto y genera el contenido editorial de la propuesta en JSON.
+
+Reglas de voz Niuro (NO negociables):
+- Primera persona plural: nosotros, nuestro equipo, proponemos.
+- Tono founder a founder, cercano, directo.
+- NUNCA uses: guion largo (—), potenciar, robusto, transformador, seamless, sinergias, crucial, llevar al siguiente nivel, adicionalmente, leverage, empower.
+- Textos de cards: máximo 2 frases, máximo 35 palabras cada uno.
+- Sin inventos: si falta un dato, escribe "Pendiente por confirmar".
+
+Contexto: ${JSON.stringify(promptObj)}
+
+Devuelve SOLO JSON válido con esta forma:
+{
+  "summary": "3 líneas de resumen ejecutivo para el blue-box",
+  "contextParagraph": "1 párrafo de contexto del cliente",
+  "dataPoints": ["bullet 1", "bullet 2", "bullet 3", "bullet 4", "bullet 5"],
+  "objectiveCards": [ {"title":"…","body":"…","pill":"…"}, ... 4 cards ],
+  "scopeCards": [ {"title":"…","body":"…"}, ... 6 cards ],
+  "governanceCards": [ {"title":"…","body":"…","pill":"…"}, ... 4 cards ],
+  "roadmap": [ {"period":"Semanas 1-2","label":"Onboarding","focus":"…","activities":["…","…","…"],"milestone":"…"}, ... 4 ],
+  "risks": [ {"title":"…","body":"…"}, ... 4 ]
+}`;
+
+    let parsed = null;
+    try {
+      if (window.claude && window.claude.complete) {
+        const result = await window.claude.complete(sysPrompt);
+        // Try parse JSON from response
+        const match = result.match(/\{[\s\S]*\}/);
+        if (match) parsed = JSON.parse(match[0]);
+      }
+    } catch (err) {
+      console.warn('AI generation failed, falling back to template defaults', err);
+    }
+
+    setThinking(false);
+
+    if (parsed) {
+      updateProposal(prev => ({
+        ...prev,
+        summary: parsed.summary || prev.summary,
+        context: {
+          paragraph: parsed.contextParagraph,
+          dataPoints: parsed.dataPoints || [],
+        },
+        cards: {
+          objective: (parsed.objectiveCards || []).map(c => ({ ...c, icon: '▤' })),
+          scope: (parsed.scopeCards || []).map(c => ({ ...c, icon: '✦' })),
+          governance: (parsed.governanceCards || []).map(c => ({ ...c, icon: '◆' })),
+        },
+        roadmap: parsed.roadmap || prev.roadmap,
+        risks: (parsed.risks || []).map(r => ({ ...r, icon: '!' })),
+        generated: true,
+      }));
+      pushBot("Listo. Borrador generado leyendo la transcripción. Revisa la derecha — todo lo que esté marcado como **Pendiente por confirmar** son datos que faltan en lo que me pasaste. Abre el checklist arriba a la derecha para repasar.");
+    } else {
+      // Fallback — populate with realistic placeholder narrative that uses what we have
+      const c = proposal.client.name || 'el cliente';
+      const ind = proposal.client.industry || 'su industria';
+      updateProposal(prev => ({
+        ...prev,
+        summary: `Entendemos que ${c} necesita ${proposal.mode === 'sprint' ? 'un resultado entregado en fechas exactas, sin pagar por horas ni perfiles mensuales' : 'sumar un perfil senior que entre rápido, se integre al negocio y se haga cargo de una pieza crítica de la operación'}. Nuestra propuesta acompaña con velocidad, validación y encaje real con el contexto del cliente, presentando ${proposal.mode === 'sprint' ? 'un sprint con entregables, fechas y precio cerrado' : 'una shortlist validada en 6 a 10 días y seguimiento activo durante toda la integración'}. El objetivo es claro: reducir riesgo, acelerar ejecución y proteger el resultado del servicio desde el primer mes.`,
+        context: {
+          paragraph: `${c} opera en ${ind}. Esta propuesta nace de la conversación con el equipo del cliente para resolver una necesidad puntual con velocidad y ownership real desde Niuro.`,
+          dataPoints: [
+            `Industria y foco: ${ind}.`,
+            `Stack y capacidades objetivo: ${proposal.role || window.PENDING_HTML}.`,
+            'Retos principales: ' + window.PENDING_HTML,
+            'Urgencia: arranque inmediato para no perder tracción.',
+            'Stakeholders involucrados: ' + window.PENDING_HTML,
+          ],
+        },
+        generated: true,
+      }));
+      pushBot("Borrador generado con los datos que tengo. Si quieres que afine algún bloque, pídemelo directo (ej: \"vuelve a escribir el contexto enfocado en data\"). Revisa la derecha y abre el checklist para ver lo pendiente.");
+    }
+
+    setStep('ready');
+    setGenerating(false);
+  }
+
+  async function handleRefine(instruction) {
+    setThinking(true);
+    try {
+      if (window.claude && window.claude.complete) {
+        const sysPrompt = `Eres el cotizador de Niuro refinando una propuesta ya generada.
+Voz Niuro: founder a founder, primera persona plural, sin guion largo, sin "potenciar/robusto/transformador".
+Cards: máximo 35 palabras y 2 frases.
+
+Propuesta actual: ${JSON.stringify({
+  client: proposal.client,
+  summary: proposal.summary,
+  context: proposal.context,
+  cards: proposal.cards,
+})}
+
+Instrucción del usuario: "${instruction}"
+
+Responde en JSON con SOLO los campos que cambiaste (puede ser cualquier subset de):
+{"summary":"…","contextParagraph":"…","dataPoints":[…],"objectiveCards":[…],"scopeCards":[…],"governanceCards":[…]}
+Conserva la estructura (4 cards de objetivo, 6 de scope, 4 de governance).
+Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 frase, en voz Niuro).`;
+        const result = await window.claude.complete(sysPrompt);
+        const match = result.match(/\{[\s\S]*\}/);
+        const explainLine = result.split(/\}\s*\n?/).pop().trim();
+        if (match) {
+          const parsed = JSON.parse(match[0]);
+          updateProposal(prev => {
+            const next = { ...prev };
+            if (parsed.summary) next.summary = parsed.summary;
+            if (parsed.contextParagraph) next.context = { ...next.context, paragraph: parsed.contextParagraph };
+            if (parsed.dataPoints) next.context = { ...next.context, dataPoints: parsed.dataPoints };
+            if (parsed.objectiveCards) next.cards = { ...next.cards, objective: parsed.objectiveCards.map(c => ({ ...c, icon: '▤' })) };
+            if (parsed.scopeCards) next.cards = { ...next.cards, scope: parsed.scopeCards.map(c => ({ ...c, icon: '✦' })) };
+            if (parsed.governanceCards) next.cards = { ...next.cards, governance: parsed.governanceCards.map(c => ({ ...c, icon: '◆' })) };
+            return next;
+          });
+          setThinking(false);
+          pushBot(explainLine || "Listo, refiné el bloque que me pediste. Mira el preview a la derecha.");
+          return;
+        }
+      }
+    } catch (e) { /* fall through */ }
+    setThinking(false);
+    pushBot("Anoté el cambio que pediste. Si quieres que sea más quirúrgico, dime exactamente qué card o bloque editar y con qué tono.");
+  }
+
+  function handleDownload() {
+    const html = window.NiuroTemplates.renderDocumentStandalone(proposal, proposalCss || '');
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const safeName = (proposal.client.name || 'cliente').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+    a.href = url;
+    a.download = `propuesta-${proposal.mode === 'sprint' ? 'sprint' : 'staff-aug'}-${safeName}.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // ============================================================
+  // Progress indicator
+  // ============================================================
+  const progressSteps = STEPS.filter(s => s !== 'ready');
+  const currentIdx = step === 'ready' ? progressSteps.length : progressSteps.indexOf(step);
+
+  // Quick replies depending on step
+  const quickReplies = useMemo(() => {
+    if (step === 'industry' && proposal.mode === 'staff-aug') return ['Fintech', 'Retail & Data', 'SaaS B2B', 'HealthTech'];
+    if (step === 'country') return ['Chile', 'México', 'Colombia'];
+    if (step === 'transcript') return ['Sin transcripción'];
+    if (step === 'notes') return ['No, vamos a generar'];
+    return null;
+  }, [step, proposal.mode]);
+
+  const checklist = useMemo(() => window.NiuroTemplates.generateChecklist(proposal), [proposal]);
+  const [checked, setChecked] = useState({});
+  const doneCount = Object.values(checked).filter(Boolean).length;
+
+  // ============================================================
+  // RENDER
+  // ============================================================
+  return (
+    <>
+      <div className="topbar">
+        <button className="icon-btn" onClick={() => { onSave && onSave(proposal); setRoute({ name: 'dashboard' }); }} title="Volver">
+          <Ico.ArrowLeft />
+        </button>
+        <div>
+          <div className="crumb">propuesta · {proposal.mode === 'sprint' ? 'project sprint' : 'staff augmentation'}</div>
+          <h1>{proposal.client.name || 'Nueva propuesta'}</h1>
+        </div>
+        <div className="topbar-actions">
+          <button className={`btn btn-ghost ${showChecklist ? '' : ''}`} onClick={() => setShowChecklist(s => !s)}>
+            <Ico.CheckList /> Checklist <span style={{ background: 'var(--niuro-amber-subtle)', color: '#8A6500', fontSize: 11, padding: '1px 6px', borderRadius: 4, fontWeight: 700 }}>{checklist.length - doneCount}</span>
+          </button>
+          {proposal.generated && <button className="btn btn-ghost" onClick={() => handleGenerate()}><Ico.Refresh /> Regenerar</button>}
+          {!proposal.generated && step === 'ready' && (
+            <button className="btn btn-navy" onClick={handleGenerate} disabled={generating}>
+              <Ico.Sparkles /> {generating ? 'Generando…' : 'Generar borrador'}
+            </button>
+          )}
+          <button className="btn btn-primary" onClick={handleDownload}>
+            <Ico.Download /> Descargar HTML
+          </button>
+        </div>
+      </div>
+
+      <div className="builder" style={{ gridTemplateColumns: showChecklist ? '460px 1fr 380px' : '460px 1fr' }}>
+        {/* ====================== CHAT ====================== */}
+        <div className="chat-pane">
+          <div className="chat-header">
+            <ModePill mode={proposal.mode} />
+            <div className="client-name">
+              <strong>{proposal.client.name || 'Recopilando datos…'}</strong>
+              {proposal.client.industry && ` · ${proposal.client.industry}`}
+            </div>
+          </div>
+
+          <div className="chat-progress">
+            {progressSteps.map((s, i) => (
+              <div key={s} className={`step ${i < currentIdx ? 'done' : i === currentIdx ? 'active' : ''}`}></div>
+            ))}
+          </div>
+
+          <div className="chat-scroll" ref={scrollRef}>
+            {messages.map((m, i) => (
+              <div key={i} className={`msg ${m.role}`}>
+                <div className="av"></div>
+                <div className={`msg-bubble ${m.kind === 'transcript' ? 'transcript-pill' : ''}`}
+                     dangerouslySetInnerHTML={{ __html: renderInline(m.text) }} />
+              </div>
+            ))}
+            {thinking && (
+              <div className="msg bot">
+                <div className="av"></div>
+                <div className="thinking"><span className="dot"></span><span className="dot"></span><span className="dot"></span></div>
+              </div>
+            )}
+          </div>
+
+          <div className="chat-input">
+            {quickReplies && (
+              <div className="chip-suggestions">
+                {quickReplies.map(qr => (
+                  <button key={qr} onClick={() => handleStep(qr)}>{qr}</button>
+                ))}
+              </div>
+            )}
+            {step === 'ready' && !proposal.generated && (
+              <div className="chip-suggestions">
+                <button onClick={handleGenerate}><Ico.Sparkles /> Sí, genera el borrador</button>
+              </div>
+            )}
+            <div className="chat-input-row">
+              <textarea
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleStep(input);
+                  }
+                }}
+                placeholder={
+                  step === 'transcript' ? 'Pega la transcripción acá (Shift+Enter para nueva línea)…'
+                  : step === 'ready' ? (proposal.generated ? 'Pide un cambio: "reescribe el contexto enfocado en data"…' : 'Escribe "sí" o pídele cambios al cotizador…')
+                  : 'Escribe tu respuesta… (Enter para enviar)'
+                }
+                rows={step === 'transcript' ? 3 : 1}
+              />
+              <button className="send-btn" onClick={() => handleStep(input)} disabled={!input.trim()}>
+                <Ico.Send />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* ====================== PREVIEW ====================== */}
+        <div className="preview-pane">
+          <div className="preview-toolbar">
+            <div className="tabs">
+              <button className={view === 'preview' ? 'active' : ''} onClick={() => setView('preview')}>Vista previa</button>
+              <button className={view === 'source' ? 'active' : ''} onClick={() => setView('source')}>Código HTML</button>
+            </div>
+            <span className="status"><span className="dot"></span> Live · se actualiza al chatear</span>
+            <div className="grow"></div>
+            <div className="zoom-group">
+              <button onClick={() => setZoom(z => Math.max(0.4, z - 0.1))}><Ico.ZoomOut /></button>
+              <span>{Math.round(zoom * 100)}%</span>
+              <button onClick={() => setZoom(z => Math.min(1.2, z + 0.1))}><Ico.ZoomIn /></button>
+            </div>
+            <button className="btn btn-ghost btn-sm" onClick={() => {
+              const w = window.open('', '_blank');
+              w.document.write(proposalHtml);
+              w.document.close();
+            }}>
+              <Ico.Open /> Abrir en pestaña
+            </button>
+          </div>
+
+          {view === 'preview' ? (
+            <div className="preview-stage">
+              <div className="preview-frame" style={{ transform: `scale(${zoom})` }}>
+                <iframe
+                  srcDoc={proposalHtml}
+                  title="Vista previa propuesta"
+                  style={{ width: 880, height: 4 * 1080 }}
+                />
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--niuro-gray)', fontFamily: 'var(--font-mono)', marginTop: 6 }}>
+                — 4 páginas · imprime a PDF desde Chrome (Cmd+P) —
+              </div>
+            </div>
+          ) : (
+            <div style={{ flex: 1, overflow: 'auto', padding: 20, background: 'var(--niuro-rich-black)' }}>
+              <pre style={{ margin: 0, fontFamily: 'var(--font-mono)', fontSize: 11, color: '#9CDCFE', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
+                {proposalHtml}
+              </pre>
+            </div>
+          )}
+        </div>
+
+        {/* ====================== CHECKLIST ====================== */}
+        {showChecklist && (
+          <div className="checklist-panel">
+            <div className="checklist-header">
+              <h3>Checklist de revisión</h3>
+              <button className="icon-btn" onClick={() => setShowChecklist(false)}><Ico.X /></button>
+            </div>
+            <div className="checklist-summary">
+              <strong>{doneCount} / {checklist.length}</strong> revisados · {checklist.filter(c => c.kind === 'pending').length} pendientes críticos
+            </div>
+            <div className="checklist-list">
+              {checklist.map((c, i) => (
+                <div key={i} className={`check-item ${checked[i] ? 'done' : ''}`} onClick={() => setChecked(s => ({ ...s, [i]: !s[i] }))}>
+                  <div className="check-box"><Ico.Check /></div>
+                  <div className="check-text">
+                    <span className={`kind ${c.kind}`}>
+                      {c.kind === 'pending' ? 'pendiente' : c.kind === 'review' ? 'revisar' : 'ok'}
+                    </span>
+                    <span dangerouslySetInnerHTML={{ __html: c.text }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+// Render markdown-ish inline: **bold** + line breaks
+function renderInline(text) {
+  if (!text) return '';
+  let out = String(text)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br>');
+  return out;
+}
+
+window.NiuroBuilder = Builder;

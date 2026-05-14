@@ -1,0 +1,500 @@
+/* ============================================================
+   Niuro Proposal Template — themed with Niuro design system
+   Navy primary, Gold accent, Cobalt secondary, Warm parchment surfaces.
+   Lives inside the preview iframe srcdoc (embedded as JS string).
+   Built to print to PDF cleanly via Cmd+P on Chrome.
+   ============================================================ */
+:root {
+  /* Niuro palette */
+  --navy:         #050F41;
+  --navy-2:       #0B1B5E;
+  --gold:         #FFD166;
+  --gold-soft:    #FFE7A6;
+  --gold-bg:      #FFF6E0;
+  --cobalt:       #3B5FE5;
+  --cobalt-bg:    #EEF0FB;
+  --cobalt-bord:  #D7DEF7;
+
+  --warm-white:   #FAF9F5;
+  --parchment:    #F5F0E8;
+  --cream:        #FFFDF5;
+  --paper:        #FFFFFF;
+
+  --bord-soft:    #E8E6DC;
+  --bord-med:     #D4D1C4;
+
+  --ink-1:        #050F41;
+  --ink-2:        #3F4868;
+  --ink-3:        #6B7280;
+  --ink-muted:    #94989F;
+
+  --warn-bg:      #FDF2EE;
+  --warn-bord:    #F0CBB8;
+  --warn-ink:     #B23A1A;
+
+  /* Compat with previous variable names */
+  --primary:      var(--navy);
+  --secondary:    var(--ink-2);
+  --background:   var(--warm-white);
+  --surface:      var(--parchment);
+  --border:       var(--bord-soft);
+  --text-main:    var(--ink-1);
+  --text-muted:   var(--ink-3);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 30px 40px;
+  color: var(--text-main);
+  background-color: var(--warm-white);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--ink-1);
+  margin: 0;
+  line-height: 1.2;
+  font-family: 'Host Grotesk', 'Inter', sans-serif;
+  letter-spacing: -0.005em;
+}
+
+/* ============================================================
+   PAGE — gold top accent + warm card surface
+   ============================================================ */
+.page {
+  position: relative;
+  min-height: 980px;
+  margin-bottom: 32px;
+  padding: 28px 28px 30px;
+  page-break-after: always;
+  background-color: var(--paper);
+  border: 1px solid var(--bord-soft);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.page::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  background: var(--gold);
+  z-index: 2;
+}
+.page:last-child { margin-bottom: 0; min-height: auto; page-break-after: auto; }
+
+@media print {
+  body { background-color: white; padding: 0; }
+  .page {
+    page-break-after: always;
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border: none;
+    border-radius: 0;
+    min-height: auto;
+  }
+  .page::before { display: block; }
+  .page:last-child { page-break-after: auto; }
+}
+
+/* ============================================================
+   HEADER — client + Niuro logos
+   ============================================================ */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+  padding-bottom: 16px;
+  padding-top: 4px;
+  border-bottom: 1px solid var(--bord-soft);
+}
+.logo-client {
+  display: flex; align-items: center;
+  height: 60px;
+  font-weight: 700;
+  color: var(--navy);
+  font-size: 18px;
+}
+.logo-client img {
+  height: 56px; width: auto;
+  object-fit: contain;
+}
+.logo-client .placeholder {
+  height: 50px;
+  padding: 0 14px;
+  border: 1.5px dashed var(--cobalt-bord);
+  border-radius: 6px;
+  display: flex; align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cobalt);
+  background: var(--cobalt-bg);
+  font-family: 'Host Grotesk', sans-serif;
+  letter-spacing: -0.01em;
+}
+.logo-niuro {
+  height: 50px;
+  object-fit: contain;
+}
+
+/* ============================================================
+   DOC TITLE
+   ============================================================ */
+.doc-title { text-align: center; margin-bottom: 18px; }
+.doc-title h1 {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 5px;
+  color: var(--navy);
+  font-family: 'Host Grotesk', sans-serif;
+  letter-spacing: -0.01em;
+}
+.doc-title .date {
+  color: var(--ink-3);
+  font-size: 11px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  letter-spacing: 0.04em;
+}
+
+/* ============================================================
+   BLUE-BOX (executive summary)
+   Re-themed: parchment surface, navy text, gold accent bar
+   ============================================================ */
+.blue-box {
+  background-color: var(--parchment);
+  border-radius: 10px;
+  padding: 18px 18px 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--bord-soft);
+  position: relative;
+  overflow: hidden;
+}
+.blue-box::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; bottom: 0;
+  width: 3px;
+  background: var(--gold);
+}
+.blue-box-header {
+  display: flex; justify-content: space-between;
+  font-weight: 700; margin-bottom: 10px;
+  color: var(--navy); font-size: 11px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.summary-text {
+  font-size: 11px;
+  color: var(--ink-2);
+  margin-bottom: 12px;
+  text-align: justify;
+  line-height: 1.55;
+}
+
+.context-box {
+  background-color: rgba(255, 255, 255, 0.65);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin: 14px 0 6px;
+  border: 1px solid var(--bord-soft);
+}
+.context-box-title {
+  font-size: 10px; font-weight: 700;
+  color: var(--navy); margin-bottom: 8px;
+  display: flex; align-items: center; gap: 6px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.context-box-title span:first-child {
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--navy);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 10px;
+  font-family: sans-serif;
+}
+.context-box p { font-size: 10px; color: var(--ink-2); margin: 0 0 10px; line-height: 1.6; text-align: justify; }
+.context-box .data-title { font-size: 10px; font-weight: 700; margin-bottom: 6px; color: var(--navy); }
+.context-box ul { margin: 0; padding-left: 16px; }
+.context-box ul li { font-size: 9.5px; color: var(--ink-2); margin-bottom: 4px; line-height: 1.55; }
+
+/* ============================================================
+   BADGES
+   ============================================================ */
+.badges {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin-top: 12px; margin-bottom: 8px;
+}
+.badge {
+  background-color: var(--paper);
+  border: 1px solid var(--bord-soft);
+  border-radius: 14px;
+  padding: 5px 11px;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--navy);
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: 'Inter', sans-serif;
+}
+.badge .ico {
+  color: var(--cobalt);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.highlight-text {
+  font-weight: 700;
+  color: var(--navy);
+  margin-top: 12px;
+  font-size: 11.5px;
+  font-family: 'Host Grotesk', sans-serif;
+  letter-spacing: -0.005em;
+  display: inline-block;
+  background: linear-gradient(to top, var(--gold-soft) 0%, var(--gold-soft) 35%, transparent 35%);
+  padding: 0 4px;
+}
+
+/* ============================================================
+   SECTION TITLE
+   ============================================================ */
+.section-title {
+  font-size: 13px;
+  font-weight: 700;
+  margin: 18px 0 12px 0;
+  display: flex; align-items: center; gap: 10px;
+  color: var(--navy);
+  font-family: 'Host Grotesk', sans-serif;
+  letter-spacing: -0.01em;
+}
+.section-icon-box {
+  width: 26px; height: 26px;
+  background-color: var(--navy);
+  border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   CARDS
+   ============================================================ */
+.grid-2 {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  margin-bottom: 12px; align-items: stretch;
+}
+
+.card {
+  border: 1px solid var(--bord-soft);
+  border-radius: 10px;
+  padding: 14px;
+  background-color: var(--paper);
+  display: flex; flex-direction: column;
+  position: relative;
+  transition: none;
+}
+.card-header {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin-bottom: 6px;
+}
+.card-icon {
+  background-color: var(--gold-bg);
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700;
+  color: var(--navy);
+  flex-shrink: 0;
+  border: 1px solid var(--gold-soft);
+}
+.card h3 {
+  font-size: 11.5px;
+  font-weight: 700;
+  margin: 0;
+  line-height: 1.35;
+  color: var(--navy);
+  font-family: 'Host Grotesk', sans-serif;
+  letter-spacing: -0.005em;
+}
+.card p {
+  font-size: 10px;
+  color: var(--ink-2);
+  margin: 6px 0 8px;
+  line-height: 1.55;
+  flex-grow: 1;
+}
+
+.tag-pill {
+  display: inline-block;
+  background-color: var(--cream);
+  padding: 3px 9px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--navy);
+  margin-right: 4px;
+  margin-top: 4px;
+  align-self: flex-start;
+  border: 1px solid var(--bord-soft);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Risk cards (warm coral) */
+.special-card {
+  background-color: var(--warn-bg);
+  border: 1px solid var(--warn-bord);
+  border-radius: 10px;
+  padding: 14px;
+}
+.special-card h3 { font-size: 11.5px; font-weight: 700; margin: 0; line-height: 1.35; color: var(--navy); }
+.special-card p { font-size: 10px; color: var(--ink-2); margin: 6px 0 0; line-height: 1.55; }
+.special-card .card-icon {
+  background-color: rgba(178, 58, 26, 0.12);
+  color: var(--warn-ink);
+  border-color: var(--warn-bord);
+}
+
+/* ============================================================
+   TABLES
+   ============================================================ */
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin-bottom: 14px;
+  border: 1px solid var(--bord-soft);
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: 10px;
+  background-color: var(--paper);
+}
+th {
+  background-color: var(--parchment);
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--navy);
+  border-bottom: 1.5px solid var(--bord-med);
+  font-family: 'Host Grotesk', sans-serif;
+  letter-spacing: -0.005em;
+}
+td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--bord-soft);
+  vertical-align: top;
+  color: var(--ink-2);
+  background-color: var(--paper);
+}
+tr:last-child td { border-bottom: none; }
+tr { break-inside: avoid; page-break-inside: avoid; }
+
+ul { margin: 0; padding-left: 16px; list-style-type: disc; }
+li { margin-bottom: 3px; font-size: 10px; line-height: 1.5; color: var(--ink-2); }
+li::marker { color: var(--gold); }
+
+/* ============================================================
+   PRICING BOX (gold accent)
+   ============================================================ */
+.pricing-box {
+  break-inside: avoid; page-break-inside: avoid;
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%);
+  border-radius: 10px;
+  padding: 18px 22px;
+  margin: 16px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  border: none;
+  position: relative;
+  overflow: hidden;
+  color: var(--warm-white);
+}
+.pricing-box::before {
+  content: '';
+  position: absolute;
+  top: 0; right: 0;
+  width: 80px; height: 80px;
+  background: radial-gradient(circle at top right, rgba(255, 209, 102, 0.35), transparent 70%);
+  pointer-events: none;
+}
+.pricing-box .pricing-text {
+  font-size: 11px;
+  color: var(--gold);
+  font-weight: 700;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.pricing-box > div:first-child > div:nth-child(2),
+.pricing-box > div:first-child > div:nth-child(3) {
+  color: rgba(250, 249, 245, 0.7) !important;
+}
+.pricing-box .pricing-price {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--warm-white) !important;
+  text-align: right;
+  font-family: 'Host Grotesk', sans-serif;
+  letter-spacing: -0.02em;
+}
+.pricing-box .pricing-price > div:last-child {
+  font-size: 10px;
+  color: rgba(250, 249, 245, 0.7) !important;
+  font-weight: 500;
+  margin-top: 2px;
+}
+
+/* ============================================================
+   DISCLAIMER
+   ============================================================ */
+.disclaimer {
+  background-color: var(--parchment);
+  border-radius: 8px;
+  padding: 14px 16px;
+  font-size: 10px;
+  color: var(--ink-2);
+  margin-top: 18px;
+  text-align: justify;
+  line-height: 1.6;
+  border: 1px solid var(--bord-soft);
+}
+.disclaimer p { margin: 0; font-size: 10px; }
+.disclaimer strong { color: var(--navy); }
+
+.bold { font-weight: 700; color: var(--navy); }
+.text-xs { font-size: 9px; }
+.text-muted { color: var(--ink-3); }
+.mt-1 { margin-top: 4px; }
+
+.page, .blue-box, .card, .special-card, .pricing-box, table {
+  break-inside: avoid; page-break-inside: avoid;
+}
+
+/* Pending highlight — fields the user hasn't confirmed */
+.pending {
+  background: var(--gold-bg);
+  color: var(--navy);
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-weight: 600;
+  font-size: 0.95em;
+  border: 1px solid var(--gold-soft);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* Niuro-specific small touches */
+strong { color: var(--navy); }
+.summary-text strong { color: var(--navy); }
+.blue-box .summary-text strong { font-weight: 700; }
