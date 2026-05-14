@@ -36,3 +36,4 @@ yarn-debug.log*
 # Borradores de propuestas reales (contienen datos de clientes)
 *-draft.html
 *-cliente-real.html
+.vercel
