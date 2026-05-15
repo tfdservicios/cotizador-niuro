@@ -85,54 +85,122 @@ function NiuroMark({ size = 26 }) {
 }
 
 function Sidebar({ route, setRoute, counts }) {
+  const [searchFocused, setSearchFocused] = React.useState(false);
+  const [searchQuery, setSearchQuery] = React.useState('');
+  const [userMenuOpen, setUserMenuOpen] = React.useState(false);
+
   const links = [
-    { id: 'dashboard', label: 'Propuestas', icon: Ico.Grid, count: counts.all },
-    { id: 'team', label: 'Equipo', icon: Ico.Users, count: 4 },
-    { id: 'settings', label: 'Ajustes', icon: Ico.Cog },
+    { id: 'dashboard', label: 'Propuestas', icon: Ico.Grid, count: counts.all, shortcut: '⌘1' },
+    { id: 'team', label: 'Equipo', icon: Ico.Users, count: 4, shortcut: '⌘2' },
+    { id: 'settings', label: 'Ajustes', icon: Ico.Cog, shortcut: '⌘,' },
   ];
+
+  // Mini stats para footer
+  const activeProposals = counts.all || 0;
+
   return (
     <aside className="sidebar">
+      {/* BRAND HEADER */}
       <div className="sidebar-brand">
-        <NiuroMark size={26} />
-        <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1 }}>
-          <strong style={{ fontFamily: 'var(--font-heading)', fontSize: 18, color: 'var(--niuro-warm-white)', fontWeight: 700, letterSpacing: '-0.01em' }}>niuro</strong>
-          <span style={{ fontSize: 10, color: 'rgba(250,249,245,0.55)', fontFamily: 'var(--font-mono)', textTransform: 'lowercase', letterSpacing: '0.04em' }}>cotizador</span>
+        <div className="brand-mark-wrap">
+          <NiuroMark size={28} />
         </div>
-        <span className="tag">v3.0</span>
+        <div className="brand-text">
+          <strong>niuro</strong>
+          <span>cotizador</span>
+        </div>
+        <button className="brand-version" title="v3.1 · Última actualización: hoy">v3.1</button>
       </div>
 
-      <button className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', marginBottom: 8 }} onClick={() => setRoute({ name: 'new' })}>
-        <Ico.Plus /> Nueva propuesta
+      {/* CTA PRIMARIO */}
+      <button className="sidebar-cta" onClick={() => setRoute({ name: 'new' })}>
+        <span className="cta-icon"><Ico.Plus /></span>
+        <span className="cta-label">Nueva propuesta</span>
+        <span className="cta-shortcut">N</span>
       </button>
 
-      <div className="sidebar-section">Workspace</div>
+      {/* SEARCH */}
+      <div className={`sidebar-search ${searchFocused ? 'focused' : ''}`}>
+        <Ico.Search />
+        <input
+          type="text"
+          placeholder="Buscar cliente, propuesta…"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          onFocus={() => setSearchFocused(true)}
+          onBlur={() => setSearchFocused(false)}
+        />
+        <span className="search-shortcut">⌘K</span>
+      </div>
+
+      {/* WORKSPACE NAV */}
+      <div className="sidebar-section">
+        <span>Workspace</span>
+      </div>
       <nav className="sidebar-nav">
         {links.map(L => (
-          <button key={L.id} className={`sidebar-link ${route.name === L.id ? 'active' : ''}`} onClick={() => setRoute({ name: L.id })}>
-            <L.icon /> {L.label}
+          <button
+            key={L.id}
+            className={`sidebar-link ${route.name === L.id ? 'active' : ''}`}
+            onClick={() => setRoute({ name: L.id })}
+          >
+            <span className="link-active-bar"></span>
+            <L.icon />
+            <span className="link-label">{L.label}</span>
             {L.count != null && <span className="count">{L.count}</span>}
           </button>
         ))}
       </nav>
 
-      <div className="sidebar-section">Filtros rápidos</div>
+      {/* FILTROS */}
+      <div className="sidebar-section">
+        <span>Filtros</span>
+        <span className="section-meta">{counts.staff + counts.sprint}</span>
+      </div>
       <nav className="sidebar-nav">
-        <button className="sidebar-link" onClick={() => setRoute({ name: 'dashboard', filter: 'staff-aug' })}>
-          <Ico.UserPlus /> Staff Augmentation
-          <span className="count">{counts.staff}</span>
+        <button
+          className={`sidebar-link ${route.name === 'dashboard' && route.filter === 'staff-aug' ? 'active' : ''}`}
+          onClick={() => setRoute({ name: 'dashboard', filter: 'staff-aug' })}
+        >
+          <span className="link-active-bar"></span>
+          <Ico.UserPlus />
+          <span className="link-label">Staff Augmentation</span>
+          <span className="count cobalt">{counts.staff}</span>
         </button>
-        <button className="sidebar-link" onClick={() => setRoute({ name: 'dashboard', filter: 'sprint' })}>
-          <Ico.Bolt /> Project Sprint
-          <span className="count">{counts.sprint}</span>
+        <button
+          className={`sidebar-link ${route.name === 'dashboard' && route.filter === 'sprint' ? 'active' : ''}`}
+          onClick={() => setRoute({ name: 'dashboard', filter: 'sprint' })}
+        >
+          <span className="link-active-bar"></span>
+          <Ico.Bolt />
+          <span className="link-label">Project Sprint</span>
+          <span className="count gold">{counts.sprint}</span>
         </button>
       </nav>
 
-      <div className="sidebar-footer">
-        <div className="avatar">T</div>
+      {/* SPACER */}
+      <div style={{ flex: 1 }}></div>
+
+      {/* AI STATUS */}
+      <div className="sidebar-status">
+        <span className="status-dot"></span>
+        <span className="status-text">IA conectada</span>
+        <span className="status-meta">Llama 3.3</span>
+      </div>
+
+      {/* USER FOOTER */}
+      <div className="sidebar-footer" onClick={() => setUserMenuOpen(s => !s)}>
+        <div className="avatar-wrap">
+          <div className="avatar">T</div>
+          <span className="presence-dot"></span>
+        </div>
         <div className="who">
           <strong>Tomás Ffrench-Davis</strong>
           <span>tomas@niuro.io</span>
         </div>
+        <button className="user-menu-trigger" title="Abrir menú">
+          <Ico.More />
+        </button>
       </div>
     </aside>
   );
