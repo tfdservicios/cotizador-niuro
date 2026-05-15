@@ -826,12 +826,20 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
 
           {view === 'preview' ? (
             <div className="preview-stage" ref={previewStageRef}>
-              <div className="preview-frame" style={{ transform: `scale(${zoom})` }}>
+              <div
+                className="preview-frame-wrap"
+                style={{ width: 880 * zoom, height: 4 * 1080 * zoom }}
+              >
+                <div
+                  className="preview-frame"
+                  style={{ transform: `scale(${zoom})`, transformOrigin: 'top left' }}
+                >
                 <iframe
                   srcDoc={proposalHtml}
                   title="Vista previa propuesta"
                   style={{ width: 880, height: 4 * 1080 }}
                 />
+                </div>
               </div>
               <div className="preview-stage-footer">
                 imprime a PDF · Cmd+P en Chrome
