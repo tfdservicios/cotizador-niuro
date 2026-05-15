@@ -193,6 +193,15 @@ function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [messages, thinking]);
 
+  // Scroll preview iframe to top whenever the proposal content changes
+  const previewStageRef = useRef(null);
+  useEffect(() => {
+    if (previewStageRef.current) {
+      previewStageRef.current.scrollTop = 0;
+      previewStageRef.current.scrollLeft = 0;
+    }
+  }, [proposal.summary, proposal.client.name, proposal.role, proposal.generated]);
+
   // ============================================================
   // Live preview
   // ============================================================
@@ -806,7 +815,7 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
           </div>
 
           {view === 'preview' ? (
-            <div className="preview-stage">
+            <div className="preview-stage" ref={previewStageRef}>
               <div className="preview-frame" style={{ transform: `scale(${zoom})` }}>
                 <iframe
                   srcDoc={proposalHtml}

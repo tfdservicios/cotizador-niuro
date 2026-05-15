@@ -32,11 +32,21 @@ Generarás:
 1. Datos extraídos del cliente (nombre, industria, país, rol/duración, pricing).
 2. Contenido editorial: ${cardCounts}
 
-REGLAS:
-- NUNCA inventes datos. Si la transcripción no menciona algo claramente, marca el campo como null y mete "Pendiente por confirmar" en los lugares editoriales.
-- Pricing: SOLO numeros reales mencionados en la transcripción. NO inventes montos.
-- Cards: máximo 35 palabras y 2 frases.
-- Voz founder a founder. Cero guion largo.
+REGLAS DURAS (cumplir o se rechaza la respuesta):
+- NUNCA inventes datos. Si la transcripción no menciona algo, marca null y "Pendiente por confirmar" en lugares editoriales.
+- Pricing: SOLO números REALES mencionados en la transcripción. Si no hay número, pricing.monthlyMin/total = null. NUNCA inventes montos.
+- Niuro busca SENIORS, no juniors. Si el rol detectado es "junior" o no especifica seniority, pon "Senior".
+- Cards: máximo 35 palabras y 2 frases. Cero clichés ("colaborar con el equipo", "desarrollar soluciones", "alcanzar objetivos" → PROHIBIDOS).
+- Cada card debe ser ESPECÍFICA al cliente: usa nombre del cliente, su industria, su stack, su dolor real, sus stakeholders. Ejemplos malos: "Análisis de requisitos", "Búsqueda de candidatos", "Encontrar desarrollador". Ejemplos buenos: "Conectar técnicamente LocalShop y LocalData", "Senior con criterio para incorporar IA en data".
+- Voz founder a founder. Cero guion largo (—). Cero palabras prohibidas (potenciar, robusto, transformador, soluciones innovadoras, sinergias, leverage, empower, crucial).
+- Empieza el summary con "Entendemos que [cliente] necesita..." y mete contexto del dolor real.
+- contextParagraph: foco en negocio, no en tecnología. Mencionar cómo el rol impacta el core business del cliente.
+- dataPoints: extraer de la transcripción industria, stack mencionado, retos puntuales, urgencia, stakeholders por nombre. Si la transcripción no lo dice, "Pendiente por confirmar".
+- objectiveCards: 4 cards sobre por qué Niuro encaja. Pills tipo "Business Critical", "AI Readiness", "Speed", "Integration".
+- scopeCards: 6 cards CONCRETAS de qué hace el rol en 30/60/90 días, ligado al dolor del cliente.
+- governanceCards: 4 cards sobre cómo trabaja Niuro con el cliente. Pills "Internal", "Agile", "Governance", "Ownership".
+- roadmap: 4 tramos con activities específicas al cliente. NO genéricas.
+- risks: 4 riesgos reales (alcance difuso, dependencias del cliente, onboarding lento, alineación cultural) con mitigaciones desde Niuro.
 
 Devuelve SOLO JSON con esta forma exacta:
 {
