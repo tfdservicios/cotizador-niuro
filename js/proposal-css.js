@@ -131,7 +131,7 @@ p { margin: 0; }
    ============================================================ */
 @page {
   size: A4;
-  margin: 4mm;
+  margin: 0;
 }
 
 @media print {
@@ -147,13 +147,15 @@ p { margin: 0; }
     page-break-inside: avoid;
     break-inside: avoid;
     break-after: page;
-    margin-bottom: 0;
-    padding: 8mm 10mm 10mm;
+    margin: 0 0 0 0;
+    padding: 10mm 12mm 12mm;
     border: none;
     border-radius: 0;
     min-height: 0;
-    /* A4 - @page margin top+bottom = 297 - 8 = 289mm. */
-    height: 286mm;
+    /* CONSERVADOR: 260mm para tolerar cualquier margen de printer driver
+       o configuración default del print dialog del usuario. */
+    height: 260mm;
+    max-height: 260mm;
     box-shadow: none;
     overflow: hidden;
     box-sizing: border-box;
