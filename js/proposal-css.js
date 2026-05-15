@@ -434,16 +434,14 @@ p { margin: 0; }
 }
 .section-title:first-child { margin-top: 0; }
 .section-icon-box {
-  width: 32px; height: 32px;
+  width: 34px; height: 34px;
   background-color: var(--navy);
-  border-radius: 8px;
+  border-radius: 9px;
   display: flex; align-items: center; justify-content: center;
   color: var(--gold);
-  font-size: 14px;
-  font-weight: 700;
   flex-shrink: 0;
-  font-family: var(--font-head);
 }
+.section-icon-box svg { width: 17px; height: 17px; }
 
 /* ============================================================
    CARDS
@@ -468,14 +466,20 @@ p { margin: 0; }
 }
 .card-icon {
   background-color: var(--gold-bg);
-  width: 34px; height: 34px;
-  border-radius: 9px;
+  width: 36px; height: 36px;
+  border-radius: 10px;
   display: flex; align-items: center; justify-content: center;
-  font-size: 16px; font-weight: 700;
   color: var(--navy);
   flex-shrink: 0;
   border: 1px solid var(--gold-soft);
-  font-family: var(--font-head);
+}
+.card-icon svg { width: 18px; height: 18px; display: block; }
+/* Risk cards: icon coral en lugar de gold */
+.special-risk .card-icon,
+.special-card .card-icon {
+  background-color: rgba(178, 58, 26, 0.1);
+  color: var(--warn-ink);
+  border-color: var(--warn-bord);
 }
 .card h3 {
   font-size: 12.5px;
