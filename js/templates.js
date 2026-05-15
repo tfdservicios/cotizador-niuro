@@ -257,7 +257,9 @@
         <div class="badges">${badges.map(b => badge(b.icon, b.text)).join('')}</div>
         <div class="highlight-text">${highlightInvest}</div>
       </div>
+    </div>
 
+    <div class="page">
       <div class="section-title">
         <div class="section-icon-box">${SECTION_ICONS.objective}</div>
         1. Objetivo y enfoque del servicio
@@ -274,9 +276,7 @@
           </div>
         `).join('')}
       </div>
-    </div>
 
-    <div class="page">
       <div class="section-title">
         <div class="section-icon-box">${SECTION_ICONS.scope}</div>
         2. Alcance del servicio (30 / 60 / 90 días)
@@ -292,7 +292,9 @@
           </div>
         `).join('')}
       </div>
+    </div>
 
+    <div class="page">
       <div class="section-title">
         <div class="section-icon-box">${SECTION_ICONS.govern}</div>
         3. Forma de trabajo, gobernanza y reporting
@@ -309,12 +311,10 @@
           </div>
         `).join('')}
       </div>
-    </div>
 
-    <div class="page">
       <div class="section-title">
         <div class="section-icon-box">${SECTION_ICONS.roadmap}</div>
-        Roadmap de Ejecución (Plan 30 / 60 / 90 días)
+        Roadmap de Ejecución (30 / 60 / 90 días)
       </div>
       <table>
         <thead>
