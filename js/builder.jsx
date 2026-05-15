@@ -944,7 +944,7 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
               <button className={view === 'preview' ? 'active' : ''} onClick={() => setView('preview')}>Vista previa</button>
               <button className={view === 'source' ? 'active' : ''} onClick={() => setView('source')}>Código HTML</button>
             </div>
-            <span className="preview-page-badge">4 páginas · A4</span>
+            <span className="preview-page-badge">5 páginas · A4</span>
             <span className="status"><span className="dot"></span>Live · sync con chat</span>
             <div className="grow"></div>
             <div className="zoom-group">
@@ -965,7 +965,7 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
             <div className="preview-stage" ref={previewStageRef}>
               <div
                 className="preview-frame-wrap"
-                style={{ width: 880 * zoom, height: 4 * 1080 * zoom }}
+                style={{ width: 880 * zoom, height: 5 * 1080 * zoom }}
               >
                 <div
                   className="preview-frame"
@@ -974,7 +974,7 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
                 <iframe
                   srcDoc={proposalHtml}
                   title="Vista previa propuesta"
-                  style={{ width: 880, height: 4 * 1080 }}
+                  style={{ width: 880, height: 5 * 1080 }}
                 />
                 </div>
               </div>
