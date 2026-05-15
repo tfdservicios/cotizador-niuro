@@ -767,6 +767,15 @@ li::marker { color: var(--gold); }
 }
 
 strong { color: var(--navy); font-weight: 700; }
-.summary-text strong { color: var(--navy); }
-.blue-box .summary-text strong { font-weight: 600; }
+
+/* Blue-box es navy: TODOS los strong adentro deben ser legibles (gold o blanco). */
+.blue-box .summary-text strong {
+  color: var(--gold);
+  font-weight: 700;
+  font-family: var(--font-head);
+}
+.blue-box .context-box p strong { color: var(--warm-white); font-weight: 700; }
+.blue-box .context-box ul li strong { color: var(--gold); font-weight: 700; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.92em; }
+.blue-box .context-box-title strong { color: var(--gold); }
+.blue-box strong { color: var(--gold); }
 `;
