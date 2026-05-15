@@ -66,18 +66,18 @@ async function callWithRetry(opts, maxRetries = 2) {
 // (suficiente para que el modelo entienda el tono y largo, sin gastar tokens).
 const FEW_SHOT_EXAMPLE = `EJEMPLO DE CALIDAD (LocalShop, Staff Aug, Senior Full Stack Developer · Django + Flutter):
 
-summary (150-200 palabras, 4 frases largas: dolor → solución Niuro → cómo lo hacemos → objetivo de negocio):
-"Entendemos que LocalShop necesita incorporar un perfil senior que pueda entrar rápido, integrarse al negocio y hacerse cargo de una parte crítica de la operación: conectar LocalShop y LocalData desde una mirada full stack, con criterio de producto y foco real en data. Hoy el dolor no es solo cubrir una vacante difícil; el desafío es sumar a una persona que domine Django y Flutter, entienda Python y SQL, y además traiga experiencia aplicando IA. Nuestra propuesta acompaña con un servicio de staff augmentation orientado a velocidad, validación técnica y encaje real, presentando shortlist en 6 a 10 días y seguimiento activo. El objetivo: reducir riesgo de contratación, acelerar ejecución y fortalecer el corazón de la operación de data desde el primer mes."
+summary (130-170 palabras, con <strong> en cliente, rol/stack y objetivo final):
+"Entendemos que <strong>LocalShop</strong> necesita incorporar un perfil senior que pueda entrar rápido, integrarse al negocio y hacerse cargo de una parte crítica de la operación: conectar <strong>LocalShop y LocalData</strong> desde una mirada full stack. El dolor no es solo cubrir una vacante difícil; es sumar a alguien que domine <strong>Django, Flutter, Python y SQL</strong>, y además traiga experiencia aplicando IA. Nuestra propuesta acompaña con staff augmentation orientado a velocidad, validación técnica y encaje real, con shortlist en 6 a 10 días y seguimiento activo. <strong>El objetivo es claro: reducir riesgo de contratación, acelerar ejecución y fortalecer el corazón de la operación de data desde el primer mes.</strong>"
 
-contextParagraph (50-70 palabras, foco negocio NO tech):
-"LocalShop opera sobre un modelo donde el software en terreno captura información de inventario y ventas del canal tradicional, y esa data alimenta a LocalData para generar inteligencia de mercado. Por eso, este rol no es accesorio: impacta directamente el core business y la capacidad de escalar con mayor eficiencia."
+contextParagraph (40-60 palabras, foco negocio, <strong> en nombre cliente):
+"<strong>LocalShop</strong> opera sobre un modelo donde el software en terreno captura información de inventario y ventas del canal tradicional, y esa data alimenta a LocalData para generar inteligencia de mercado. Este rol no es accesorio: impacta directamente el core business."
 
-dataPoints (5 bullets, 15-25 palabras cada uno, info ESPECÍFICA de la transcripción):
-- "Industria: tecnología aplicada a retail tradicional y explotación de data para inteligencia comercial."
-- "Stack y capacidades: Django, Flutter, Python, SQL y criterio práctico para incorporar IA en procesos de datos."
-- "Retos: escasez de perfiles senior, preferencia de presencialidad en Santiago, seniority real para rol crítico."
-- "Urgencia: el rol debe tender puente operativo entre LocalShop y LocalData y acelerar ejecución del negocio."
-- "Stakeholders: Marco y Larissa como sponsors directos. Equipo técnico exacto: Pendiente por confirmar."
+dataPoints (5 bullets, label con <strong>:</strong> + valor):
+- "<strong>Industria:</strong> tecnología aplicada a retail tradicional y explotación de data para inteligencia comercial."
+- "<strong>Stack:</strong> Django, Flutter, Python, SQL y criterio para incorporar IA en procesos de datos."
+- "<strong>Retos:</strong> escasez de perfiles senior, presencialidad en Santiago, seniority real para rol crítico."
+- "<strong>Urgencia:</strong> tender puente operativo entre LocalShop y LocalData en el corto plazo."
+- "<strong>Stakeholders:</strong> Marco y Larissa como sponsors directos. Equipo técnico exacto: Pendiente por confirmar."
 
 objectiveCard ejemplo (30-40 palabras, MENCIONA cliente/stack/dolor):
 {"title": "Rol crítico para el core de data", "body": "Nuestro foco es encontrar un perfil que no solo construya software, sino que entienda que la data es el corazón del negocio y que su trabajo impacta directamente la calidad, velocidad y trazabilidad de la información que LocalShop monetiza.", "pill": "Business Critical"}
@@ -134,10 +134,10 @@ ${FEW_SHOT_EXAMPLE}
 REGLAS DE CALIDAD (obligatorias, comparar contra el ejemplo de LocalShop arriba):
 
 1. **Longitudes mínimas** (NO cortar ahí, target real):
-   - summary: 150-200 palabras, 4 párrafos/frases largas. Estructura: dolor → solución Niuro → cómo lo hacemos → objetivo de negocio.
-   - contextParagraph: 50-70 palabras, narrativa de negocio (NO tech).
-   - card.body (objective/scope/governance/risks): 25-40 palabras CADA UNA. Si tienes < 20, REESCRIBE con más sustancia.
-   - dataPoints: 5 bullets, cada uno 15-25 palabras, con info ESPECÍFICA detectada en la transcripción.
+   - summary: 130-170 palabras, 3-4 frases. Estructura: dolor → solución Niuro → cómo lo hacemos → objetivo de negocio. **OBLIGATORIO**: usa <strong>...</strong> en HTML para resaltar (a) nombre del cliente cada vez que aparezca, (b) palabras clave del rol/stack, (c) la frase del objetivo final.
+   - contextParagraph: 40-60 palabras, narrativa de negocio (NO tech). Resaltar el nombre del cliente con <strong>.
+   - card.body (objective/scope/governance/risks): 25-35 palabras CADA UNA. Si tienes < 20, REESCRIBE con más sustancia.
+   - dataPoints: 5 bullets, cada uno 12-22 palabras, con info ESPECÍFICA. Empezar cada uno con un label en <strong>:</strong> (ej: "<strong>Industria:</strong> ...", "<strong>Stack:</strong> ...").
    - team[0].responsibilities: 5 bullets específicos al cliente, NO genéricos.
 
 2. **Especificidad obligatoria**: cada card y cada bullet debe mencionar al menos UNO de:

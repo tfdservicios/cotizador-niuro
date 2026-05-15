@@ -126,20 +126,92 @@ p { margin: 0; }
 }
 .page:last-child { page-break-after: auto; }
 
+/* ============================================================
+   PRINT — A4 EXACTO, 4 hojas garantizadas, contenido apretado
+   ============================================================ */
+@page {
+  size: A4;
+  margin: 6mm;
+}
+
 @media print {
-  body { background-color: white; padding: 0; max-width: none; font-size: 10.5px; }
+  html, body {
+    background-color: white;
+    padding: 0; margin: 0;
+    max-width: none;
+    font-size: 9.5px;
+    line-height: 1.42;
+  }
   .page {
     page-break-after: always;
+    page-break-inside: avoid;
+    break-inside: avoid;
+    break-after: page;
     margin-bottom: 0;
-    padding: 32px 36px 48px;
+    padding: 12mm 14mm 14mm;
     border: none;
     border-radius: 0;
-    min-height: auto;
+    min-height: 0;
+    /* A4 - @page margin top+bottom = 297 - 12 = 285mm. Forzamos altura para
+       que cada .page sea EXACTAMENTE una hoja A4 y nunca se parta en dos. */
+    height: 277mm;
     box-shadow: none;
+    overflow: hidden;
+    box-sizing: border-box;
   }
-  .page::before { display: block; }
-  .page::after { left: 36px; right: 36px; bottom: 14px; }
-  .page:last-child { page-break-after: auto; }
+  .page::before { display: block; height: 3px; }
+  .page::after {
+    left: 14mm; right: 14mm; bottom: 6mm;
+    font-size: 7.5px;
+    padding-top: 6px;
+  }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+
+  /* Compactar TODO en print para que quepa */
+  .header { margin-bottom: 14px; padding-bottom: 10px; }
+  .doc-title { margin-bottom: 16px; }
+  .doc-title h1 { font-size: 22px; }
+  .doc-title .eyebrow { font-size: 8.5px; margin-bottom: 6px; }
+  .doc-title .sub { font-size: 11px; }
+  .blue-box { padding: 14px 16px 12px; margin-bottom: 14px; }
+  .blue-box-header { font-size: 8px; margin-bottom: 8px; }
+  .summary-text { font-size: 11.5px; line-height: 1.4; margin-bottom: 10px; }
+  .context-box { padding: 10px 12px; margin: 10px 0 6px; }
+  .context-box-title { font-size: 8.5px; margin-bottom: 8px; }
+  .context-box p { font-size: 9.5px; line-height: 1.5; margin-bottom: 8px; }
+  .context-box ul li { font-size: 8.5px; margin-bottom: 3px; line-height: 1.45; padding-left: 14px; }
+  .badges { gap: 4px; margin-top: 10px; }
+  .badge { font-size: 8.5px; padding: 3px 8px 3px 7px; }
+  .highlight-text { font-size: 10.5px; padding: 6px 10px 6px 8px; margin-top: 10px; }
+  .highlight-text::before { width: 16px; height: 16px; font-size: 8.5px; }
+  .section-title { font-size: 14px; margin: 14px 0 10px; padding-bottom: 8px; gap: 10px; }
+  .section-icon-box { width: 26px; height: 26px; border-radius: 7px; }
+  .section-icon-box svg { width: 13px; height: 13px; }
+  .grid-2 { gap: 8px; margin-bottom: 10px; }
+  .card { padding: 10px 12px; border-radius: 8px; }
+  .card-header { gap: 8px; margin-bottom: 4px; }
+  .card-icon { width: 26px; height: 26px; border-radius: 7px; }
+  .card-icon svg { width: 13px; height: 13px; }
+  .card h3 { font-size: 10.5px; line-height: 1.25; }
+  .card p { font-size: 9px; line-height: 1.45; margin: 4px 0 4px; }
+  .tag-pill { font-size: 7.5px; padding: 2px 6px; margin-top: 2px; }
+  .special-card { padding: 10px 12px; margin-top: 8px; }
+  .special-card h3 { font-size: 10.5px; }
+  .special-card p { font-size: 9px; line-height: 1.45; margin-top: 4px; }
+  table { font-size: 8.5px; margin-bottom: 10px; border-radius: 8px; }
+  th { padding: 6px 8px; font-size: 8px; }
+  td { padding: 6px 8px; line-height: 1.4; }
+  ul { padding-left: 12px; }
+  li { font-size: 8.5px; line-height: 1.4; margin-bottom: 2px; }
+  .pricing-box { padding: 14px 18px; margin: 12px 0; border-radius: 10px; }
+  .pricing-box .pricing-text { font-size: 8.5px; margin-bottom: 4px; }
+  .pricing-box .pricing-price { font-size: 20px; }
+  .pricing-box .pricing-price > div:first-child { font-size: 20px; }
+  .pricing-box .pricing-price > div:last-child { font-size: 8.5px; margin-top: 3px; }
+  .pricing-box::after { width: 18px; height: 18px; top: 10px; right: 12px; }
+  .disclaimer { padding: 10px 12px; font-size: 9px; line-height: 1.45; margin-top: 14px; }
+  .disclaimer p { font-size: 9px; }
+  .pending { font-size: 0.9em; padding: 0 5px; }
 }
 
 /* ============================================================
@@ -238,14 +310,19 @@ p { margin: 0; }
 /* ============================================================
    BLUE-BOX (executive summary) — editorial pull quote
    ============================================================ */
+/* Blue-box: navy con letras blancas (gold accent stays) */
 .blue-box {
-  background-color: var(--parchment);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255, 209, 102, 0.14), transparent 45%),
+    radial-gradient(circle at 0% 100%, rgba(59, 95, 229, 0.18), transparent 50%),
+    linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%);
   border-radius: 12px;
   padding: 24px 26px 22px;
   margin-bottom: 28px;
-  border: 1px solid var(--bord-soft);
+  border: 1px solid rgba(255, 209, 102, 0.15);
   position: relative;
   overflow: hidden;
+  color: var(--warm-white);
 }
 .blue-box::before {
   content: '';
@@ -257,7 +334,7 @@ p { margin: 0; }
 .blue-box-header {
   display: flex; justify-content: space-between; align-items: center;
   margin-bottom: 14px;
-  color: var(--ink-3);
+  color: rgba(250, 249, 245, 0.65);
   font-size: 9.5px;
   font-family: var(--font-mono);
   text-transform: uppercase;
@@ -265,7 +342,7 @@ p { margin: 0; }
   font-weight: 600;
 }
 .blue-box-header > span:first-child {
-  color: var(--navy);
+  color: var(--gold);
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -275,30 +352,36 @@ p { margin: 0; }
   width: 6px; height: 6px;
   border-radius: 50%;
   background: var(--gold);
-  box-shadow: 0 0 0 3px var(--gold-bg);
+  box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.2);
 }
 .summary-text {
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: 14.5px;
   line-height: 1.55;
-  color: var(--navy);
+  color: var(--warm-white);
   margin-bottom: 18px;
   font-weight: 400;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.005em;
   font-variation-settings: 'opsz' 24, 'SOFT' 50;
 }
-.summary-text strong { font-weight: 600; color: var(--navy); }
+.summary-text strong {
+  font-weight: 700;
+  color: var(--gold);
+  font-family: var(--font-head);
+  letter-spacing: -0.005em;
+}
 
 .context-box {
-  background-color: var(--paper);
+  background-color: rgba(250, 249, 245, 0.08);
   border-radius: 10px;
-  padding: 18px 20px 16px;
+  padding: 16px 18px 14px;
   margin: 16px 0 8px;
-  border: 1px solid var(--bord-hair);
+  border: 1px solid rgba(255, 209, 102, 0.18);
+  backdrop-filter: blur(6px);
 }
 .context-box-title {
   font-size: 9.5px; font-weight: 700;
-  color: var(--navy); margin-bottom: 12px;
+  color: var(--gold); margin-bottom: 12px;
   display: flex; align-items: center; gap: 8px;
   font-family: var(--font-mono);
   text-transform: uppercase;
@@ -307,24 +390,25 @@ p { margin: 0; }
 .context-box-title span:first-child {
   width: 18px; height: 18px;
   border-radius: 50%;
-  background: var(--navy);
-  color: var(--gold);
+  background: var(--gold);
+  color: var(--navy);
   display: inline-flex; align-items: center; justify-content: center;
   font-size: 10px;
   font-family: var(--font-head);
   font-weight: 700;
 }
 .context-box p {
-  font-size: 11.5px;
-  color: var(--ink-2);
+  font-size: 11px;
+  color: rgba(250, 249, 245, 0.92);
   margin: 0 0 14px;
-  line-height: 1.65;
+  line-height: 1.6;
 }
+.context-box p strong { color: var(--warm-white); font-weight: 700; }
 .context-box .data-title {
   font-size: 9.5px;
   font-weight: 700;
   margin-bottom: 8px;
-  color: var(--navy);
+  color: var(--gold);
   font-family: var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.14em;
@@ -336,9 +420,9 @@ p { margin: 0; }
 }
 .context-box ul li {
   font-size: 10.5px;
-  color: var(--ink-2);
+  color: rgba(250, 249, 245, 0.88);
   margin-bottom: 6px;
-  line-height: 1.6;
+  line-height: 1.55;
   padding-left: 18px;
   position: relative;
 }
@@ -354,37 +438,33 @@ p { margin: 0; }
 /* ============================================================
    BADGES — colour-coded by index (industry / mode / role / country / etc.)
    ============================================================ */
+/* Badges sobre fondo navy del blue-box: tonos translucidos sobre dark */
 .badges {
   display: flex; flex-wrap: wrap; gap: 6px;
   margin-top: 16px; margin-bottom: 0;
 }
 .badge {
-  background-color: var(--paper);
-  border: 1px solid var(--bord-soft);
+  background-color: rgba(250, 249, 245, 0.1);
+  border: 1px solid rgba(255, 209, 102, 0.25);
   border-radius: 999px;
   padding: 5px 11px 5px 9px;
   font-size: 10px;
   font-weight: 600;
-  color: var(--navy);
+  color: var(--warm-white);
   display: inline-flex; align-items: center; gap: 6px;
   font-family: var(--font-body);
   letter-spacing: -0.005em;
+  backdrop-filter: blur(4px);
 }
 .badge .ico {
-  color: var(--cobalt);
+  color: var(--gold);
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
 }
-.badge:nth-child(1) { background: var(--cobalt-bg); border-color: var(--cobalt-bord); }
-.badge:nth-child(1) .ico { color: var(--cobalt-deep); }
-.badge:nth-child(2) { background: var(--gold-bg); border-color: var(--gold-soft); }
-.badge:nth-child(2) .ico { color: var(--gold-deep); }
-.badge:nth-child(3) { background: var(--paper); border-color: var(--bord-med); }
-.badge:nth-child(4) { background: var(--parchment); }
-.badge:nth-child(5) { background: var(--paper); }
-.badge:nth-child(6) { background: var(--green-bg); border-color: rgba(22, 163, 74, 0.25); }
-.badge:nth-child(6) .ico { color: var(--green); }
+.badge:nth-child(2) { background: rgba(255, 209, 102, 0.18); border-color: var(--gold-soft); }
+.badge:nth-child(6) { background: rgba(22, 163, 74, 0.18); border-color: rgba(22, 163, 74, 0.4); }
+.badge:nth-child(6) .ico { color: #5BE08F; }
 
 /* ============================================================
    HIGHLIGHT (pricing teaser inside blue-box)
@@ -399,10 +479,11 @@ p { margin: 0; }
   font-size: 12.5px;
   font-family: var(--font-head);
   letter-spacing: -0.01em;
-  background: var(--gold-bg);
+  background: var(--gold);
   padding: 9px 14px 9px 11px;
   border-radius: 999px;
-  border: 1px solid var(--gold-soft);
+  border: 1px solid var(--gold-deep);
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.25);
 }
 .highlight-text::before {
   content: '$';
