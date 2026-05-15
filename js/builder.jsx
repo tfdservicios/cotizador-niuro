@@ -325,6 +325,11 @@ function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
           client: proposal.client.name,
           industry: proposal.client.industry,
           country: proposal.client.country,
+          role: proposal.role,
+          duration: proposal.duration,
+          // Mandar transcripción para que el LLM pueda buscar en ella si el user delega
+          transcript: proposal.transcript || '',
+          notes: proposal.notes || '',
         };
         parsed = await window.NiuroAPI.parse(apiStepFor(currentStep), text, ctx);
       } catch (e) {
@@ -399,10 +404,13 @@ function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
     }
     if (s === 'pricing' && proposal.mode === 'staff-aug') {
       const p = parseMonthlyPricing(text);
+      // Si el parser local no encontró números reales, no inventes — pide de nuevo.
+      if (!p.monthlyMin) return { valid: false, reason: 'No te pillé montos claros en lo que pegaste.', askAgain: 'Pégame el pricing con números, ej: "CLP 4.200.000 a 4.500.000 + IVA" o "USD 6500 a 7200 sin IVA".' };
       return { valid: true, ...p };
     }
     if (s === 'pricing') {
       const p = parseSprintPricing(text);
+      if (!p.total) return { valid: false, reason: 'No te pillé el monto total.', askAgain: 'Pégame el total del sprint con número, ej: "USD 13500 total, 20% al setup + 3 cuotas mensuales".' };
       return { valid: true, ...p };
     }
     if (s === 'notes') {

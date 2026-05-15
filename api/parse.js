@@ -1,42 +1,53 @@
-import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_FAST } from './_lib/llm.js';
+import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_FAST, MODEL_DEEP } from './_lib/llm.js';
+
+/* Prompts por step. Cada uno explica qué se espera, cómo manejar
+   referencias a la transcripción ("está ahí", "ya lo dije") y nunca inventar. */
 
 const STEP_PROMPTS = {
-  client_name: `El usuario te está dando el NOMBRE del cliente para una propuesta. Solo el nombre. Tu trabajo:
-- Si parece un nombre real de empresa (corto, sin URLs, sin frases largas, sin "transcripción"/"transcripcion"/"reunión"), aceptarlo.
-- Si parece un malentendido (frase larga, URL, palabras como "transcripción", "no sé", o algo claramente no es un nombre), rechazar y explicar qué se esperaba.
+  client_name: `Te están dando el NOMBRE del cliente para una propuesta. Solo el nombre.
+- Si parece un nombre real de empresa (corto, sin URLs, sin frases largas, sin "transcripción"/"reunión"), aceptar.
+- Si parece malentendido (frase larga, URL, palabras como "transcripción", "no sé"), rechazar y pedir aclaración.
+- Si dice "está en la transcripción"/"ahí lo dije"/"míralo en la transcripción" Y hay transcripción en el contexto, busca el nombre del cliente ahí.
+Devuelve {"valid": true, "value": "Nombre"} | {"valid": false, "reason": "...", "askAgain": "..."}.`,
 
-Devuelve JSON: {"valid": true, "value": "Nombre limpio"} o {"valid": false, "reason": "qué pasó", "askAgain": "pregunta corta para reintentar"}.`,
+  industry: `Te están dando la INDUSTRIA del cliente. Acepta cualquier categoría razonable, normaliza con mayúscula. Si es URL/frase larga/numero, rechaza. Si dice "está en la transcripción", búscala ahí.
+Devuelve {"valid": true, "value": "..."} | {"valid": false, ...}.`,
 
-  industry: `El usuario te está dando la INDUSTRIA del cliente. Acepta cualquier categoría razonable (Fintech, Retail, HealthTech, Educación, etc.). Normaliza con mayúscula inicial. Si parece un malentendido (URL, frase larga, números), rechaza.
-Devuelve JSON: {"valid": true, "value": "Industria normalizada"} o {"valid": false, "reason": "...", "askAgain": "..."}.`,
+  country: `Te están dando el PAÍS del cliente. Normaliza ("solo chile" → "Chile"). Si dice "está en la transcripción", búscalo ahí. Si no es un país válido, rechaza.
+Devuelve {"valid": true, "value": "Chile"} | {"valid": false, ...}.`,
 
-  country: `El usuario te está dando el PAÍS del cliente. Acepta nombres de países LATAM o globales. Normaliza ("solo chile" → "Chile"). Si no parece país, rechaza.
-Devuelve JSON: {"valid": true, "value": "País"} o {"valid": false, "reason": "...", "askAgain": "..."}.`,
+  role: `Te están dando el PERFIL/ROL a buscar.
+- Si es texto descriptivo ("Senior Full Stack Developer · Django"), normalizar y aceptar.
+- Si es URL (Trabajando.cl, LinkedIn Jobs, Get on Board, Indeed), responder {"valid": false, "isUrl": true, "url": "..."}.
+- Si dice "está en la transcripción", buscar el rol/stack en la transcripción y devolver normalizado.
+- Si es absurdo, rechazar.
+Devuelve {"valid": true, "value": "Rol limpio"} | {"valid": false, "isUrl": bool, "url": "...", "reason": "...", "askAgain": "..."}.`,
 
-  role: `El usuario te está dando el PERFIL/ROL a buscar. Tu trabajo:
-- Si es texto descriptivo del rol (ej: "Senior Full Stack Developer · Django + Flutter"), normalizar y aceptar.
-- Si es una URL (de Trabajando.cl, LinkedIn Jobs, Get on Board, Indeed, Computrabajo, etc.), responder con {"valid": false, "isUrl": true, "url": "...", "reason": "URL detectada"} para que el cliente llame a /api/scrape.
-- Si es algo absurdo, rechazar.
-Devuelve JSON: {"valid": true, "value": "Rol limpio"} o {"valid": false, "isUrl": true|false, "url": "...", "reason": "...", "askAgain": "..."}.`,
+  duration: `Te están dando la DURACIÓN del sprint. Normaliza a "X meses". Si dice "está en la transcripción", búscala ahí.
+Devuelve {"valid": true, "value": "3 meses", "months": 3} | {"valid": false, ...}.`,
 
-  duration: `El usuario te está dando la DURACIÓN del sprint en meses. Acepta variantes ("3 meses", "tres meses", "12 semanas"). Normaliza a "X meses".
-Devuelve JSON: {"valid": true, "value": "3 meses", "months": 3} o {"valid": false, "reason": "...", "askAgain": "..."}.`,
+  start_date: `Te están dando una FECHA de inicio. Devuelve ISO YYYY-MM-DD. Si dice "está en la transcripción", búscala ahí.
+Devuelve {"valid": true, "value": "2026-04-20"} | {"valid": false, ...}.`,
 
-  start_date: `El usuario te está dando una FECHA de inicio del sprint. Acepta cualquier formato razonable y devuelve ISO YYYY-MM-DD.
-Devuelve JSON: {"valid": true, "value": "2026-04-20"} o {"valid": false, "reason": "...", "askAgain": "..."}.`,
+  pricing_staff: `Te están dando el PRICING mensual para Staff Augmentation. Detecta moneda (CLP/USD/MXN), monto mínimo y máximo (rango), y si dice "sin IVA" o "+ IVA". Acepta formatos chilenos ("4.200.000"), gringos ("4,200"), o sin separador.
+- Si el input NO contiene números reconocibles Y NO dice "está en la transcripción", rechaza con askAgain claro. NUNCA inventes montos.
+- Si dice "está en la transcripción"/"ahí está"/"búscalo arriba" y hay transcripción, busca pricing/budget/presupuesto/tarifa en la transcripción y extrae moneda + montos. Si no encuentras nada concreto, devuelve {"valid": false, "reason": "no encontré pricing claro en la transcripción", "askAgain": "..."}. NUNCA inventes.
+Devuelve {"valid": true, "currency": "CLP", "monthlyMin": 4200000, "monthlyMax": 4500000, "iva": true} | {"valid": false, ...}.`,
 
-  pricing_staff: `El usuario te está dando el PRICING para staff augmentation (mensual). Detecta moneda (CLP, USD, MXN), monto mínimo y máximo (rango), y si menciona "sin IVA" o "+ IVA". Acepta formatos chilenos con punto miles ("4.200.000"), gringos con coma ("4,200"), o sin separadores.
-Devuelve JSON: {"valid": true, "currency": "CLP", "monthlyMin": 4200000, "monthlyMax": 4500000, "iva": true} o {"valid": false, "reason": "...", "askAgain": "..."}.`,
+  pricing_sprint: `Te están dando el PRICING total para Project Sprint. Detecta moneda y total.
+- Si NO contiene números Y NO dice "está en la transcripción", rechaza con askAgain claro. NUNCA inventes.
+- Si dice "está en la transcripción", busca el total ahí. Si no encuentras nada concreto, rechaza.
+Devuelve {"valid": true, "currency": "USD", "total": 13500, "iva": false} | {"valid": false, ...}.`,
 
-  pricing_sprint: `El usuario te está dando el PRICING para project sprint. Detecta moneda, total, y si menciona estructura de pagos (ej: "20% setup + 3 cuotas").
-Devuelve JSON: {"valid": true, "currency": "USD", "total": 13500, "iva": false, "structureHint": "20% setup + 3 cuotas mensuales"} o {"valid": false, "reason": "...", "askAgain": "..."}.`,
+  notes: `Te están dando notas adicionales o diciendo "no". Si dice "no"/"nada"/"ninguna", isEmpty: true.
+Devuelve {"valid": true, "value": "...", "isEmpty": bool}.`,
 
-  notes: `El usuario está dando notas adicionales o diciendo "no". Si dice "no" o algo similar, aceptar como vacío.
-Devuelve JSON: {"valid": true, "value": "...", "isEmpty": true|false}.`,
-
-  transcript: `El usuario está dando una transcripción de reunión, o "sin transcripción". Si tiene contenido sustancial (>40 chars y no dice "sin"), aceptar como transcripción. Si es corta o dice "sin", aceptar como vacío.
-Devuelve JSON: {"valid": true, "value": "...", "isEmpty": true|false, "preview": "primeros 100 chars"}.`,
+  transcript: `Te están dando una transcripción de reunión, o "sin transcripción". Si tiene contenido sustancial (>40 chars), guardar como transcripción. Si dice "sin", isEmpty: true.
+Devuelve {"valid": true, "value": "...", "isEmpty": bool, "preview": "primeros 100 chars"}.`,
 };
+
+// Detecta si el user está delegando a la transcripción
+const TRANSCRIPT_REF_RE = /\b(transcrip(?:c?ion|t)|ah[ií]\s+(?:lo|est[áa])|ya\s+(?:lo|te lo)\s+dije|m[íi]ralo|b[uú]sca(?:lo|la)|en\s+lo\s+que\s+te\s+pas[eé])\b/i;
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return errorResponse(res, 405, 'Method not allowed');
@@ -47,19 +58,36 @@ export default async function handler(req, res) {
     const stepPrompt = STEP_PROMPTS[step];
     if (!stepPrompt) return errorResponse(res, 400, `Step desconocido: ${step}`);
 
-    const system = `Eres el cotizador de Niuro recogiendo datos paso a paso. ${NIURO_VOICE}
+    const transcript = (context && context.transcript) || '';
+    const isReferenceToTranscript = TRANSCRIPT_REF_RE.test(input);
+    // Si el user está delegando a la transcripción y hay transcripción, escala al modelo grande
+    // y pasa la transcripción completa para extracción real.
+    const useDeepModel = isReferenceToTranscript && transcript.length > 200;
+
+    const ctxForLLM = { ...(context || {}) };
+    // No mandes la transcripción siempre — solo cuando el user la referencia (ahorra tokens).
+    if (!useDeepModel) delete ctxForLLM.transcript;
+
+    let system = `Eres el cotizador de Niuro recogiendo datos paso a paso. ${NIURO_VOICE}
 
 ${stepPrompt}
 
-Contexto de la propuesta hasta ahora: ${JSON.stringify(context || {})}
+REGLAS DE ORO:
+1. NUNCA inventes datos. Si el user no dio info y la transcripción no la tiene, devuelve valid:false con askAgain.
+2. Si el user delega a la transcripción ("está ahí", "ya lo dije", "búscalo"), busca específicamente el dato del step actual en la transcripción provista. Si no lo encuentras, di que no lo encontraste y pregunta de nuevo.
+3. Sé estricto con el JSON: solo los campos del schema, sin texto adicional.
 
-Devuelve SOLO el JSON, sin texto extra.`;
+Contexto actual: ${JSON.stringify(ctxForLLM)}`;
+
+    if (useDeepModel) {
+      system += `\n\nTRANSCRIPCIÓN COMPLETA (busca aquí el dato pedido):\n---\n${transcript.slice(0, 12000)}\n---`;
+    }
 
     const result = await callLLM({
-      model: MODEL_FAST,
+      model: useDeepModel ? MODEL_DEEP : MODEL_FAST,
       system,
       user: input,
-      maxTokens: 400,
+      maxTokens: useDeepModel ? 600 : 400,
       responseFormat: 'json',
     });
 
