@@ -50,5 +50,9 @@
     async generate(proposal) {
       return postJSON('/api/generate', { proposal });
     },
+
+    async fullGenerate({ transcript, notes, mode }) {
+      return postJSON('/api/full-generate', { transcript, notes, mode });
+    },
   };
 })();

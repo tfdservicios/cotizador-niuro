@@ -138,6 +138,55 @@ function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
   const [showChecklist, setShowChecklist] = useState(false);
   const [zoom, setZoom] = useState(0.7);
   const [view, setView] = useState('preview'); // preview | source
+  const [showTurboModal, setShowTurboModal] = useState(false);
+  const [turboTranscript, setTurboTranscript] = useState('');
+  const [turboNotes, setTurboNotes] = useState('');
+  const [turboLoading, setTurboLoading] = useState(false);
+
+  async function runTurboGenerate() {
+    if (turboLoading) return;
+    if (!turboTranscript || turboTranscript.length < 80) {
+      alert('La transcripción es muy corta (mínimo 80 caracteres).');
+      return;
+    }
+    setTurboLoading(true);
+    try {
+      const result = await window.NiuroAPI.fullGenerate({
+        transcript: turboTranscript,
+        notes: turboNotes,
+        mode: proposal.mode,
+      });
+      // Aplicar TODO al proposal de una vez
+      setProposal(prev => ({
+        ...prev,
+        client: { ...prev.client, ...(result.client || {}) },
+        role: result.role || prev.role,
+        duration: result.duration || prev.duration,
+        pricing: { ...prev.pricing, ...(result.pricing || {}) },
+        transcript: turboTranscript,
+        notes: turboNotes,
+        summary: result.summary,
+        context: { paragraph: result.contextParagraph, dataPoints: result.dataPoints || [] },
+        cards: {
+          objective: (result.objectiveCards || []).map(c => ({ ...c, icon: '▤' })),
+          scope: (result.scopeCards || []).map(c => ({ ...c, icon: '✦' })),
+          governance: (result.governanceCards || []).map(c => ({ ...c, icon: '◆' })),
+        },
+        roadmap: result.roadmap,
+        risks: (result.risks || []).map(r => ({ ...r, icon: '!' })),
+        generated: true,
+      }));
+      setShowTurboModal(false);
+      setStep('ready');
+      setMessages([
+        { role: 'bot', text: `Listo. Leí la transcripción (${turboTranscript.length.toLocaleString()} caracteres) y armé la propuesta completa para **${result.client?.name || 'el cliente'}**. Revísala en el panel de la derecha. Si quieres cambios concretos, pídemelos acá ("reescribe el contexto enfocado en data", "agrega un riesgo sobre presupuesto", etc.).` }
+      ]);
+    } catch (e) {
+      alert(`No pude generar la propuesta: ${e.message}. ${e.details && e.details.includes('GROQ_API_KEY') ? 'Falta GROQ_API_KEY en Vercel.' : ''}`);
+    } finally {
+      setTurboLoading(false);
+    }
+  }
 
   const scrollRef = useRef(null);
   useEffect(() => {
@@ -651,6 +700,35 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
             ))}
           </div>
 
+          {!isExisting && !proposal.generated && window.NiuroAPI && window.NiuroAPI.isAvailable && (
+            <div style={{ padding: '10px 16px 0', borderTop: 'none' }}>
+              <button
+                onClick={() => setShowTurboModal(true)}
+                style={{
+                  width: '100%',
+                  padding: '10px 14px',
+                  background: 'linear-gradient(135deg, var(--niuro-navy) 0%, #1a2870 100%)',
+                  color: 'var(--niuro-warm-white)',
+                  border: '1px solid rgba(255,209,102,0.3)',
+                  borderRadius: 8,
+                  fontFamily: 'var(--font-body)',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                }}
+              >
+                <Ico.Sparkles /> Modo turbo · Pegar transcripción y armar todo
+              </button>
+              <div style={{ fontSize: 10, color: 'var(--niuro-gray)', textAlign: 'center', marginTop: 4 }}>
+                ¿Tienes la transcripción y notas? Pega todo y la IA arma la propuesta completa.
+              </div>
+            </div>
+          )}
+
           <div className="chat-scroll" ref={scrollRef}>
             {messages.map((m, i) => (
               <div key={i} className={`msg ${m.role}`}>
@@ -775,6 +853,112 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
           </div>
         )}
       </div>
+
+      {showTurboModal && (
+        <div
+          onClick={(e) => { if (e.target === e.currentTarget && !turboLoading) setShowTurboModal(false); }}
+          style={{
+            position: 'fixed', inset: 0, background: 'rgba(5,15,65,0.55)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000,
+            padding: 24,
+          }}
+        >
+          <div style={{
+            background: 'var(--niuro-warm-white)',
+            borderRadius: 14,
+            width: 'min(720px, 92vw)',
+            maxHeight: '90vh',
+            overflow: 'auto',
+            padding: 32,
+            border: '1px solid var(--niuro-light-warm-gray)',
+            boxShadow: '0 24px 60px -20px rgba(5,15,65,0.4)',
+            position: 'relative',
+          }}>
+            <button
+              onClick={() => !turboLoading && setShowTurboModal(false)}
+              style={{
+                position: 'absolute', top: 16, right: 16,
+                background: 'transparent', border: 'none', cursor: turboLoading ? 'not-allowed' : 'pointer',
+                color: 'var(--niuro-gray)', fontSize: 24, lineHeight: 1,
+              }}
+              disabled={turboLoading}
+            >×</button>
+            <div style={{
+              fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '0.14em',
+              textTransform: 'uppercase', color: 'var(--niuro-cobalt)', marginBottom: 8,
+            }}>Modo turbo</div>
+            <h2 style={{
+              fontFamily: 'var(--font-heading)', fontSize: 22, fontWeight: 700,
+              color: 'var(--niuro-navy)', margin: '0 0 8px',
+            }}>Pegar transcripción y notas</h2>
+            <p style={{ fontSize: 13, color: 'var(--niuro-gray)', marginTop: 0, marginBottom: 20 }}>
+              La IA va a leer todo, extraer cliente, industria, país, rol, pricing y stakeholders, y generar la propuesta completa con voz Niuro. Tarda 10-20 segundos.
+            </p>
+
+            <label style={{ display: 'block', fontSize: 11, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.12em', color: 'var(--niuro-navy)', fontWeight: 700, marginBottom: 6 }}>
+              Transcripción de la reunión <span style={{ color: 'var(--niuro-red)' }}>*</span>
+            </label>
+            <textarea
+              value={turboTranscript}
+              onChange={(e) => setTurboTranscript(e.target.value)}
+              placeholder="Pega acá la transcripción completa de la reunión con el cliente. Granola, Fireflies, Otter, lo que sea — solo el texto."
+              rows={10}
+              style={{
+                width: '100%', padding: 12, borderRadius: 8, border: '1px solid var(--niuro-light-warm-gray)',
+                fontFamily: 'var(--font-mono)', fontSize: 12, lineHeight: 1.5, resize: 'vertical',
+                background: 'var(--niuro-paper, white)',
+              }}
+              disabled={turboLoading}
+            />
+            <div style={{ fontSize: 10, color: 'var(--niuro-gray)', marginTop: 4, textAlign: 'right' }}>
+              {turboTranscript.length.toLocaleString()} caracteres {turboTranscript.length > 0 && turboTranscript.length < 80 && <span style={{ color: 'var(--niuro-red)' }}>(min 80)</span>}
+            </div>
+
+            <label style={{ display: 'block', fontSize: 11, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.12em', color: 'var(--niuro-navy)', fontWeight: 700, marginBottom: 6, marginTop: 18 }}>
+              Notas, conclusiones o PRD (opcional)
+            </label>
+            <textarea
+              value={turboNotes}
+              onChange={(e) => setTurboNotes(e.target.value)}
+              placeholder="Resumen de la reunión, descripción de cargo, contexto adicional, próximos pasos. Lo que ayude a la IA a contextualizar."
+              rows={5}
+              style={{
+                width: '100%', padding: 12, borderRadius: 8, border: '1px solid var(--niuro-light-warm-gray)',
+                fontFamily: 'var(--font-body)', fontSize: 12, lineHeight: 1.5, resize: 'vertical',
+                background: 'var(--niuro-paper, white)',
+              }}
+              disabled={turboLoading}
+            />
+
+            <div style={{ display: 'flex', gap: 10, marginTop: 24, justifyContent: 'flex-end' }}>
+              <button
+                onClick={() => setShowTurboModal(false)}
+                disabled={turboLoading}
+                style={{
+                  padding: '10px 18px', background: 'transparent', border: '1px solid var(--niuro-light-warm-gray)',
+                  borderRadius: 8, fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600,
+                  color: 'var(--niuro-gray)', cursor: turboLoading ? 'not-allowed' : 'pointer',
+                }}
+              >Cancelar</button>
+              <button
+                onClick={runTurboGenerate}
+                disabled={turboLoading || turboTranscript.length < 80}
+                style={{
+                  padding: '10px 18px',
+                  background: turboLoading || turboTranscript.length < 80 ? 'var(--niuro-light-warm-gray)' : 'var(--niuro-navy)',
+                  color: 'var(--niuro-warm-white)',
+                  border: 'none',
+                  borderRadius: 8, fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600,
+                  cursor: turboLoading || turboTranscript.length < 80 ? 'not-allowed' : 'pointer',
+                  display: 'inline-flex', alignItems: 'center', gap: 8,
+                }}
+              >
+                <Ico.Sparkles /> {turboLoading ? 'La IA está leyendo y armando…' : 'Generar propuesta completa'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
