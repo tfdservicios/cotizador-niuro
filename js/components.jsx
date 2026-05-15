@@ -45,42 +45,16 @@ function ModePill({ mode, dense }) {
   );
 }
 
-function NiuroMark({ size = 26 }) {
-  // Logo oficial Niuro: cerebro PCB hexagonal en gold
+function NiuroMark({ size = 28 }) {
+  // Isotipo oficial de Niuro (path del archivo Isotipo_Amarillo_Niuro.svg)
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-      <g stroke="#FFD166" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round">
-        {/* Hexágono externo */}
-        <path d="M 32 4 L 56 18 L 56 46 L 32 60 L 8 46 L 8 18 Z"/>
-        {/* Línea central vertical (separa hemisferios) */}
-        <line x1="32" y1="4" x2="32" y2="60"/>
-        {/* Hemisferio izquierdo: ramas */}
-        <line x1="16" y1="22" x2="24" y2="22"/>
-        <line x1="24" y1="22" x2="24" y2="32"/>
-        <line x1="16" y1="42" x2="24" y2="42"/>
-        <line x1="24" y1="42" x2="24" y2="32"/>
-        <line x1="8" y1="32" x2="16" y2="32"/>
-        {/* Hemisferio derecho: ramas espejo */}
-        <line x1="48" y1="22" x2="40" y2="22"/>
-        <line x1="40" y1="22" x2="40" y2="32"/>
-        <line x1="48" y1="42" x2="40" y2="42"/>
-        <line x1="40" y1="42" x2="40" y2="32"/>
-        <line x1="56" y1="32" x2="48" y2="32"/>
-      </g>
-      {/* Nodos circulares (puntos del circuito) */}
-      <g fill="#FFD166">
-        <circle cx="16" cy="22" r="2.6"/>
-        <circle cx="16" cy="42" r="2.6"/>
-        <circle cx="24" cy="32" r="2.6"/>
-        <circle cx="8" cy="32" r="2.6"/>
-        <circle cx="48" cy="22" r="2.6"/>
-        <circle cx="48" cy="42" r="2.6"/>
-        <circle cx="40" cy="32" r="2.6"/>
-        <circle cx="56" cy="32" r="2.6"/>
-        <circle cx="32" cy="14" r="2.6"/>
-        <circle cx="32" cy="50" r="2.6"/>
-      </g>
-    </svg>
+    <img
+      src="assets/isotipo-niuro.svg"
+      alt="Niuro"
+      width={size}
+      height={size}
+      style={{ display: 'block' }}
+    />
   );
 }
 
