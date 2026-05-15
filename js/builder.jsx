@@ -965,7 +965,7 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
             <div className="turbo-modal-eyebrow">Modo turbo</div>
             <h2>Pegar transcripción <em>y armar todo</em></h2>
             <p className="turbo-modal-lead">
-              La IA va a leer la transcripción y las notas, extraer <strong>cliente, industria, país, rol, pricing y stakeholders</strong>, y armar la propuesta completa con voz Niuro. Tarda 10–20 segundos.
+              La IA va a leer la transcripción y las notas, extraer <strong>cliente, industria, país, rol, pricing y stakeholders</strong>, y armar la propuesta completa con voz Niuro. Pega lo que tengas, sin importar el largo. Tarda 10–30 segundos.
             </p>
 
             <div className="turbo-field">
@@ -983,13 +983,10 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
                 autoFocus
               />
               <div className="turbo-counter">
-                <span style={{ color: 'var(--niuro-warm-gray)' }}>
-                  {turboTranscript.length > 5000 && '⚠ Si excede 12k tokens del free tier, se cortará automáticamente'}
-                </span>
-                <span className={turboTranscript.length === 0 ? '' : turboTranscript.length < 80 ? 'warn' : turboTranscript.length > 7000 ? 'warn' : 'ok'}>
+                <span>&nbsp;</span>
+                <span className={turboTranscript.length === 0 ? '' : turboTranscript.length < 80 ? 'warn' : 'ok'}>
                   {turboTranscript.length.toLocaleString()} caracteres
                   {turboTranscript.length > 0 && turboTranscript.length < 80 && ' · mínimo 80'}
-                  {turboTranscript.length > 7000 && ' · ideal <5,000'}
                 </span>
               </div>
             </div>

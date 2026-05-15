@@ -6,7 +6,61 @@
    summary 150-200 palabras, todo con stakeholders por nombre, stack específico,
    dolor real. Cero generic slop. */
 
-import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_DEEP } from './_lib/llm.js';
+import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_DEEP, MODEL_FAST } from './_lib/llm.js';
+
+// Estimación grosso de tokens: ~4 chars por token en español/inglés mezclado
+function estimateTokens(text) {
+  return Math.ceil((text || '').length / 4);
+}
+
+// Si el contexto del usuario excederá el TPM, comprime con el modelo rápido
+// (Llama 3.1 8B Instant, 30k TPM, mucho más espacio). El user no se entera.
+async function compressIfNeeded(transcript, notes) {
+  const totalTok = estimateTokens(transcript) + estimateTokens(notes);
+  // System prompt + JSON output ocupan ~3500 tokens. Free tier es 12k.
+  // Dejamos margen: si user > 6000 tokens (~24k chars), comprimir.
+  if (totalTok < 6000) return { transcript, notes, compressed: false };
+
+  const compressionSystem = `Eres un asistente que comprime transcripciones de reuniones comerciales manteniendo TODA la información accionable.
+
+Reglas:
+- Conserva: nombre del cliente, industria, país, rol/perfil mencionado, stack técnico, pricing/presupuesto/budget mencionado con números exactos, stakeholders por nombre, dolor del cliente, urgencia, próximos pasos.
+- Elimina: small talk, repeticiones, divagaciones, transcripción de "ehh", "sí, sí", filler words.
+- Output: texto plano denso, en español, en formato narrativo. NO uses bullets ni markdown. Máximo 1500 palabras.
+- NO inventes nada. Solo comprime lo que está.`;
+
+  const userInput = `TRANSCRIPCIÓN:\n${transcript}\n\n${notes ? 'NOTAS:\n' + notes : ''}\n\nComprime preservando datos accionables.`;
+
+  const compressed = await callLLM({
+    model: MODEL_FAST,
+    system: compressionSystem,
+    user: userInput,
+    maxTokens: 2000,
+    responseFormat: 'text',
+  });
+
+  return { transcript: compressed, notes: '', compressed: true };
+}
+
+// Retry con backoff exponencial si pega rate limit
+async function callWithRetry(opts, maxRetries = 2) {
+  let lastErr;
+  for (let i = 0; i <= maxRetries; i++) {
+    try {
+      return await callLLM(opts);
+    } catch (e) {
+      lastErr = e;
+      const msg = String(e?.message || e);
+      const isRateLimit = /429|413|too large|rate.?limit|TPM/i.test(msg);
+      if (!isRateLimit || i === maxRetries) throw e;
+      // Espera exponencial: 8s, 16s, 32s
+      const waitMs = 8000 * Math.pow(2, i);
+      console.log(`Rate limit hit (try ${i + 1}/${maxRetries + 1}), waiting ${waitMs}ms...`);
+      await new Promise(r => setTimeout(r, waitMs));
+    }
+  }
+  throw lastErr;
+}
 
 // Few-shot compacto del benchmark LocalShop. Solo 1-2 muestras por sección
 // (suficiente para que el modelo entienda el tono y largo, sin gastar tokens).
@@ -140,17 +194,21 @@ DEVUELVE SOLO ESTE JSON (sin texto antes ni después):
   "risks": [{"title": "...", "body": "Mitigación: ..."}, ... 4 cards]
 }`;
 
-    // Free tier de Groq: 12,000 TPM para llama-3.3-70b. System ~2k + user (transcript)
-    // + maxTokens output debe caber en 12k. Limitar transcripción a ~7000 chars (~2k tok)
-    // y maxTokens a 5000 deja margen.
-    const userPrompt = `TRANSCRIPCIÓN DE LA REUNIÓN:
+    // Pre-procesamiento server-side: si el user pasó una transcripción muy larga,
+    // la comprimimos automáticamente con Llama 8B (30k TPM) para que quepa en
+    // Llama 70B (12k TPM). El user no se entera — siempre funciona.
+    const { transcript: finalTranscript, notes: finalNotes, compressed } = await compressIfNeeded(transcript, notes);
+
+    const userPrompt = `${compressed ? 'TRANSCRIPCIÓN (comprimida automáticamente, conserva datos accionables):' : 'TRANSCRIPCIÓN DE LA REUNIÓN:'}
 ═══════════════════════════════════════════════
-${transcript.slice(0, 7000)}${transcript.length > 7000 ? '\n[...transcripción truncada por límite de tokens del free tier...]' : ''}
+${finalTranscript}
 ═══════════════════════════════════════════════
 
-${notes && notes.length > 5 ? 'NOTAS / CONCLUSIONES POST-REUNIÓN:\n═══════════════════════════════════════════════\n' + notes.slice(0, 2500) + '\n═══════════════════════════════════════════════\n\n' : ''}Genera la propuesta completa en JSON, con la MISMA CALIDAD EDITORIAL del ejemplo de LocalShop arriba (summary 150-200 palabras, cards 25-40 palabras cada una, todo con datos reales del cliente).`;
+${finalNotes && finalNotes.length > 5 ? 'NOTAS / CONCLUSIONES POST-REUNIÓN:\n═══════════════════════════════════════════════\n' + finalNotes + '\n═══════════════════════════════════════════════\n\n' : ''}Genera la propuesta completa en JSON, con la MISMA CALIDAD EDITORIAL del ejemplo de LocalShop arriba (summary 150-200 palabras, cards 25-40 palabras cada una, todo con datos reales del cliente).`;
 
-    const result = await callLLM({
+    // Retry automático con backoff si pega rate limit (segundo intento tras 8s,
+    // tercero tras 16s — Groq TPM se resetea cada minuto)
+    const result = await callWithRetry({
       model: MODEL_DEEP,
       system,
       user: userPrompt,
