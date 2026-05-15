@@ -80,13 +80,16 @@
     const currency = pricing.currency || 'CLP';
     const monthlyMin = pricing.monthlyMin;
     const monthlyMax = pricing.monthlyMax;
+    // Detectar si es rango real (max distinto a min) o precio único.
+    // SIEMPRE añadir "+ IVA" al final (default Niuro, no condicionado a pricing.iva).
+    const isRange = monthlyMax && monthlyMax !== monthlyMin && monthlyMax > monthlyMin;
     let highlightInvest = P;
     let pricingDisplay = P;
     if (monthlyMin) {
       const min = fmtAmount(monthlyMin, currency);
-      const max = monthlyMax ? ' a ' + fmtAmount(monthlyMax, currency) : '';
-      highlightInvest = `Inversión estimada: ${min}${max} / mes${pricing.iva !== false ? ' + IVA' : ''}`;
-      pricingDisplay = `${min}${max}${pricing.iva !== false ? ' + IVA' : ''}`;
+      const range = isRange ? ' a ' + fmtAmount(monthlyMax, currency) : '';
+      highlightInvest = `Inversión ${isRange ? 'estimada' : 'mensual'}: ${min}${range} / mes + IVA`;
+      pricingDisplay = `${min}${range} + IVA`;
     }
 
     const objectiveCards = (p.cards && p.cards.objective && p.cards.objective.length === 4) ? p.cards.objective : [
@@ -128,11 +131,22 @@
         'Desarrollar y mantener funcionalidades sobre componentes clave del stack.',
         'Alinear ejecución con stakeholders y elevar el estándar técnico del equipo.',
       ],
-      valueMain: monthlyMin ? fmtAmount(monthlyMin, currency) + (pricing.iva !== false ? ' + IVA' : '') : P,
-      valueMainNote: '/ mes (base referencial actual)',
-      valueAlt: monthlyMax ? 'Hasta ' + fmtAmount(monthlyMax, currency) + (pricing.iva !== false ? ' + IVA' : '') : null,
-      valueAltNote: monthlyMax ? '/ mes (para ampliar el pool de perfiles)' : null,
+      valueMain: monthlyMin ? fmtAmount(monthlyMin, currency) + ' + IVA' : P,
+      valueMainNote: isRange ? '/ mes (base referencial)' : '/ mes',
+      valueAlt: isRange ? 'Hasta ' + fmtAmount(monthlyMax, currency) + ' + IVA' : null,
+      valueAltNote: isRange ? '/ mes (para ampliar el pool de perfiles)' : null,
     }];
+
+    // Si el LLM mandó team con valueMain hardcoded, sobrescribir con la lógica isRange
+    if (p.team && p.team.length && monthlyMin) {
+      team[0] = {
+        ...team[0],
+        valueMain: fmtAmount(monthlyMin, currency) + ' + IVA',
+        valueMainNote: isRange ? '/ mes (base referencial)' : '/ mes',
+        valueAlt: isRange ? 'Hasta ' + fmtAmount(monthlyMax, currency) + ' + IVA' : null,
+        valueAltNote: isRange ? '/ mes (para ampliar el pool de perfiles)' : null,
+      };
+    }
 
     const risks = (p.risks && p.risks.length === 4) ? p.risks : [
       { icon: '✎', title: 'Alcance poco definido', body: 'Mitigación: alineamos prioridades desde el inicio, traducimos el dolor de negocio en foco operativo y hacemos seguimiento continuo para que el perfil no se absorba por urgencias desconectadas del objetivo.' },
@@ -401,9 +415,9 @@
       ];
 
     const highlightInvest = total
-      ? `Inversión total: ${fmtAmount(total, currency)} — ${(p.deliverablesShort || 'entregables del sprint incluidos')}. Precio cerrado. Sin sorpresas.`
+      ? `Inversión total: ${fmtAmount(total, currency)} + IVA. ${(p.deliverablesShort || 'Entregables del sprint incluidos')}. Precio cerrado, sin sorpresas.`
       : P;
-    const pricingDisplay = total ? fmtAmount(total, currency) : P;
+    const pricingDisplay = total ? fmtAmount(total, currency) + ' + IVA' : P;
 
     const badges = (p.badges && p.badges.length) ? p.badges : [
       { icon: '✚', text: industry !== P ? industry : 'Industria pendiente' },
