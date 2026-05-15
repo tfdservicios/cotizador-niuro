@@ -171,7 +171,8 @@ DEVUELVE SOLO ESTE JSON (sin texto antes ni después):
   "client": {
     "name": "Nombre real del cliente",
     "industry": "Industria detectada",
-    "country": "País detectado"
+    "country": "País detectado",
+    "website": "<dominio o url si la transcripción lo menciona, sino null. Ej: 'localshop.cl' o 'ruklo.com'>"
   },
   ${isStaff ? '"role": "Rol exacto con stack (ej: Senior Full Stack Developer · Django + Flutter)",' : '"duration": "X meses",'}
   ${pricingSchema},

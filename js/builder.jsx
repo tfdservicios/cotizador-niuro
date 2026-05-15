@@ -176,6 +176,19 @@ function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
         notes: turboNotes,
         mode: proposal.mode,
       });
+      // Buscar logo del cliente en internet en paralelo (no bloquea)
+      if (result.client && result.client.name) {
+        window.NiuroAPI.clientLogo({
+          name: result.client.name,
+          website: result.client.website,
+          country: result.client.country,
+        }).then(logoResp => {
+          if (logoResp.ok && logoResp.logoUrl) {
+            setProposal(prev => ({ ...prev, client: { ...prev.client, logoSrc: logoResp.logoUrl } }));
+          }
+        }).catch(() => {});
+      }
+
       // Aplicar TODO al proposal de una vez
       setProposal(prev => ({
         ...prev,

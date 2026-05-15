@@ -54,5 +54,9 @@
     async fullGenerate({ transcript, notes, mode }) {
       return postJSON('/api/full-generate', { transcript, notes, mode });
     },
+
+    async clientLogo({ name, website, country }) {
+      return postJSON('/api/client-logo', { name, website, country });
+    },
   };
 })();
