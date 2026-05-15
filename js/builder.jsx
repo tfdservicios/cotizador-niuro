@@ -669,18 +669,45 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
     pushBot("Anoté el cambio que pediste. Si quieres que sea más quirúrgico, dime exactamente qué card o bloque editar y con qué tono.");
   }
 
+  function safeFilename(ext) {
+    const safeName = (proposal.client.name || 'cliente').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+    return `propuesta-${proposal.mode === 'sprint' ? 'sprint' : 'staff-aug'}-${safeName}.${ext}`;
+  }
+
   function handleDownload() {
     const html = window.NiuroTemplates.renderDocumentStandalone(proposal, proposalCss || '');
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    const safeName = (proposal.client.name || 'cliente').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
     a.href = url;
-    a.download = `propuesta-${proposal.mode === 'sprint' ? 'sprint' : 'staff-aug'}-${safeName}.html`;
+    a.download = safeFilename('html');
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+  }
+
+  function handleDownloadPDF() {
+    // Estrategia: abrir el HTML en una ventana nueva con title bonito (que Chrome
+    // usa como nombre por defecto del PDF) y disparar window.print() después de
+    // que las fuentes carguen. El user elige "Guardar como PDF" en el dialog.
+    const html = window.NiuroTemplates.renderDocumentStandalone(proposal, proposalCss || '');
+    const titleizedName = (proposal.client.name || 'Cliente').replace(/[^a-z0-9 áéíóúñÁÉÍÓÚÑ]+/gi, '');
+    const docTitle = `Propuesta ${proposal.mode === 'sprint' ? 'Sprint' : 'Staff Augmentation'} · ${titleizedName} · Niuro`;
+
+    // Inyectar title + auto-print después de carga de fuentes
+    const enhanced = html.replace(
+      '<title>',
+      `<title>${docTitle.replace(/</g, '&lt;')}</title><meta name="filename" content="${safeFilename('pdf')}"><script>window.addEventListener('load',()=>{const start=()=>{setTimeout(()=>{window.print();},250);};if(document.fonts&&document.fonts.ready){document.fonts.ready.then(start);}else{start();}});window.addEventListener('afterprint',()=>{setTimeout(()=>window.close(),300);});</script><title style="display:none">`
+    );
+
+    const w = window.open('', '_blank');
+    if (!w) {
+      alert('Tu navegador bloqueó la ventana emergente. Permítela y vuelve a intentar.');
+      return;
+    }
+    w.document.write(enhanced);
+    w.document.close();
   }
 
   // ============================================================
@@ -730,8 +757,11 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
               <Ico.Sparkles /> {generating ? 'Generando…' : 'Generar borrador'}
             </button>
           )}
-          <button className="btn btn-primary" onClick={handleDownload}>
-            <Ico.Download /> Descargar HTML
+          <button className="btn btn-ghost" onClick={handleDownload} title="Descargar archivo HTML standalone">
+            <Ico.Download /> HTML
+          </button>
+          <button className="btn btn-primary" onClick={handleDownloadPDF} title="Imprimir / guardar como PDF">
+            <Ico.FileText /> Descargar PDF
           </button>
         </div>
       </div>
