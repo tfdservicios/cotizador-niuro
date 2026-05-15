@@ -1,0 +1,13 @@
+{
+  "name": "cotizador-niuro",
+  "version": "3.1.0",
+  "private": true,
+  "description": "Cotizador interno de propuestas comerciales para Niuro",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.96.0"
+  }
+}

@@ -186,132 +186,234 @@ function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
     return text.length > 120 || text.split(/\n/).length > 2;
   }
 
-  function handleStep(rawInput) {
+  // ============================================================
+  // Step → API step mapping (some steps have variants per mode)
+  // ============================================================
+  function apiStepFor(s) {
+    if (s === 'pricing') return proposal.mode === 'staff-aug' ? 'pricing_staff' : 'pricing_sprint';
+    return s;
+  }
+
+  // What's the next step after the current one?
+  function nextStepAfter(s) {
+    const idx = STEPS.indexOf(s);
+    return STEPS[idx + 1] || 'ready';
+  }
+
+  // Build the bot question for a given step, with client name interpolated.
+  function questionFor(s, ctx = {}) {
+    const key = s === 'pricing' ? 'pricing' : s;
+    const raw = Q[key] || '';
+    return raw.replace('{client}', ctx.client || proposal.client.name || 'el cliente');
+  }
+
+  // Apply parsed result to the proposal object.
+  function applyParsed(s, parsed) {
+    if (s === 'client_name') {
+      const color = ['#0ea5e9', '#7c3aed', '#16a34a', '#dc2626', '#f59e0b', '#0891b2'][Math.floor(Math.random() * 6)];
+      updateProposal(prev => ({
+        ...prev,
+        client: { ...prev.client, name: parsed.value, initial: parsed.value.charAt(0).toUpperCase(), logoColor: color },
+      }));
+    } else if (s === 'industry') {
+      updateProposal(prev => ({ ...prev, client: { ...prev.client, industry: parsed.value } }));
+    } else if (s === 'country') {
+      updateProposal(prev => ({ ...prev, client: { ...prev.client, country: parsed.value } }));
+    } else if (s === 'role') {
+      updateProposal({ role: parsed.value });
+    } else if (s === 'duration') {
+      updateProposal({ duration: parsed.value });
+    } else if (s === 'start_date') {
+      updateProposal(prev => ({ ...prev, pricing: { ...prev.pricing, startDate: parsed.value } }));
+    } else if (s === 'pricing' && proposal.mode === 'staff-aug') {
+      updateProposal(prev => ({ ...prev, pricing: { ...prev.pricing, currency: parsed.currency, monthlyMin: parsed.monthlyMin, monthlyMax: parsed.monthlyMax, iva: parsed.iva } }));
+    } else if (s === 'pricing') {
+      updateProposal(prev => {
+        const merged = { ...prev.pricing, currency: parsed.currency, total: parsed.total, iva: parsed.iva };
+        if (parsed.total && prev.pricing.startDate) {
+          merged.milestones = buildSprintMilestones(parsed.total, prev.pricing.startDate, 4);
+        }
+        return { ...prev, pricing: merged };
+      });
+    } else if (s === 'notes' && !parsed.isEmpty) {
+      updateProposal({ notes: parsed.value });
+    } else if (s === 'transcript' && !parsed.isEmpty) {
+      updateProposal({ transcript: parsed.value });
+    }
+  }
+
+  // ============================================================
+  // Apply scraped vacancy → auto-fill multiple fields at once
+  // ============================================================
+  function applyScraped(scraped) {
+    if (!scraped || !scraped.ok) return;
+    const updates = {};
+    if (scraped.roleNormalized || scraped.role) updates.role = scraped.roleNormalized || scraped.role;
+    updateProposal(prev => {
+      const next = { ...prev, ...updates };
+      const cli = { ...prev.client };
+      if (scraped.industry && !cli.industry) cli.industry = scraped.industry;
+      if (scraped.location && !cli.country) {
+        // location like "Santiago, Chile" → take last segment as country
+        const parts = scraped.location.split(',').map(s => s.trim());
+        cli.country = parts[parts.length - 1];
+      }
+      next.client = cli;
+      return next;
+    });
+  }
+
+  // ============================================================
+  // MAIN handler — IA real (con fallback graceful)
+  // ============================================================
+  async function handleStep(rawInput) {
     const text = rawInput.trim();
     if (!text) return;
 
-    // Guard: pasos cortos no deben aceptar transcripciones gigantes
-    const isShortStep = ['client_name', 'industry', 'country', 'role', 'duration', 'start_date'].includes(step);
-    if (isShortStep && looksLikeBigPaste(text)) {
-      pushUser(text.slice(0, 160) + (text.length > 160 ? '…' : ''));
-      setThinking(true);
-      setTimeout(() => {
-        setThinking(false);
-        pushBot(`Eso parece más largo de lo que esperaba para este paso. ¿Querías pegar la **transcripción**? Si es así, dime solo el dato corto que te pedí y más adelante te pido la transcripción completa.`);
-      }, 350);
+    const currentStep = step;
+
+    // 'ready' es free-form refinement con la IA generadora
+    if (currentStep === 'ready') {
+      pushUser(text);
       setInput('');
+      handleRefine(text);
       return;
     }
 
-    const advance = (nextStep, botMsgKey, ctx = {}) => {
+    // Push user message (transcript: muestra pill, no el texto completo)
+    if (currentStep === 'transcript' && text.length > 120) {
+      pushUser(`Transcripción recibida (${text.length.toLocaleString()} caracteres)`, 'transcript');
+    } else {
       pushUser(text);
-      setThinking(true);
-      setTimeout(() => {
-        setThinking(false);
-        const qText = (Q[botMsgKey] || '').replace('{client}', ctx.client || proposal.client.name || 'el cliente');
-        pushBot(qText);
-        setStep(nextStep);
-      }, 380);
-    };
-
-    if (step === 'client_name') {
-      const color = ['#0ea5e9', '#7c3aed', '#16a34a', '#dc2626', '#f59e0b', '#0891b2'][Math.floor(Math.random() * 6)];
-      const name = sanitizeShort(text, 60);
-      updateProposal(prev => ({
-        ...prev,
-        client: { ...prev.client, name, initial: name.charAt(0).toUpperCase(), logoColor: color },
-      }));
-      advance('industry', 'industry', { client: name });
     }
-    else if (step === 'industry') {
-      updateProposal(prev => ({ ...prev, client: { ...prev.client, industry: sanitizeShort(text, 60) } }));
-      advance('country', 'country');
-    }
-    else if (step === 'country') {
-      updateProposal(prev => ({ ...prev, client: { ...prev.client, country: sanitizeShort(text, 40) } }));
-      if (proposal.mode === 'staff-aug') advance('role', 'role');
-      else advance('duration', 'duration');
-    }
-    else if (step === 'role') {
-      updateProposal({ role: sanitizeShort(text, 80) });
-      advance('transcript', 'transcript');
-    }
-    else if (step === 'duration') {
-      updateProposal({ duration: sanitizeShort(text, 30) });
-      advance('start_date', 'start_date');
-    }
-    else if (step === 'start_date') {
-      // accept AAAA-MM-DD or similar
-      const m = text.match(/(\d{4})[\-\/](\d{1,2})[\-\/](\d{1,2})/);
-      let iso = null;
-      if (m) {
-        iso = `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-      }
-      updateProposal(prev => ({ ...prev, pricing: { ...prev.pricing, startDate: iso || text } }));
-      advance('transcript', 'transcript');
-    }
-    else if (step === 'transcript') {
-      const isShort = text.length < 40 || /sin\s+transcripci/i.test(text);
-      // Don't show full transcript in chat — show a pill
-      const preview = isShort ? text : `Transcripción recibida (${text.length.toLocaleString()} caracteres)`;
-      pushUser(preview, isShort ? null : 'transcript');
-      updateProposal({ transcript: isShort ? '' : text });
-      setThinking(true);
-      setTimeout(() => {
-        setThinking(false);
-        pushBot(isShort
-          ? "Sin transcripción, sin drama. Voy a apoyarme en lo que ya tengo del contexto. " + Q.pricing
-          : `Listo. Cuando generemos el borrador, voy a leer la transcripción completa para sacar contexto, dolor, stakeholders y el stack. ` + Q.pricing);
-        setStep('pricing');
-      }, 400);
-    }
-    else if (step === 'pricing') {
-      pushUser(text);
-      setThinking(true);
-      setTimeout(() => {
-        setThinking(false);
-        if (proposal.mode === 'staff-aug') {
-          const parsed = parseMonthlyPricing(text);
-          updateProposal(prev => ({ ...prev, pricing: { ...prev.pricing, ...parsed } }));
-          const summary = parsed.monthlyMin
-            ? `Anoté: **${parsed.currency} ${parsed.monthlyMin.toLocaleString('es-CL')}${parsed.monthlyMax ? ' a ' + parsed.monthlyMax.toLocaleString('es-CL') : ''} / mes**${parsed.iva ? ' + IVA' : ''}.\n\n${Q.notes}`
-            : "No te pillé bien los montos. Igual seguimos — los podemos editar después. " + Q.notes;
-          pushBot(summary);
-        } else {
-          const parsed = parseSprintPricing(text);
-          updateProposal(prev => {
-            const merged = { ...prev.pricing, ...parsed };
-            if (parsed.total && prev.pricing.startDate) {
-              merged.milestones = buildSprintMilestones(parsed.total, prev.pricing.startDate, 4);
-            }
-            return { ...prev, pricing: merged };
-          });
-          const summary = parsed.total
-            ? `Anoté: **total ${parsed.currency} ${parsed.total.toLocaleString('en-US')}**, dividido en 20% al setup + 3 cuotas mensuales iguales. Lo ves al lado.\n\n${Q.notes}`
-            : "No te pillé el monto total. Igual seguimos — lo podemos editar después. " + Q.notes;
-          pushBot(summary);
-        }
-        setStep('notes');
-      }, 500);
-    }
-    else if (step === 'notes') {
-      const has = !/^no\.?$/i.test(text) && text.length > 3;
-      pushUser(text);
-      if (has) updateProposal({ notes: text });
-      setThinking(true);
-      setTimeout(() => {
-        setThinking(false);
-        pushBot(Q.ready);
-        setStep('ready');
-      }, 380);
-    }
-    else if (step === 'ready') {
-      // Free-form refinement — pretend Claude refines
-      pushUser(text);
-      handleRefine(text);
-    }
-
     setInput('');
+    setThinking(true);
+
+    // Si el step es 'role' y es URL, ir directo a /api/scrape
+    if (currentStep === 'role' && window.NiuroAPI && window.NiuroAPI.isAvailable && window.NiuroAPI.looksLikeUrl(text)) {
+      const url = window.NiuroAPI.extractUrl(text);
+      try {
+        pushBotInPlace(`Detecté una URL de vacante. Voy a leerla y extraer el rol, stack y datos relevantes…`);
+        const scraped = await window.NiuroAPI.scrape(url);
+        if (scraped.ok) {
+          applyScraped(scraped);
+          setThinking(false);
+          pushBot(`Listo. Extraje de la vacante: **${scraped.roleNormalized || scraped.role}**${scraped.stack && scraped.stack.length ? ' (stack: ' + scraped.stack.slice(0, 5).join(', ') + ')' : ''}${scraped.location ? ' · ' + scraped.location : ''}.\n\n${scraped.summary || ''}\n\n${questionFor('transcript')}`);
+          setStep('transcript');
+          return;
+        } else {
+          setThinking(false);
+          pushBot(`No pude leer la URL (${scraped.reason || 'sin detalle'}). Pégame el rol como texto, ej: "Senior Full Stack Developer · Django + Flutter".`);
+          return;
+        }
+      } catch (e) {
+        setThinking(false);
+        pushBot(`Falló el scrape de la URL: ${e.message}. Pégame el rol como texto.`);
+        return;
+      }
+    }
+
+    // Resto: parser inteligente vía /api/parse o fallback local
+    const useApi = window.NiuroAPI && window.NiuroAPI.isAvailable;
+    let parsed = null;
+    let apiError = null;
+
+    if (useApi) {
+      try {
+        const ctx = {
+          mode: proposal.mode,
+          client: proposal.client.name,
+          industry: proposal.client.industry,
+          country: proposal.client.country,
+        };
+        parsed = await window.NiuroAPI.parse(apiStepFor(currentStep), text, ctx);
+      } catch (e) {
+        apiError = e;
+      }
+    }
+
+    // Fallback local si la API no está o falló
+    if (!parsed) {
+      parsed = localFallback(currentStep, text);
+      if (apiError) {
+        console.warn('API parse falló, usando fallback local:', apiError.message);
+      }
+    }
+
+    setThinking(false);
+
+    // La IA dijo "no es válido" → no avanzar, repreguntar
+    if (parsed && parsed.valid === false) {
+      pushBot(`${parsed.reason || 'Eso no me cuadra para este paso.'} ${parsed.askAgain || 'Intenta de nuevo.'}`);
+      return;
+    }
+
+    // Aplicar el parsed result y avanzar al siguiente step
+    applyParsed(currentStep, parsed);
+
+    // Siguiente paso + mensaje del bot
+    const next = nextStepAfter(currentStep);
+    if (next === 'ready') {
+      pushBot(Q.ready);
+      setStep('ready');
+      return;
+    }
+
+    // Mensaje contextual + siguiente pregunta
+    let bridge = '';
+    if (currentStep === 'pricing' && parsed.currency) {
+      if (proposal.mode === 'staff-aug' && parsed.monthlyMin) {
+        bridge = `Anoté: **${parsed.currency} ${parsed.monthlyMin.toLocaleString('es-CL')}${parsed.monthlyMax ? ' a ' + parsed.monthlyMax.toLocaleString('es-CL') : ''} / mes**${parsed.iva ? ' + IVA' : ''}.\n\n`;
+      } else if (parsed.total) {
+        bridge = `Anoté: **total ${parsed.currency} ${parsed.total.toLocaleString('en-US')}**, dividido en 20% setup + 3 cuotas mensuales iguales. Lo ves al lado.\n\n`;
+      }
+    } else if (currentStep === 'transcript' && parsed.isEmpty) {
+      bridge = 'Sin transcripción, sin drama. Voy a apoyarme en lo que ya tengo. ';
+    } else if (currentStep === 'transcript') {
+      bridge = `Listo. Cuando generemos el borrador, voy a leer la transcripción completa para sacar contexto, dolor, stakeholders y stack. `;
+    }
+
+    pushBot(bridge + questionFor(next, { client: proposal.client.name }));
+    setStep(next);
+  }
+
+  // Reemplaza el último mensaje del bot por uno nuevo (para "estoy leyendo la URL...")
+  function pushBotInPlace(text) {
+    setMessages(prev => [...prev, { role: 'bot', text }]);
+  }
+
+  // Fallback local: usa los parsers viejos si la API no está
+  function localFallback(s, text) {
+    if (s === 'client_name') {
+      if (looksLikeBigPaste(text)) return { valid: false, reason: 'Eso parece más largo de lo esperado.', askAgain: '¿Cuál es solo el **nombre** del cliente?' };
+      return { valid: true, value: sanitizeShort(text, 60) };
+    }
+    if (s === 'industry') return { valid: true, value: sanitizeShort(text, 60) };
+    if (s === 'country') return { valid: true, value: sanitizeShort(text, 40).replace(/^solo\s+/i, '') };
+    if (s === 'role') return { valid: true, value: sanitizeShort(text, 80) };
+    if (s === 'duration') return { valid: true, value: sanitizeShort(text, 30) };
+    if (s === 'start_date') {
+      const m = text.match(/(\d{4})[\-\/](\d{1,2})[\-\/](\d{1,2})/);
+      const iso = m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : text;
+      return { valid: true, value: iso };
+    }
+    if (s === 'pricing' && proposal.mode === 'staff-aug') {
+      const p = parseMonthlyPricing(text);
+      return { valid: true, ...p };
+    }
+    if (s === 'pricing') {
+      const p = parseSprintPricing(text);
+      return { valid: true, ...p };
+    }
+    if (s === 'notes') {
+      const isEmpty = /^no\.?$/i.test(text) || text.length < 3;
+      return { valid: true, value: text, isEmpty };
+    }
+    if (s === 'transcript') {
+      const isEmpty = text.length < 40 || /sin\s+transcripci/i.test(text);
+      return { valid: true, value: isEmpty ? '' : text, isEmpty };
+    }
+    return { valid: true, value: text };
   }
 
   // ============================================================
@@ -358,14 +460,16 @@ Devuelve SOLO JSON válido con esta forma:
 
     let parsed = null;
     try {
-      if (window.claude && window.claude.complete) {
+      if (window.NiuroAPI && window.NiuroAPI.isAvailable) {
+        parsed = await window.NiuroAPI.generate(proposal);
+      } else if (window.claude && window.claude.complete) {
         const result = await window.claude.complete(sysPrompt);
-        // Try parse JSON from response
         const match = result.match(/\{[\s\S]*\}/);
         if (match) parsed = JSON.parse(match[0]);
       }
     } catch (err) {
       console.warn('AI generation failed, falling back to template defaults', err);
+      pushBot(`Hubo un problema con la IA: **${err.message}**. ${err.status === 500 && err.details && err.details.includes('ANTHROPIC_API_KEY') ? 'Falta configurar **ANTHROPIC_API_KEY** en Vercel (Settings → Environment Variables → Add → Production).' : 'Voy a generar con un fallback de templates.'}`);
     }
 
     setThinking(false);

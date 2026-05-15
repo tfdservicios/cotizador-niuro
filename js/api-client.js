@@ -1,0 +1,54 @@
+/* Cliente API para hablar con los endpoints serverless del cotizador.
+   Expone: window.NiuroAPI = { parse, scrape, generate, isAvailable } */
+(function () {
+  // En local sin backend (file://, python http.server) no hay /api/.
+  // En Vercel sí hay. Detectamos por URL.
+  const ORIGIN = window.location.origin;
+  const HAS_API = /^https?:/.test(ORIGIN) && !ORIGIN.includes('file://');
+  const URL_RE = /https?:\/\/\S+/i;
+
+  async function postJSON(path, body) {
+    const resp = await fetch(ORIGIN + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {}),
+    });
+    const text = await resp.text();
+    let data;
+    try { data = JSON.parse(text); } catch { data = { error: text }; }
+    if (!resp.ok) {
+      const err = new Error(data.error || `HTTP ${resp.status}`);
+      err.status = resp.status;
+      err.details = data.details;
+      throw err;
+    }
+    return data;
+  }
+
+  function looksLikeUrl(text) {
+    return URL_RE.test(String(text).trim());
+  }
+
+  function extractUrl(text) {
+    const m = String(text).match(URL_RE);
+    return m ? m[0] : null;
+  }
+
+  window.NiuroAPI = {
+    isAvailable: HAS_API,
+    looksLikeUrl,
+    extractUrl,
+
+    async parse(step, input, context) {
+      return postJSON('/api/parse', { step, input, context });
+    },
+
+    async scrape(url) {
+      return postJSON('/api/scrape', { url });
+    },
+
+    async generate(proposal) {
+      return postJSON('/api/generate', { proposal });
+    },
+  };
+})();
