@@ -318,14 +318,14 @@
       </div>
       <table>
         <thead>
-          <tr><th style="width:15%">Tramo</th><th style="width:20%">Enfoque</th><th style="width:45%">Actividades clave</th><th style="width:20%">Hitos</th></tr>
+          <tr><th style="width:15%">Tramo</th><th style="width:22%">Enfoque</th><th style="width:43%">Actividades clave</th><th style="width:20%">Hitos</th></tr>
         </thead>
         <tbody>
           ${roadmap.map(r => `
             <tr>
               <td><div class="bold">${r.period}</div><div class="text-xs text-muted">${r.label}</div></td>
               <td>${r.focus}</td>
-              <td><ul>${r.activities.map(a => `<li>${a}</li>`).join('')}</ul></td>
+              <td><ul>${r.activities.slice(0,2).map(a => `<li>${a}</li>`).join('')}</ul></td>
               <td><div class="tag-pill">${r.milestone}</div></td>
             </tr>
           `).join('')}
@@ -345,13 +345,12 @@
                 <div class="bold">${t.role}</div>
                 <div class="text-xs text-muted mt-1">${t.stack}</div>
                 <div class="text-xs text-muted mt-1">${t.modality || ''}</div>
-                <span class="tag-pill mt-1">Rol crítico</span>
               </td>
-              <td><ul>${t.responsibilities.map(r => `<li>${r}</li>`).join('')}</ul></td>
+              <td><ul>${t.responsibilities.slice(0,3).map(r => `<li>${r}</li>`).join('')}</ul></td>
               <td>
-                <div class="bold" style="color:#4f46e5;font-size:13px">${t.valueMain}</div>
+                <div class="bold" style="color:var(--cobalt);font-size:12px">${t.valueMain}</div>
                 <div class="text-xs text-muted">${t.valueMainNote || ''}</div>
-                ${t.valueAlt ? `<div style="margin:6px 0;border-top:1px solid #e5e7eb"></div><div class="bold" style="color:#4f46e5;font-size:13px">${t.valueAlt}</div><div class="text-xs text-muted">${t.valueAltNote || ''}</div>` : ''}
+                ${t.valueAlt ? `<div style="margin:4px 0;border-top:1px solid var(--bord-hair)"></div><div class="bold" style="color:var(--cobalt);font-size:12px">${t.valueAlt}</div><div class="text-xs text-muted">${t.valueAltNote || ''}</div>` : ''}
               </td>
             </tr>
           `).join('')}
@@ -360,12 +359,12 @@
 
       <div class="pricing-box">
         <div>
-          <div class="pricing-text" style="color:#4f46e5;font-size:12px;margin-bottom:4px">Inversión mensual</div>
-          <div style="font-size:10px;color:#6b7280">Modalidad mensual renovable · Facturación vía Niuro Chile</div>
+          <div class="pricing-text">Inversión mensual</div>
+          <div>Modalidad mensual renovable · Facturación vía Niuro Chile</div>
         </div>
-        <div class="pricing-price" style="color:#4f46e5">
+        <div class="pricing-price">
           <div>${pricingDisplay}</div>
-          <div style="font-size:10px;color:#6b7280;font-weight:600">/ mes</div>
+          <div>/ mes</div>
         </div>
       </div>
     </div>

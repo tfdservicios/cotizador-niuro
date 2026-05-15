@@ -183,35 +183,39 @@ p { margin: 0; }
   .badge { font-size: 8.5px; padding: 3px 8px 3px 7px; }
   .highlight-text { font-size: 10.5px; padding: 6px 10px 6px 8px; margin-top: 10px; }
   .highlight-text::before { width: 16px; height: 16px; font-size: 8.5px; }
-  .section-title { font-size: 12px; margin: 8px 0 6px; padding-bottom: 5px; gap: 8px; }
+  .section-title { font-size: 11.5px; margin: 7px 0 5px; padding-bottom: 4px; gap: 7px; }
   .section-title:first-child { margin-top: 0; }
-  .section-icon-box { width: 22px; height: 22px; border-radius: 6px; }
-  .section-icon-box svg { width: 11px; height: 11px; }
-  .grid-2 { gap: 6px; margin-bottom: 8px; }
-  .card { padding: 8px 10px; border-radius: 7px; }
-  .card-header { gap: 7px; margin-bottom: 3px; align-items: center; }
-  .card-icon { width: 22px; height: 22px; border-radius: 6px; }
-  .card-icon svg { width: 11px; height: 11px; }
-  .card h3 { font-size: 9.5px; line-height: 1.2; }
-  .card p { font-size: 8px; line-height: 1.4; margin: 3px 0 3px; }
-  .tag-pill { font-size: 7px; padding: 1px 5px; margin-top: 2px; }
-  .special-card { padding: 10px 12px; margin-top: 8px; }
-  .special-card h3 { font-size: 10.5px; }
-  .special-card p { font-size: 9px; line-height: 1.45; margin-top: 4px; }
-  table { font-size: 8.5px; margin-bottom: 10px; border-radius: 8px; }
-  th { padding: 6px 8px; font-size: 8px; }
-  td { padding: 6px 8px; line-height: 1.4; }
-  ul { padding-left: 12px; }
-  li { font-size: 8.5px; line-height: 1.4; margin-bottom: 2px; }
-  .pricing-box { padding: 14px 18px; margin: 12px 0; border-radius: 10px; }
-  .pricing-box .pricing-text { font-size: 8.5px; margin-bottom: 4px; }
-  .pricing-box .pricing-price { font-size: 20px; }
-  .pricing-box .pricing-price > div:first-child { font-size: 20px; }
-  .pricing-box .pricing-price > div:last-child { font-size: 8.5px; margin-top: 3px; }
-  .pricing-box::after { width: 18px; height: 18px; top: 10px; right: 12px; }
-  .disclaimer { padding: 10px 12px; font-size: 9px; line-height: 1.45; margin-top: 14px; }
-  .disclaimer p { font-size: 9px; }
-  .pending { font-size: 0.9em; padding: 0 5px; }
+  .section-icon-box { width: 20px; height: 20px; border-radius: 5px; }
+  .section-icon-box svg { width: 10px; height: 10px; }
+  .grid-2 { gap: 5px; margin-bottom: 6px; }
+  .card { padding: 7px 9px; border-radius: 6px; }
+  .card-header { gap: 6px; margin-bottom: 2px; align-items: center; }
+  .card-icon { width: 20px; height: 20px; border-radius: 5px; }
+  .card-icon svg { width: 10px; height: 10px; }
+  .card h3 { font-size: 9px; line-height: 1.2; margin: 2px 0 0; }
+  .card p { font-size: 7.5px; line-height: 1.38; margin: 2px 0; }
+  .tag-pill { font-size: 6.5px; padding: 1px 4px; margin-top: 2px; letter-spacing: 0.06em; }
+  .special-card { padding: 8px 10px; margin-top: 6px; border-radius: 7px; }
+  .special-card h3 { font-size: 9.5px; }
+  .special-card p { font-size: 8px; line-height: 1.4; margin-top: 3px; }
+  table { font-size: 8px; margin-bottom: 7px; border-radius: 6px; }
+  th { padding: 5px 7px; font-size: 7.5px; }
+  td { padding: 5px 7px; line-height: 1.35; }
+  ul { padding-left: 11px; }
+  li { font-size: 8px; line-height: 1.35; margin-bottom: 1px; }
+  .pricing-box { padding: 10px 14px; margin: 8px 0 0; border-radius: 8px; }
+  .pricing-box .pricing-text { font-size: 8px; margin-bottom: 2px; }
+  .pricing-box .pricing-price { font-size: 17px; }
+  .pricing-box .pricing-price > div:first-child { font-size: 17px; }
+  .pricing-box .pricing-price > div:last-child { font-size: 8px; margin-top: 2px; }
+  .pricing-box::after { width: 14px; height: 14px; top: 8px; right: 10px; }
+  .disclaimer { padding: 8px 10px; font-size: 8px; line-height: 1.4; margin-top: 8px; }
+  .disclaimer p { font-size: 8px; }
+  .pending { font-size: 0.88em; padding: 0 4px; }
+  /* Compactar también blue-box context list bullets */
+  .blue-box .context-box ul li { font-size: 8px; margin-bottom: 2px; padding-left: 11px; line-height: 1.35; }
+  .blue-box .context-box p { font-size: 9px; line-height: 1.45; margin-bottom: 6px; }
+  .blue-box .summary-text { font-size: 10.5px; line-height: 1.4; margin-bottom: 8px; }
 }
 
 /* ============================================================
