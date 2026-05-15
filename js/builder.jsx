@@ -108,6 +108,24 @@ function buildSprintMilestones(total, startDateISO, n = 4) {
 }
 
 // ============================================================
+// Helpers para formatear valores del equipo
+// ============================================================
+function formatTeamValue(pricing) {
+  if (!pricing || !pricing.monthlyMin) return null;
+  const c = pricing.currency || 'CLP';
+  const n = pricing.monthlyMin;
+  const fmt = c === 'USD' ? '$' + n.toLocaleString('en-US') + ' USD' : c + ' ' + n.toLocaleString('es-CL');
+  return fmt + (pricing.iva !== false ? ' + IVA' : '');
+}
+function formatTeamValueMax(pricing) {
+  if (!pricing || !pricing.monthlyMax) return null;
+  const c = pricing.currency || 'CLP';
+  const n = pricing.monthlyMax;
+  const fmt = c === 'USD' ? '$' + n.toLocaleString('en-US') + ' USD' : c + ' ' + n.toLocaleString('es-CL');
+  return 'Hasta ' + fmt + (pricing.iva !== false ? ' + IVA' : '');
+}
+
+// ============================================================
 // BUILDER COMPONENT
 // ============================================================
 function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
@@ -173,6 +191,13 @@ function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
           governance: (result.governanceCards || []).map(c => ({ ...c, icon: '◆' })),
         },
         roadmap: result.roadmap,
+        team: result.team && result.team.length ? result.team.map(t => ({
+          ...t,
+          valueMain: t.valueMain || (result.pricing?.monthlyMin ? formatTeamValue(result.pricing) : null),
+          valueMainNote: t.valueMainNote || '/ mes (base referencial actual)',
+          valueAlt: t.valueAlt || (result.pricing?.monthlyMax ? formatTeamValueMax(result.pricing) : null),
+          valueAltNote: t.valueAltNote || (result.pricing?.monthlyMax ? '/ mes (para ampliar el pool de perfiles)' : null),
+        })) : prev.team,
         risks: (result.risks || []).map(r => ({ ...r, icon: '!' })),
         generated: true,
       }));
