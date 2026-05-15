@@ -8,68 +8,43 @@
 
 import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_DEEP } from './_lib/llm.js';
 
-const FEW_SHOT_EXAMPLE = `EJEMPLO DE PROPUESTA EXCELENTE (LocalShop, Staff Aug, Senior Full Stack Developer · Django + Flutter):
+// Few-shot compacto del benchmark LocalShop. Solo 1-2 muestras por sección
+// (suficiente para que el modelo entienda el tono y largo, sin gastar tokens).
+const FEW_SHOT_EXAMPLE = `EJEMPLO DE CALIDAD (LocalShop, Staff Aug, Senior Full Stack Developer · Django + Flutter):
 
-summary (167 palabras, 4 frases con dolor + solución + objetivo):
-"Entendemos que LocalShop necesita incorporar un perfil senior que pueda entrar rápido, integrarse al negocio y hacerse cargo de una parte crítica de la operación: conectar LocalShop y LocalData desde una mirada full stack, con criterio de producto y foco real en data. Hoy el dolor no es solo cubrir una vacante difícil; el desafío es sumar a una persona que domine Django y Flutter, entienda Python y SQL, y además traiga experiencia aplicando IA para optimizar un flujo de información que hoy es central para el negocio. Nuestra propuesta es acompañaros con un servicio de staff augmentation orientado a velocidad, validación técnica y encaje real con el contexto del cliente, presentando una shortlist de perfiles validados en 6 a 10 días y manteniendo seguimiento activo durante toda la integración. El objetivo de negocio es claro: reducir el riesgo de contratación, acelerar la capacidad de ejecución y fortalecer el corazón de la operación de data con un Senior Full Stack Developer que aporte desde el primer mes."
+summary (150-200 palabras, 4 frases largas: dolor → solución Niuro → cómo lo hacemos → objetivo de negocio):
+"Entendemos que LocalShop necesita incorporar un perfil senior que pueda entrar rápido, integrarse al negocio y hacerse cargo de una parte crítica de la operación: conectar LocalShop y LocalData desde una mirada full stack, con criterio de producto y foco real en data. Hoy el dolor no es solo cubrir una vacante difícil; el desafío es sumar a una persona que domine Django y Flutter, entienda Python y SQL, y además traiga experiencia aplicando IA. Nuestra propuesta acompaña con un servicio de staff augmentation orientado a velocidad, validación técnica y encaje real, presentando shortlist en 6 a 10 días y seguimiento activo. El objetivo: reducir riesgo de contratación, acelerar ejecución y fortalecer el corazón de la operación de data desde el primer mes."
 
-contextParagraph (60 palabras, foco en negocio):
+contextParagraph (50-70 palabras, foco negocio NO tech):
 "LocalShop opera sobre un modelo donde el software en terreno captura información de inventario y ventas del canal tradicional, y esa data alimenta a LocalData para generar inteligencia de mercado. Por eso, este rol no es accesorio: impacta directamente el core business y la capacidad de escalar con mayor eficiencia."
 
-dataPoints (5 bullets con datos reales de la transcripción, NO genéricos):
-- "Equipo actual exacto y estructura técnica completa: Pendiente por confirmar. Sponsors directos: Marco y Larissa."
-- "Industria y foco: tecnología aplicada a retail tradicional y explotación de data para inteligencia comercial."
-- "Stack y capacidades objetivo: Django, Flutter, Python, SQL y criterio práctico para incorporar IA en procesos de datos."
-- "Retos principales: escasez de perfiles senior, preferencia de presencialidad en Santiago y necesidad de un perfil con seniority real para un rol crítico."
-- "Urgencia: el rol debe tender un puente operativo entre LocalShop y LocalData y mejorar la capacidad de ejecución del negocio en el corto plazo."
+dataPoints (5 bullets, 15-25 palabras cada uno, info ESPECÍFICA de la transcripción):
+- "Industria: tecnología aplicada a retail tradicional y explotación de data para inteligencia comercial."
+- "Stack y capacidades: Django, Flutter, Python, SQL y criterio práctico para incorporar IA en procesos de datos."
+- "Retos: escasez de perfiles senior, preferencia de presencialidad en Santiago, seniority real para rol crítico."
+- "Urgencia: el rol debe tender puente operativo entre LocalShop y LocalData y acelerar ejecución del negocio."
+- "Stakeholders: Marco y Larissa como sponsors directos. Equipo técnico exacto: Pendiente por confirmar."
 
-objectiveCards (4 cards, body 30-45 palabras CADA UNA, específicas al cliente):
-[
-  {"title": "Rol crítico para el core de data", "body": "Nuestro foco es encontrar un perfil que no solo construya software, sino que entienda que la data es el corazón del negocio y que su trabajo impacta directamente en la calidad, velocidad y trazabilidad de la información que LocalShop monetiza.", "pill": "Business Critical"},
-  {"title": "Seniority con visión de IA aplicada", "body": "Priorizamos candidatos con base sólida en Django, Flutter, Python y SQL, pero con una capa adicional de criterio para incorporar IA en procesos de limpieza, análisis y optimización del funnel de datos.", "pill": "AI Readiness"},
-  {"title": "Velocidad sin sacrificar validación", "body": "Activamos un proceso que combina matching asistido por IA, filtro humano, evaluación de soft skills y validación técnica, para presentaros perfiles shortlistados con rapidez y con mucha más precisión que una búsqueda tradicional.", "pill": "Speed"},
-  {"title": "Integración real con el equipo", "body": "Diseñamos el servicio para que el perfil se integre como parte operativa del equipo, alineado con los stakeholders clave y con la dinámica de trabajo que el cliente defina para la oficina de Santiago.", "pill": "Integration"}
-]
+objectiveCard ejemplo (30-40 palabras, MENCIONA cliente/stack/dolor):
+{"title": "Rol crítico para el core de data", "body": "Nuestro foco es encontrar un perfil que no solo construya software, sino que entienda que la data es el corazón del negocio y que su trabajo impacta directamente la calidad, velocidad y trazabilidad de la información que LocalShop monetiza.", "pill": "Business Critical"}
 
-scopeCards (6 cards, body 25-40 palabras, ligadas al cliente):
-[
-  {"title": "Onboarding de negocio y accesos (30 días)", "body": "Durante las primeras semanas alineamos contexto de negocio, stakeholders, herramientas, repositorios y expectativas de presencialidad, para que el perfil entre con claridad operativa desde el día uno."},
-  {"title": "Discovery técnico y priorización (30 días)", "body": "Revisamos arquitectura, flujo de datos, deuda técnica y backlog inmediato, identificando quick wins y definiendo un plan realista para ordenar la ejecución sobre LocalShop y LocalData."},
-  {"title": "Optimización del funnel de data con IA (60 días)", "body": "Buscamos que el perfil proponga e implemente mejoras concretas para acelerar limpieza, procesamiento y explotación de datos, incorporando automatización e IA donde tenga sentido de negocio."},
-  {"title": "Ejecución full stack sobre productos clave (60 días)", "body": "El alcance contempla trabajo directo sobre backend y frontend, con foco en estabilidad, mantenibilidad y mejoras sobre las capas que conectan la captura de información con su explotación comercial."},
-  {"title": "Estabilización operativa y buenas prácticas (90 días)", "body": "A partir del tercer mes esperamos consolidar rituales, criterios de calidad y documentación mínima para reducir dependencia táctica y dar mayor previsibilidad al delivery del equipo."},
-  {"title": "Visibilidad para decisiones de negocio (90 días)", "body": "El servicio debe dejar capacidad instalada, mayor claridad sobre el roadmap y una base técnica más fuerte para decidir nuevas contrataciones, prioridades de producto y siguientes automatizaciones."}
-]
+scopeCard ejemplo (25-40 palabras, ligado al cliente):
+{"title": "Optimización del funnel de data con IA (60 días)", "body": "Buscamos que el perfil proponga e implemente mejoras concretas para acelerar limpieza, procesamiento y explotación de datos, incorporando automatización e IA donde tenga sentido de negocio."}
 
-governanceCards (4 cards):
-[
-  {"title": "Integración al equipo", "body": "El perfil propuesto operará como parte del equipo, con interacción directa con Marco, coordinación con Larissa y alineación con los responsables de negocio, producto y data que participen del día a día.", "pill": "Internal"},
-  {"title": "Cadencia operativa", "body": "Nuestra cadencia parte desde la búsqueda con rapidez, shortlist en 6 a 10 días, y continúa con seguimiento semanal de integración, prioridades y performance para que el servicio no pierda tracción tras la contratación.", "pill": "Agile"},
-  {"title": "Gobernanza y reporting", "body": "Mantenemos visibilidad ejecutiva sobre avance, riesgos y puntos de bloqueo. Nuestro objetivo es que el cliente pueda tomar decisiones rápido, con información clara y sin perder control del servicio.", "pill": "Governance"},
-  {"title": "Ownership del servicio", "body": "Nosotros no nos limitamos a presentar candidatos. Acompañamos la relación, hacemos seguimiento técnico y de encaje, y actuamos con rapidez si vemos señales de desalineación para proteger el resultado del servicio.", "pill": "Ownership"}
-]
+governanceCard ejemplo (25-40 palabras, cita stakeholders):
+{"title": "Integración al equipo", "body": "El perfil operará como parte del equipo, con interacción directa con Marco, coordinación con Larissa y alineación con los responsables de negocio, producto y data que participen del día a día.", "pill": "Internal"}
 
-team (responsabilidades específicas del cliente, 5 bullets):
-[{
-  "role": "Senior Full Stack Developer",
-  "stack": "Django · Flutter · Python · SQL · IA aplicada",
-  "modality": "Full-time dedicado · Santiago / Chile",
-  "responsibilities": [
-    "Conectar técnicamente LocalShop y LocalData con foco en continuidad operativa.",
-    "Desarrollar y mantener funcionalidades full stack sobre componentes críticos.",
-    "Optimizar procesos de datos y proponer automatizaciones con IA donde aporten valor real.",
-    "Trabajar con criterio de negocio sobre un entorno donde la data define el producto.",
-    "Alinear ejecución con stakeholders clave y elevar el estándar técnico del equipo."
-  ]
-}]
+team ejemplo (5 responsabilidades ESPECÍFICAS al cliente, NO genéricas):
+{"role": "Senior Full Stack Developer", "stack": "Django · Flutter · Python · SQL · IA aplicada", "modality": "Full-time dedicado · Santiago / Chile", "responsibilities": [
+  "Conectar técnicamente LocalShop y LocalData con foco en continuidad operativa.",
+  "Desarrollar y mantener funcionalidades full stack sobre componentes críticos.",
+  "Optimizar procesos de datos y proponer automatizaciones con IA donde aporten valor real.",
+  "Trabajar con criterio de negocio sobre un entorno donde la data define el producto.",
+  "Alinear ejecución con stakeholders clave y elevar el estándar técnico del equipo."
+]}
 
-risks (4 cards, mitigaciones desde Niuro 25-40 palabras):
-[
-  {"title": "Alcance poco definido", "body": "Mitigación: nosotros alineamos prioridades desde el inicio, traducimos el dolor del negocio en foco operativo y hacemos seguimiento continuo para que el perfil no termine absorbido por urgencias desconectadas del objetivo principal."},
-  {"title": "Dependencias internas del cliente", "body": "Mitigación: trabajamos con visibilidad sobre stakeholders, bloqueos y decisiones pendientes, para que la persona asignada tenga contexto, capacidad de avanzar y ownership real sobre el servicio."},
-  {"title": "Onboarding lento por accesos", "body": "Mitigación: activamos un checklist de inicio y empujamos la coordinación de accesos, herramientas y documentación desde la primera semana, evitando que el tiempo de ramp-up se alargue innecesariamente."},
-  {"title": "Alineación cultural y comunicación", "body": "Mitigación: además de validar la parte técnica, filtramos capacidad de comunicación, seniority y encaje con un entorno exigente donde el rol debe convivir con negocio, data y operación en el día a día."}
-]
+riskCard ejemplo (title sin "Riesgo de", body 25-40 palabras empezando con "Mitigación:"):
+{"title": "Alcance poco definido", "body": "Mitigación: alineamos prioridades desde el inicio, traducimos el dolor del negocio en foco operativo y hacemos seguimiento continuo para que el perfil no termine absorbido por urgencias desconectadas del objetivo principal."}
 `;
 
 export default async function handler(req, res) {
@@ -165,18 +140,21 @@ DEVUELVE SOLO ESTE JSON (sin texto antes ni después):
   "risks": [{"title": "...", "body": "Mitigación: ..."}, ... 4 cards]
 }`;
 
+    // Free tier de Groq: 12,000 TPM para llama-3.3-70b. System ~2k + user (transcript)
+    // + maxTokens output debe caber en 12k. Limitar transcripción a ~7000 chars (~2k tok)
+    // y maxTokens a 5000 deja margen.
     const userPrompt = `TRANSCRIPCIÓN DE LA REUNIÓN:
 ═══════════════════════════════════════════════
-${transcript.slice(0, 18000)}
+${transcript.slice(0, 7000)}${transcript.length > 7000 ? '\n[...transcripción truncada por límite de tokens del free tier...]' : ''}
 ═══════════════════════════════════════════════
 
-${notes && notes.length > 5 ? 'NOTAS / CONCLUSIONES POST-REUNIÓN:\n═══════════════════════════════════════════════\n' + notes.slice(0, 4000) + '\n═══════════════════════════════════════════════\n\n' : ''}Genera la propuesta completa en JSON, con la MISMA CALIDAD EDITORIAL del ejemplo de LocalShop arriba (summary 150-200 palabras, cards 25-40 palabras cada una, todo con datos reales del cliente).`;
+${notes && notes.length > 5 ? 'NOTAS / CONCLUSIONES POST-REUNIÓN:\n═══════════════════════════════════════════════\n' + notes.slice(0, 2500) + '\n═══════════════════════════════════════════════\n\n' : ''}Genera la propuesta completa en JSON, con la MISMA CALIDAD EDITORIAL del ejemplo de LocalShop arriba (summary 150-200 palabras, cards 25-40 palabras cada una, todo con datos reales del cliente).`;
 
     const result = await callLLM({
       model: MODEL_DEEP,
       system,
       user: userPrompt,
-      maxTokens: 8000,
+      maxTokens: 5000,
       responseFormat: 'json',
     });
 

@@ -160,11 +160,13 @@ function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
   const [turboTranscript, setTurboTranscript] = useState('');
   const [turboNotes, setTurboNotes] = useState('');
   const [turboLoading, setTurboLoading] = useState(false);
+  const [turboError, setTurboError] = useState(null);
 
   async function runTurboGenerate() {
     if (turboLoading) return;
+    setTurboError(null);
     if (!turboTranscript || turboTranscript.length < 80) {
-      alert('La transcripción es muy corta (mínimo 80 caracteres).');
+      setTurboError('La transcripción es muy corta (mínimo 80 caracteres).');
       return;
     }
     setTurboLoading(true);
@@ -207,7 +209,18 @@ function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
         { role: 'bot', text: `Listo. Leí la transcripción (${turboTranscript.length.toLocaleString()} caracteres) y armé la propuesta completa para **${result.client?.name || 'el cliente'}**. Revísala en el panel de la derecha. Si quieres cambios concretos, pídemelos acá ("reescribe el contexto enfocado en data", "agrega un riesgo sobre presupuesto", etc.).` }
       ]);
     } catch (e) {
-      alert(`No pude generar la propuesta: ${e.message}. ${e.details && e.details.includes('GROQ_API_KEY') ? 'Falta GROQ_API_KEY en Vercel.' : ''}`);
+      let msg;
+      const detailStr = String(e.details || e.message || '');
+      if (/413|too large|TPM|tokens per minute/i.test(detailStr)) {
+        msg = 'La transcripción es muy larga para el free tier de Groq (12k tokens/min). Recórtala a ~5,000 caracteres o espera 1 minuto y vuelve a intentar.';
+      } else if (/GROQ_API_KEY|api[_ ]?key/i.test(detailStr)) {
+        msg = 'Falta configurar GROQ_API_KEY en Vercel. Ve a Settings → Environment Variables.';
+      } else if (/rate.?limit|429/i.test(detailStr)) {
+        msg = 'Hit del rate limit de Groq. Espera 1 minuto y vuelve a intentar.';
+      } else {
+        msg = `Error generando: ${e.message || 'desconocido'}`;
+      }
+      setTurboError(msg);
     } finally {
       setTurboLoading(false);
     }
@@ -970,10 +983,13 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
                 autoFocus
               />
               <div className="turbo-counter">
-                <span>&nbsp;</span>
-                <span className={turboTranscript.length === 0 ? '' : turboTranscript.length < 80 ? 'warn' : 'ok'}>
+                <span style={{ color: 'var(--niuro-warm-gray)' }}>
+                  {turboTranscript.length > 5000 && '⚠ Si excede 12k tokens del free tier, se cortará automáticamente'}
+                </span>
+                <span className={turboTranscript.length === 0 ? '' : turboTranscript.length < 80 ? 'warn' : turboTranscript.length > 7000 ? 'warn' : 'ok'}>
                   {turboTranscript.length.toLocaleString()} caracteres
                   {turboTranscript.length > 0 && turboTranscript.length < 80 && ' · mínimo 80'}
+                  {turboTranscript.length > 7000 && ' · ideal <5,000'}
                 </span>
               </div>
             </div>
@@ -992,6 +1008,26 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
                 disabled={turboLoading}
               />
             </div>
+
+            {turboError && (
+              <div style={{
+                marginTop: 16,
+                padding: '12px 14px',
+                background: 'var(--niuro-red, #fee2e2)',
+                background: 'rgba(220, 38, 38, 0.08)',
+                border: '1px solid rgba(220, 38, 38, 0.3)',
+                borderRadius: 10,
+                color: '#8C1D14',
+                fontSize: 12.5,
+                lineHeight: 1.55,
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 10,
+              }}>
+                <span style={{ fontSize: 16, lineHeight: 1, marginTop: 1 }}>⚠</span>
+                <span>{turboError}</span>
+              </div>
+            )}
 
             <div className="turbo-actions">
               <div className="turbo-tip">
