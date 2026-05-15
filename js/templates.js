@@ -392,17 +392,6 @@
         </tbody>
       </table>
 
-      <div class="pricing-box">
-        <div>
-          <div class="pricing-text">Inversión mensual</div>
-          <div>Modalidad mensual renovable · Facturación vía Niuro Chile</div>
-        </div>
-        <div class="pricing-price">
-          <div>${pricingDisplay}</div>
-          <div>/ mes</div>
-        </div>
-      </div>
-
       <div class="section-title">
         <div class="section-icon-box">${SECTION_ICONS.risks}</div>
         Riesgos y mitigación
