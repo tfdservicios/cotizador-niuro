@@ -202,6 +202,20 @@ function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
     }
   }, [proposal.summary, proposal.client.name, proposal.role, proposal.generated]);
 
+  // Keyboard shortcuts when turbo modal is open
+  useEffect(() => {
+    if (!showTurboModal) return;
+    function onKey(e) {
+      if (e.key === 'Escape' && !turboLoading) setShowTurboModal(false);
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !turboLoading && turboTranscript.length >= 80) {
+        e.preventDefault();
+        runTurboGenerate();
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showTurboModal, turboLoading, turboTranscript]);
+
   // ============================================================
   // Live preview
   // ============================================================
@@ -674,7 +688,12 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
         </button>
         <div>
           <div className="crumb">propuesta · {proposal.mode === 'sprint' ? 'project sprint' : 'staff augmentation'}</div>
-          <h1>{proposal.client.name || 'Nueva propuesta'}</h1>
+          <h1>
+            {proposal.client.name || 'Nueva propuesta'}
+            <span className={`topbar-status ${proposal.generated ? '' : 'draft'}`}>
+              <span className="dot"></span>{proposal.generated ? 'Generada' : 'Borrador'}
+            </span>
+          </h1>
         </div>
         <div className="topbar-actions">
           <button className={`btn btn-ghost ${showChecklist ? '' : ''}`} onClick={() => setShowChecklist(s => !s)}>
@@ -692,7 +711,7 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
         </div>
       </div>
 
-      <div className="builder" style={{ gridTemplateColumns: showChecklist ? '460px 1fr 380px' : '460px 1fr' }}>
+      <div className="builder" style={{ gridTemplateColumns: showChecklist ? '480px 1fr 380px' : '480px 1fr' }}>
         {/* ====================== CHAT ====================== */}
         <div className="chat-pane">
           <div className="chat-header">
@@ -703,38 +722,28 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
             </div>
           </div>
 
-          <div className="chat-progress">
-            {progressSteps.map((s, i) => (
-              <div key={s} className={`step ${i < currentIdx ? 'done' : i === currentIdx ? 'active' : ''}`}></div>
-            ))}
+          <div className="chat-progress-wrap">
+            <div className="chat-progress-label">
+              <span>Recopilando datos</span>
+              <span className="stage">{step === 'ready' ? 'Listo para generar' : `Paso ${Math.min(currentIdx + 1, progressSteps.length)} de ${progressSteps.length}`}</span>
+            </div>
+            <div className="chat-progress">
+              {progressSteps.map((s, i) => (
+                <div key={s} className={`step ${i < currentIdx ? 'done' : i === currentIdx ? 'active' : ''}`}></div>
+              ))}
+            </div>
           </div>
 
           {!isExisting && !proposal.generated && window.NiuroAPI && window.NiuroAPI.isAvailable && (
-            <div style={{ padding: '10px 16px 0', borderTop: 'none' }}>
-              <button
-                onClick={() => setShowTurboModal(true)}
-                style={{
-                  width: '100%',
-                  padding: '10px 14px',
-                  background: 'linear-gradient(135deg, var(--niuro-navy) 0%, #1a2870 100%)',
-                  color: 'var(--niuro-warm-white)',
-                  border: '1px solid rgba(255,209,102,0.3)',
-                  borderRadius: 8,
-                  fontFamily: 'var(--font-body)',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8,
-                }}
-              >
-                <Ico.Sparkles /> Modo turbo · Pegar transcripción y armar todo
+            <div className="turbo-cta-wrap">
+              <button className="turbo-cta" onClick={() => setShowTurboModal(true)}>
+                <span className="turbo-cta-icon"><Ico.Sparkles /></span>
+                <span className="turbo-cta-content">
+                  <span className="turbo-cta-title">Modo turbo · pegar transcripción</span>
+                  <span className="turbo-cta-sub">arma toda la propuesta de una vez</span>
+                </span>
+                <span className="turbo-cta-arrow"><Ico.ArrowRight /></span>
               </button>
-              <div style={{ fontSize: 10, color: 'var(--niuro-gray)', textAlign: 'center', marginTop: 4 }}>
-                ¿Tienes la transcripción y notas? Pega todo y la IA arma la propuesta completa.
-              </div>
             </div>
           )}
 
@@ -798,12 +807,13 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
               <button className={view === 'preview' ? 'active' : ''} onClick={() => setView('preview')}>Vista previa</button>
               <button className={view === 'source' ? 'active' : ''} onClick={() => setView('source')}>Código HTML</button>
             </div>
-            <span className="status"><span className="dot"></span> Live · se actualiza al chatear</span>
+            <span className="preview-page-badge">4 páginas · A4</span>
+            <span className="status"><span className="dot"></span>Live · sync con chat</span>
             <div className="grow"></div>
             <div className="zoom-group">
-              <button onClick={() => setZoom(z => Math.max(0.4, z - 0.1))}><Ico.ZoomOut /></button>
+              <button onClick={() => setZoom(z => Math.max(0.4, z - 0.1))} title="Zoom out"><Ico.ZoomOut /></button>
               <span>{Math.round(zoom * 100)}%</span>
-              <button onClick={() => setZoom(z => Math.min(1.2, z + 0.1))}><Ico.ZoomIn /></button>
+              <button onClick={() => setZoom(z => Math.min(1.2, z + 0.1))} title="Zoom in"><Ico.ZoomIn /></button>
             </div>
             <button className="btn btn-ghost btn-sm" onClick={() => {
               const w = window.open('', '_blank');
@@ -823,8 +833,8 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
                   style={{ width: 880, height: 4 * 1080 }}
                 />
               </div>
-              <div style={{ fontSize: 12, color: 'var(--niuro-gray)', fontFamily: 'var(--font-mono)', marginTop: 6 }}>
-                — 4 páginas · imprime a PDF desde Chrome (Cmd+P) —
+              <div className="preview-stage-footer">
+                imprime a PDF · Cmd+P en Chrome
               </div>
             </div>
           ) : (
@@ -865,104 +875,77 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
 
       {showTurboModal && (
         <div
+          className="turbo-overlay"
           onClick={(e) => { if (e.target === e.currentTarget && !turboLoading) setShowTurboModal(false); }}
-          style={{
-            position: 'fixed', inset: 0, background: 'rgba(5,15,65,0.55)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000,
-            padding: 24,
-          }}
         >
-          <div style={{
-            background: 'var(--niuro-warm-white)',
-            borderRadius: 14,
-            width: 'min(720px, 92vw)',
-            maxHeight: '90vh',
-            overflow: 'auto',
-            padding: 32,
-            border: '1px solid var(--niuro-light-warm-gray)',
-            boxShadow: '0 24px 60px -20px rgba(5,15,65,0.4)',
-            position: 'relative',
-          }}>
+          <div className="turbo-modal">
             <button
+              className="turbo-modal-close"
               onClick={() => !turboLoading && setShowTurboModal(false)}
-              style={{
-                position: 'absolute', top: 16, right: 16,
-                background: 'transparent', border: 'none', cursor: turboLoading ? 'not-allowed' : 'pointer',
-                color: 'var(--niuro-gray)', fontSize: 24, lineHeight: 1,
-              }}
               disabled={turboLoading}
-            >×</button>
-            <div style={{
-              fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '0.14em',
-              textTransform: 'uppercase', color: 'var(--niuro-cobalt)', marginBottom: 8,
-            }}>Modo turbo</div>
-            <h2 style={{
-              fontFamily: 'var(--font-heading)', fontSize: 22, fontWeight: 700,
-              color: 'var(--niuro-navy)', margin: '0 0 8px',
-            }}>Pegar transcripción y notas</h2>
-            <p style={{ fontSize: 13, color: 'var(--niuro-gray)', marginTop: 0, marginBottom: 20 }}>
-              La IA va a leer todo, extraer cliente, industria, país, rol, pricing y stakeholders, y generar la propuesta completa con voz Niuro. Tarda 10-20 segundos.
+              aria-label="Cerrar"
+            ><Ico.X /></button>
+
+            <div className="turbo-modal-eyebrow">Modo turbo</div>
+            <h2>Pegar transcripción <em>y armar todo</em></h2>
+            <p className="turbo-modal-lead">
+              La IA va a leer la transcripción y las notas, extraer <strong>cliente, industria, país, rol, pricing y stakeholders</strong>, y armar la propuesta completa con voz Niuro. Tarda 10–20 segundos.
             </p>
 
-            <label style={{ display: 'block', fontSize: 11, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.12em', color: 'var(--niuro-navy)', fontWeight: 700, marginBottom: 6 }}>
-              Transcripción de la reunión <span style={{ color: 'var(--niuro-red)' }}>*</span>
-            </label>
-            <textarea
-              value={turboTranscript}
-              onChange={(e) => setTurboTranscript(e.target.value)}
-              placeholder="Pega acá la transcripción completa de la reunión con el cliente. Granola, Fireflies, Otter, lo que sea — solo el texto."
-              rows={10}
-              style={{
-                width: '100%', padding: 12, borderRadius: 8, border: '1px solid var(--niuro-light-warm-gray)',
-                fontFamily: 'var(--font-mono)', fontSize: 12, lineHeight: 1.5, resize: 'vertical',
-                background: 'var(--niuro-paper, white)',
-              }}
-              disabled={turboLoading}
-            />
-            <div style={{ fontSize: 10, color: 'var(--niuro-gray)', marginTop: 4, textAlign: 'right' }}>
-              {turboTranscript.length.toLocaleString()} caracteres {turboTranscript.length > 0 && turboTranscript.length < 80 && <span style={{ color: 'var(--niuro-red)' }}>(min 80)</span>}
+            <div className="turbo-field">
+              <div className="turbo-field-label">
+                <span>Transcripción de la reunión<span className="required">*</span></span>
+                <span className="hint">Granola · Fireflies · Otter · cualquier texto</span>
+              </div>
+              <textarea
+                className="turbo-textarea"
+                value={turboTranscript}
+                onChange={(e) => setTurboTranscript(e.target.value)}
+                placeholder="Pega aquí la transcripción completa de la reunión con el cliente. Solo el texto, no necesitas formato."
+                rows={10}
+                disabled={turboLoading}
+                autoFocus
+              />
+              <div className="turbo-counter">
+                <span>&nbsp;</span>
+                <span className={turboTranscript.length === 0 ? '' : turboTranscript.length < 80 ? 'warn' : 'ok'}>
+                  {turboTranscript.length.toLocaleString()} caracteres
+                  {turboTranscript.length > 0 && turboTranscript.length < 80 && ' · mínimo 80'}
+                </span>
+              </div>
             </div>
 
-            <label style={{ display: 'block', fontSize: 11, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.12em', color: 'var(--niuro-navy)', fontWeight: 700, marginBottom: 6, marginTop: 18 }}>
-              Notas, conclusiones o PRD (opcional)
-            </label>
-            <textarea
-              value={turboNotes}
-              onChange={(e) => setTurboNotes(e.target.value)}
-              placeholder="Resumen de la reunión, descripción de cargo, contexto adicional, próximos pasos. Lo que ayude a la IA a contextualizar."
-              rows={5}
-              style={{
-                width: '100%', padding: 12, borderRadius: 8, border: '1px solid var(--niuro-light-warm-gray)',
-                fontFamily: 'var(--font-body)', fontSize: 12, lineHeight: 1.5, resize: 'vertical',
-                background: 'var(--niuro-paper, white)',
-              }}
-              disabled={turboLoading}
-            />
+            <div className="turbo-field">
+              <div className="turbo-field-label">
+                <span>Notas, conclusiones o PRD</span>
+                <span className="hint">opcional</span>
+              </div>
+              <textarea
+                className="turbo-textarea notes"
+                value={turboNotes}
+                onChange={(e) => setTurboNotes(e.target.value)}
+                placeholder="Resumen de la reunión, descripción de cargo, contexto adicional, próximos pasos. Lo que ayude a la IA a contextualizar."
+                rows={4}
+                disabled={turboLoading}
+              />
+            </div>
 
-            <div style={{ display: 'flex', gap: 10, marginTop: 24, justifyContent: 'flex-end' }}>
+            <div className="turbo-actions">
+              <div className="turbo-tip">
+                <kbd>Esc</kbd> cancela · <kbd>⌘</kbd>+<kbd>Enter</kbd> genera
+              </div>
               <button
+                className="turbo-cancel"
                 onClick={() => setShowTurboModal(false)}
                 disabled={turboLoading}
-                style={{
-                  padding: '10px 18px', background: 'transparent', border: '1px solid var(--niuro-light-warm-gray)',
-                  borderRadius: 8, fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600,
-                  color: 'var(--niuro-gray)', cursor: turboLoading ? 'not-allowed' : 'pointer',
-                }}
               >Cancelar</button>
               <button
+                className={`turbo-submit ${turboLoading ? 'loading' : ''}`}
                 onClick={runTurboGenerate}
                 disabled={turboLoading || turboTranscript.length < 80}
-                style={{
-                  padding: '10px 18px',
-                  background: turboLoading || turboTranscript.length < 80 ? 'var(--niuro-light-warm-gray)' : 'var(--niuro-navy)',
-                  color: 'var(--niuro-warm-white)',
-                  border: 'none',
-                  borderRadius: 8, fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600,
-                  cursor: turboLoading || turboTranscript.length < 80 ? 'not-allowed' : 'pointer',
-                  display: 'inline-flex', alignItems: 'center', gap: 8,
-                }}
               >
-                <Ico.Sparkles /> {turboLoading ? 'La IA está leyendo y armando…' : 'Generar propuesta completa'}
+                {turboLoading ? <span className="spinner"></span> : <Ico.Sparkles />}
+                {turboLoading ? 'La IA está leyendo…' : 'Generar propuesta'}
               </button>
             </div>
           </div>
