@@ -700,6 +700,34 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
     return `propuesta-${proposal.mode === 'sprint' ? 'sprint' : 'staff-aug'}-${safeName}.${ext}`;
   }
 
+  // Upload logo del cliente: convierte a base64 inline para que funcione en HTML standalone y PDF
+  const logoInputRef = useRef(null);
+  function handleLogoUpload(file) {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      alert('El archivo debe ser una imagen (PNG, JPG, SVG, WebP).');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      alert('La imagen es muy grande. Máximo 2 MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      updateProposal(prev => ({ ...prev, client: { ...prev.client, logoSrc: e.target.result } }));
+    };
+    reader.readAsDataURL(file);
+  }
+  function handleLogoDrop(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    const file = e.dataTransfer.files[0];
+    if (file) handleLogoUpload(file);
+  }
+  function clearLogo() {
+    updateProposal(prev => ({ ...prev, client: { ...prev.client, logoSrc: null } }));
+  }
+
   function handleDownload() {
     const html = window.NiuroTemplates.renderDocumentStandalone(proposal, proposalCss || '');
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
@@ -801,6 +829,34 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
               <strong>{proposal.client.name || 'Recopilando datos…'}</strong>
               {proposal.client.industry && ` · ${proposal.client.industry}`}
             </div>
+            <input
+              ref={logoInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/svg+xml,image/webp"
+              style={{ display: 'none' }}
+              onChange={(e) => handleLogoUpload(e.target.files[0])}
+            />
+            {proposal.client.logoSrc ? (
+              <div className="client-logo-chip" title="Click para reemplazar · arrastra otra imagen encima"
+                onClick={() => logoInputRef.current?.click()}
+                onDragOver={(e) => { e.preventDefault(); e.currentTarget.classList.add('drag'); }}
+                onDragLeave={(e) => e.currentTarget.classList.remove('drag')}
+                onDrop={handleLogoDrop}>
+                <img src={proposal.client.logoSrc} alt="Logo cliente" />
+                <button className="remove-logo" onClick={(e) => { e.stopPropagation(); clearLogo(); }} title="Quitar logo">×</button>
+              </div>
+            ) : (
+              <button
+                className="upload-logo-btn"
+                onClick={() => logoInputRef.current?.click()}
+                onDragOver={(e) => { e.preventDefault(); e.currentTarget.classList.add('drag'); }}
+                onDragLeave={(e) => e.currentTarget.classList.remove('drag')}
+                onDrop={handleLogoDrop}
+                title="Subir logo del cliente (PNG, JPG, SVG, WebP — max 2 MB)"
+              >
+                <Ico.Plus /> Logo
+              </button>
+            )}
           </div>
 
           <div className="chat-progress-wrap">

@@ -610,6 +610,74 @@ input, textarea, select { font-family: inherit; color: inherit; }
   letter-spacing: -0.005em;
 }
 
+/* Upload logo button + thumbnail chip */
+.upload-logo-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px 5px 8px;
+  background: var(--niuro-warm-white);
+  border: 1px dashed var(--niuro-light-warm-gray);
+  border-radius: 8px;
+  color: var(--niuro-gray);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+.upload-logo-btn:hover, .upload-logo-btn.drag {
+  background: var(--niuro-gold-subtle);
+  border-color: var(--niuro-gold);
+  border-style: solid;
+  color: var(--niuro-navy);
+}
+.upload-logo-btn svg { width: 11px; height: 11px; }
+
+.client-logo-chip {
+  margin-left: auto;
+  position: relative;
+  width: 50px; height: 36px;
+  border: 1px solid var(--niuro-light-warm-gray);
+  border-radius: 6px;
+  background: var(--niuro-white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 140ms ease;
+  padding: 3px;
+}
+.client-logo-chip:hover, .client-logo-chip.drag {
+  border-color: var(--niuro-cobalt);
+  border-style: solid;
+}
+.client-logo-chip img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.client-logo-chip .remove-logo {
+  position: absolute;
+  top: -6px; right: -6px;
+  width: 16px; height: 16px;
+  border-radius: 999px;
+  background: var(--niuro-navy);
+  color: var(--niuro-warm-white);
+  border: none;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.client-logo-chip .remove-logo:hover { background: var(--niuro-red); }
+
 /* Progress with eyebrow label + segments */
 .chat-progress-wrap {
   padding: 12px 22px 14px;
