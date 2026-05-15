@@ -131,7 +131,7 @@ p { margin: 0; }
    ============================================================ */
 @page {
   size: A4;
-  margin: 6mm;
+  margin: 4mm;
 }
 
 @media print {
@@ -139,8 +139,8 @@ p { margin: 0; }
     background-color: white;
     padding: 0; margin: 0;
     max-width: none;
-    font-size: 9.5px;
-    line-height: 1.42;
+    font-size: 9px;
+    line-height: 1.4;
   }
   .page {
     page-break-after: always;
@@ -148,13 +148,12 @@ p { margin: 0; }
     break-inside: avoid;
     break-after: page;
     margin-bottom: 0;
-    padding: 12mm 14mm 14mm;
+    padding: 8mm 10mm 10mm;
     border: none;
     border-radius: 0;
     min-height: 0;
-    /* A4 - @page margin top+bottom = 297 - 12 = 285mm. Forzamos altura para
-       que cada .page sea EXACTAMENTE una hoja A4 y nunca se parta en dos. */
-    height: 277mm;
+    /* A4 - @page margin top+bottom = 297 - 8 = 289mm. */
+    height: 286mm;
     box-shadow: none;
     overflow: hidden;
     box-sizing: border-box;
@@ -184,17 +183,18 @@ p { margin: 0; }
   .badge { font-size: 8.5px; padding: 3px 8px 3px 7px; }
   .highlight-text { font-size: 10.5px; padding: 6px 10px 6px 8px; margin-top: 10px; }
   .highlight-text::before { width: 16px; height: 16px; font-size: 8.5px; }
-  .section-title { font-size: 14px; margin: 14px 0 10px; padding-bottom: 8px; gap: 10px; }
-  .section-icon-box { width: 26px; height: 26px; border-radius: 7px; }
-  .section-icon-box svg { width: 13px; height: 13px; }
-  .grid-2 { gap: 8px; margin-bottom: 10px; }
-  .card { padding: 10px 12px; border-radius: 8px; }
-  .card-header { gap: 8px; margin-bottom: 4px; }
-  .card-icon { width: 26px; height: 26px; border-radius: 7px; }
-  .card-icon svg { width: 13px; height: 13px; }
-  .card h3 { font-size: 10.5px; line-height: 1.25; }
-  .card p { font-size: 9px; line-height: 1.45; margin: 4px 0 4px; }
-  .tag-pill { font-size: 7.5px; padding: 2px 6px; margin-top: 2px; }
+  .section-title { font-size: 12px; margin: 8px 0 6px; padding-bottom: 5px; gap: 8px; }
+  .section-title:first-child { margin-top: 0; }
+  .section-icon-box { width: 22px; height: 22px; border-radius: 6px; }
+  .section-icon-box svg { width: 11px; height: 11px; }
+  .grid-2 { gap: 6px; margin-bottom: 8px; }
+  .card { padding: 8px 10px; border-radius: 7px; }
+  .card-header { gap: 7px; margin-bottom: 3px; align-items: center; }
+  .card-icon { width: 22px; height: 22px; border-radius: 6px; }
+  .card-icon svg { width: 11px; height: 11px; }
+  .card h3 { font-size: 9.5px; line-height: 1.2; }
+  .card p { font-size: 8px; line-height: 1.4; margin: 3px 0 3px; }
+  .tag-pill { font-size: 7px; padding: 1px 5px; margin-top: 2px; }
   .special-card { padding: 10px 12px; margin-top: 8px; }
   .special-card h3 { font-size: 10.5px; }
   .special-card p { font-size: 9px; line-height: 1.45; margin-top: 4px; }
