@@ -10,7 +10,7 @@ Cotizador interno de propuestas comerciales para [Niuro](https://niuro.io). Arma
 
 - **Dashboard** con todas las propuestas históricas, filtros por modo (Staff Aug / Sprint) y estado (borrador / enviada / firmada / perdida).
 - **Builder paso a paso** con chat: el cotizador pregunta cliente, industria, país, rol, pricing, transcripción y notas. Vas viendo la propuesta armarse en vivo en el panel derecho.
-- **Generación con IA** (Claude Haiku 4.5): lee la transcripción de la reunión y genera contexto, cards de objetivo, scope, gobernanza, roadmap y riesgos respetando la voz Niuro.
+- **Generación con IA** (Groq Llama 3.3 70B): lee la transcripción de la reunión y genera contexto, cards de objetivo, scope, gobernanza, roadmap y riesgos respetando la voz Niuro.
 - **Plantilla editorial v4** print-ready (Cmd+P → PDF) con jerarquía Fraunces + Host Grotesk + Inter + JetBrains Mono.
 - **Checklist de revisión** automático: marca pendientes críticos antes de enviar.
 - **Ajustes**: plantillas embebidas, equipo, razones sociales, voz y tono, IA.
@@ -24,7 +24,7 @@ Cotizador interno de propuestas comerciales para [Niuro](https://niuro.io). Arma
 | UI | React 18.3 (CDN) + Babel standalone (in-browser JSX) |
 | Estilos | CSS variables · Niuro design tokens |
 | Tipografía | Fraunces · Host Grotesk · Inter · JetBrains Mono |
-| IA | `window.claude.complete` (Claude Haiku 4.5) cuando está disponible |
+| IA | `window.claude.complete` (Groq Llama 3.3 70B) cuando está disponible |
 | Hosting | Static site en Vercel |
 | Persistencia | `window` global (in-memory) — sin backend |
 

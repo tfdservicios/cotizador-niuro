@@ -1,4 +1,4 @@
-import { callClaude, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_FAST } from './_lib/claude.js';
+import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_FAST } from './_lib/llm.js';
 
 const STEP_PROMPTS = {
   client_name: `El usuario te está dando el NOMBRE del cliente para una propuesta. Solo el nombre. Tu trabajo:
@@ -55,7 +55,7 @@ Contexto de la propuesta hasta ahora: ${JSON.stringify(context || {})}
 
 Devuelve SOLO el JSON, sin texto extra.`;
 
-    const result = await callClaude({
+    const result = await callLLM({
       model: MODEL_FAST,
       system,
       user: input,

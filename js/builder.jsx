@@ -469,7 +469,7 @@ Devuelve SOLO JSON válido con esta forma:
       }
     } catch (err) {
       console.warn('AI generation failed, falling back to template defaults', err);
-      pushBot(`Hubo un problema con la IA: **${err.message}**. ${err.status === 500 && err.details && err.details.includes('ANTHROPIC_API_KEY') ? 'Falta configurar **ANTHROPIC_API_KEY** en Vercel (Settings → Environment Variables → Add → Production).' : 'Voy a generar con un fallback de templates.'}`);
+      pushBot(`Hubo un problema con la IA: **${err.message}**. ${err.status === 500 && err.details && err.details.includes('GROQ_API_KEY') ? 'Falta configurar **GROQ_API_KEY** en Vercel (Settings → Environment Variables → Add → Production). Free key gratis en console.groq.com.' : 'Voy a generar con un fallback de templates.'}`);
     }
 
     setThinking(false);

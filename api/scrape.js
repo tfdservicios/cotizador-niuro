@@ -1,4 +1,4 @@
-import { callClaude, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_FAST } from './_lib/claude.js';
+import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_FAST } from './_lib/llm.js';
 
 function stripHtml(html) {
   // Remove scripts, styles, and tags. Collapse whitespace.
@@ -77,7 +77,7 @@ Devuelve SOLO JSON con esta forma:
 O si no es vacante:
 {"ok": false, "reason": "..."}`;
 
-    const result = await callClaude({
+    const result = await callLLM({
       model: MODEL_FAST,
       system,
       user: `URL: ${url}\n\nContenido:\n${pageText}`,

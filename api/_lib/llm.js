@@ -1,13 +1,18 @@
-import Anthropic from '@anthropic-ai/sdk';
+/* LLM client - Groq (Llama 3.3 70B) via OpenAI-compatible SDK.
+   Free tier: ~30 req/min sin tarjeta. API key en console.groq.com */
+import OpenAI from 'openai';
 
 let client = null;
 
 export function getClient() {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    throw new Error('ANTHROPIC_API_KEY no configurada en Vercel. Settings → Environment Variables.');
+  if (!process.env.GROQ_API_KEY) {
+    throw new Error('GROQ_API_KEY no configurada en Vercel. Settings → Environment Variables. Free key en console.groq.com.');
   }
   if (!client) {
-    client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+    client = new OpenAI({
+      apiKey: process.env.GROQ_API_KEY,
+      baseURL: 'https://api.groq.com/openai/v1',
+    });
   }
   return client;
 }
@@ -19,10 +24,11 @@ export const NIURO_VOICE = `Voz Niuro (no negociable):
 - Cards: máximo 35 palabras y 2 frases.
 - Si falta un dato, escribe "Pendiente por confirmar". NUNCA inventes datos.`;
 
-export const MODEL_FAST = 'claude-haiku-4-5-20251001';
-export const MODEL_DEEP = 'claude-sonnet-4-6';
+// Modelos disponibles en Groq (free tier)
+export const MODEL_FAST = 'llama-3.1-8b-instant';      // ultra rápido para parsing simple
+export const MODEL_DEEP = 'llama-3.3-70b-versatile';   // más capaz para generación editorial
 
-export async function callClaude({
+export async function callLLM({
   model = MODEL_FAST,
   system,
   user,
@@ -30,16 +36,23 @@ export async function callClaude({
   responseFormat = 'json',
 }) {
   const c = getClient();
-  const msg = await c.messages.create({
+  const resp = await c.chat.completions.create({
     model,
     max_tokens: maxTokens,
-    system,
-    messages: [{ role: 'user', content: user }],
+    temperature: 0.4,
+    response_format: responseFormat === 'json' ? { type: 'json_object' } : undefined,
+    messages: [
+      { role: 'system', content: system + (responseFormat === 'json' ? '\n\nDevuelve SOLO un JSON válido, sin texto extra.' : '') },
+      { role: 'user', content: user },
+    ],
   });
-  const text = msg.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
+  const text = resp.choices?.[0]?.message?.content || '';
   if (responseFormat === 'json') {
+    // Groq suele devolver JSON limpio cuando se pide json_object, pero por si acaso:
+    const trimmed = text.trim();
+    try { return JSON.parse(trimmed); } catch (_) {}
     const match = text.match(/\{[\s\S]*\}/);
-    if (!match) throw new Error('Respuesta de Claude no contiene JSON parseable.');
+    if (!match) throw new Error('Respuesta del LLM no contiene JSON parseable: ' + text.slice(0, 200));
     return JSON.parse(match[0]);
   }
   return text;

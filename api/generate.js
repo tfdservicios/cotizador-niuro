@@ -1,4 +1,4 @@
-import { callClaude, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_DEEP } from './_lib/claude.js';
+import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_DEEP } from './_lib/llm.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return errorResponse(res, 405, 'Method not allowed');
@@ -55,7 +55,7 @@ ${JSON.stringify({
 
 Genera el contenido editorial completo en JSON.`;
 
-    const result = await callClaude({
+    const result = await callLLM({
       model: MODEL_DEEP,
       system,
       user: userPrompt,
