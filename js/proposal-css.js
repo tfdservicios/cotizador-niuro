@@ -132,12 +132,11 @@ p { margin: 0; }
     padding: 9mm 11mm 11mm;
     border: none;
     border-radius: 0;
+    /* Sin altura fija: el script JS de fit en handleDownloadPDF aplica zoom
+       adaptive antes de imprimir para que cada .page quepa en una hoja A4
+       sin partirse. */
     min-height: 0;
-    /* CONSERVADOR: 250mm con margen real para cualquier print dialog. */
-    height: 250mm;
-    max-height: 250mm;
     box-shadow: none;
-    overflow: hidden;
     box-sizing: border-box;
   }
   .page::before { display: block; height: 3px; }

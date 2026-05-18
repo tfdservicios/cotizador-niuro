@@ -745,14 +745,52 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
     // Estrategia: abrir el HTML en una ventana nueva con title bonito (que Chrome
     // usa como nombre por defecto del PDF) y disparar window.print() después de
     // que las fuentes carguen. El user elige "Guardar como PDF" en el dialog.
+    //
+    // CRÍTICO: antes de print, JS mide cada .page. Si el contenido natural
+    // excede el área usable de A4 (~990px), aplica `zoom` adaptive para
+    // encogerla proporcionalmente. Esto GARANTIZA que cada .page sea
+    // exactamente una hoja A4, sin partirse en dos físicas.
     const html = window.NiuroTemplates.renderDocumentStandalone(proposal, proposalCss || '');
     const titleizedName = (proposal.client.name || 'Cliente').replace(/[^a-z0-9 áéíóúñÁÉÍÓÚÑ]+/gi, '');
     const docTitle = `Propuesta ${proposal.mode === 'sprint' ? 'Sprint' : 'Staff Augmentation'} · ${titleizedName} · Niuro`;
 
-    // Inyectar title + auto-print después de carga de fuentes
+    const fitScript = `<script>
+(function(){
+  // Área usable interna de A4 en px @ 96dpi:
+  // A4 alto 297mm = 1123px. Padding del .page (9+11mm = 75px) y margins
+  // print dialog default (~15mm = ~57px arriba+abajo). Real disponible: ~990px.
+  // Conservador: 950px para tolerar cualquier print dialog config.
+  var MAX_USABLE_PX = 950;
+  function fitPages(){
+    var pages = document.querySelectorAll('.page');
+    pages.forEach(function(page){
+      // Quitar restricciones para medir altura natural del contenido
+      page.style.overflow = 'visible';
+      page.style.height = 'auto';
+      page.style.maxHeight = 'none';
+      var natural = page.scrollHeight;
+      if(natural > MAX_USABLE_PX){
+        var scale = MAX_USABLE_PX / natural;
+        page.style.zoom = scale.toFixed(4);
+      }
+    });
+  }
+  function start(){
+    fitPages();
+    // Re-medir tras un tick por si las fuentes alteraron layout
+    setTimeout(function(){ fitPages(); setTimeout(function(){ window.print(); }, 200); }, 100);
+  }
+  window.addEventListener('load', function(){
+    if(document.fonts && document.fonts.ready){ document.fonts.ready.then(start); }
+    else { setTimeout(start, 300); }
+  });
+  window.addEventListener('afterprint', function(){ setTimeout(function(){ window.close(); }, 300); });
+})();
+<\/script>`;
+
     const enhanced = html.replace(
       '<title>',
-      `<title>${docTitle.replace(/</g, '&lt;')}</title><meta name="filename" content="${safeFilename('pdf')}"><script>window.addEventListener('load',()=>{const start=()=>{setTimeout(()=>{window.print();},250);};if(document.fonts&&document.fonts.ready){document.fonts.ready.then(start);}else{start();}});window.addEventListener('afterprint',()=>{setTimeout(()=>window.close(),300);});</script><title style="display:none">`
+      `<title>${docTitle.replace(/</g, '&lt;')}</title><meta name="filename" content="${safeFilename('pdf')}">${fitScript}<title style="display:none">`
     );
 
     const w = window.open('', '_blank');
