@@ -756,22 +756,27 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
 
     const fitScript = `<script>
 (function(){
-  // Área usable interna de A4 en px @ 96dpi:
-  // A4 alto 297mm = 1123px. Padding del .page (9+11mm = 75px) y margins
-  // print dialog default (~15mm = ~57px arriba+abajo). Real disponible: ~990px.
-  // Conservador: 950px para tolerar cualquier print dialog config.
-  var MAX_USABLE_PX = 950;
+  // A4 alto 297mm = 1123px @ 96dpi. Con margen de print dialog ~15mm
+  // a cada lado, área real disponible ≈ 1010px. Threshold 1010px:
+  // - Si contenido < 1010px: no se aplica zoom (página llena naturalmente)
+  // - Si contenido > 1010px: zoom adaptive para que quepa
+  var MAX_USABLE_PX = 1010;
   function fitPages(){
     var pages = document.querySelectorAll('.page');
-    pages.forEach(function(page){
-      // Quitar restricciones para medir altura natural del contenido
-      page.style.overflow = 'visible';
-      page.style.height = 'auto';
-      page.style.maxHeight = 'none';
+    pages.forEach(function(page, idx){
+      // Quitar restricciones residuales y limpiar zoom anterior
+      page.style.overflow = 'hidden';
+      page.style.maxHeight = MAX_USABLE_PX + 'px';
+      page.style.zoom = '';
       var natural = page.scrollHeight;
       if(natural > MAX_USABLE_PX){
         var scale = MAX_USABLE_PX / natural;
         page.style.zoom = scale.toFixed(4);
+      }
+      // El ÚLTIMO .page no debe forzar page-break (evita la 6ta hoja vacía)
+      if(idx === pages.length - 1){
+        page.style.pageBreakAfter = 'avoid';
+        page.style.breakAfter = 'avoid';
       }
     });
   }

@@ -159,27 +159,27 @@ p { margin: 0; }
   .badge { font-size: 8.5px; padding: 3px 8px 3px 7px; }
   .highlight-text { font-size: 10.5px; padding: 6px 10px 6px 8px; margin-top: 10px; }
   .highlight-text::before { width: 16px; height: 16px; font-size: 8.5px; }
-  /* Compresión calibrada para 5 páginas con margen real */
-  .section-title { font-size: 13px; margin: 10px 0 7px; padding-bottom: 6px; gap: 9px; }
+  /* Tamaños bien legibles. El zoom adaptive del script encoge si excede 1010px. */
+  .section-title { font-size: 15px; margin: 16px 0 12px; padding-bottom: 9px; gap: 11px; }
   .section-title:first-child { margin-top: 0; }
-  .section-icon-box { width: 24px; height: 24px; border-radius: 6px; }
-  .section-icon-box svg { width: 12px; height: 12px; }
-  .grid-2 { gap: 8px; margin-bottom: 9px; }
-  .card { padding: 10px 12px; border-radius: 8px; }
-  .card-header { gap: 9px; margin-bottom: 4px; align-items: center; }
-  .card-icon { width: 25px; height: 25px; border-radius: 6px; }
-  .card-icon svg { width: 12px; height: 12px; }
-  .card h3 { font-size: 10.5px; line-height: 1.22; margin: 2px 0 0; }
-  .card p { font-size: 9px; line-height: 1.42; margin: 4px 0; }
-  .tag-pill { font-size: 7.5px; padding: 1px 6px; margin-top: 3px; letter-spacing: 0.08em; }
-  .special-card { padding: 11px 13px; margin-top: 8px; border-radius: 9px; }
-  .special-card h3 { font-size: 10.5px; }
-  .special-card p { font-size: 9px; line-height: 1.42; margin-top: 5px; }
-  table { font-size: 9px; margin-bottom: 9px; border-radius: 8px; }
-  th { padding: 7px 9px; font-size: 8px; }
-  td { padding: 7px 10px; line-height: 1.42; }
-  ul { padding-left: 13px; }
-  li { font-size: 8.5px; line-height: 1.4; margin-bottom: 2px; }
+  .section-icon-box { width: 28px; height: 28px; border-radius: 7px; }
+  .section-icon-box svg { width: 14px; height: 14px; }
+  .grid-2 { gap: 12px; margin-bottom: 14px; }
+  .card { padding: 14px 16px; border-radius: 10px; }
+  .card-header { gap: 11px; margin-bottom: 7px; align-items: center; }
+  .card-icon { width: 30px; height: 30px; border-radius: 8px; }
+  .card-icon svg { width: 15px; height: 15px; }
+  .card h3 { font-size: 11.5px; line-height: 1.28; margin: 2px 0 0; }
+  .card p { font-size: 10px; line-height: 1.5; margin: 6px 0; }
+  .tag-pill { font-size: 8.5px; padding: 2px 8px; margin-top: 5px; letter-spacing: 0.08em; }
+  .special-card { padding: 14px 16px; margin-top: 12px; border-radius: 10px; }
+  .special-card h3 { font-size: 11.5px; }
+  .special-card p { font-size: 10px; line-height: 1.5; margin-top: 7px; }
+  table { font-size: 10px; margin-bottom: 14px; border-radius: 10px; }
+  th { padding: 10px 12px; font-size: 9px; }
+  td { padding: 10px 12px; line-height: 1.5; }
+  ul { padding-left: 15px; }
+  li { font-size: 9.5px; line-height: 1.5; margin-bottom: 4px; }
   .pricing-box { padding: 16px 20px; margin: 14px 0; border-radius: 10px; }
   .pricing-box .pricing-text { font-size: 9.5px; margin-bottom: 4px; }
   .pricing-box .pricing-price { font-size: 22px; }
