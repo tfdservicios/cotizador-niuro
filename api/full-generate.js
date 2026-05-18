@@ -133,20 +133,18 @@ ${FEW_SHOT_EXAMPLE}
 
 REGLAS DE CALIDAD (obligatorias, comparar contra el ejemplo de LocalShop arriba):
 
-1. **Longitudes mínimas** (NO cortar ahí, target real):
-   - summary: 130-170 palabras, 3-4 frases. Estructura: dolor → solución Niuro → cómo lo hacemos → objetivo de negocio. **OBLIGATORIO**: usa <strong>...</strong> en HTML para resaltar (a) nombre del cliente cada vez que aparezca, (b) palabras clave del rol/stack, (c) la frase del objetivo final.
-   - contextParagraph: 40-60 palabras, narrativa de negocio (NO tech). Resaltar el nombre del cliente con <strong>.
-   - card.body (objective/scope/governance/risks): 25-35 palabras CADA UNA. Si tienes < 20, REESCRIBE con más sustancia.
-   - dataPoints: 5 bullets, cada uno 12-22 palabras, con info ESPECÍFICA. Empezar cada uno con un label en <strong>:</strong> (ej: "<strong>Industria:</strong> ...", "<strong>Stack:</strong> ...").
-   - team[0].responsibilities: 5 bullets específicos al cliente, NO genéricos.
+1. **Longitudes DURAS** (NO target, son LÍMITES):
+   - summary: 110-150 palabras (target 130). Estructura: dolor → solución Niuro → cómo lo hacemos → objetivo de negocio. **OBLIGATORIO**: usa <strong>...</strong> en HTML para (a) nombre del cliente cada vez, (b) stack/rol, (c) la frase del objetivo final.
+   - contextParagraph: 40-55 palabras (target 45), narrativa de negocio (NO tech). <strong> en cliente.
+   - card.body (objective/scope/governance/risks): 22-30 palabras CADA UNA. Si <18, REESCRIBE. Si >32, RECORTA. Sin excepciones.
+   - dataPoints: EXACTAMENTE 5 bullets, cada uno 12-20 palabras, con label en <strong>:</strong>. Ej: "<strong>Industria:</strong> ...", "<strong>Stack:</strong> ...".
+   - team[0].responsibilities: EXACTAMENTE 4 bullets específicos, 10-18 palabras cada uno.
+   - roadmap.activities: EXACTAMENTE 2 activities por tramo, 8-14 palabras cada una. NO más de 2.
 
-2. **Especificidad obligatoria**: cada card y cada bullet debe mencionar al menos UNO de:
-   - Nombre del cliente
-   - Industria del cliente
-   - Stack mencionado en la transcripción
-   - Stakeholder por nombre (Marco, Larissa, Kesia, etc. si aparecen)
-   - Dolor de negocio real mencionado
-   - Producto/servicio específico del cliente
+2. **Especificidad obligatoria · OBLIGATORIO mencionar al cliente por nombre**:
+   - Mínimo 2 menciones del cliente en el summary
+   - Mínimo 3 cards distintas con el nombre del cliente en el body
+   - Cada card debe tener AL MENOS UNO de: nombre cliente, stack mencionado, stakeholder por nombre (Marco/Larissa/Kesia si aparecen), dolor real, producto del cliente
 
 3. **Pricing**: SOLO números reales mencionados en la transcripción. Si no hay número, monthlyMin/total = null. NUNCA inventes.
 
@@ -163,7 +161,7 @@ REGLAS DE CALIDAD (obligatorias, comparar contra el ejemplo de LocalShop arriba)
    - objective: "Business Critical", "AI Readiness", "Speed", "Integration"
    - governance: "Internal", "Agile", "Governance", "Ownership"
 
-8. **Roadmap actividades**: 3 activities por tramo, cada una mencionando algo específico del cliente (su stack, sus stakeholders, su core business).
+8. **Roadmap actividades**: EXACTAMENTE 2 activities por tramo (no 3, no 4), cada una corta (8-14 palabras) y específica al cliente.
 
 DEVUELVE SOLO ESTE JSON (sin texto antes ni después):
 
@@ -176,20 +174,20 @@ DEVUELVE SOLO ESTE JSON (sin texto antes ni después):
   },
   ${isStaff ? '"role": "Rol exacto con stack (ej: Senior Full Stack Developer · Django + Flutter)",' : '"duration": "X meses",'}
   ${pricingSchema},
-  "summary": "150-200 palabras, 4 frases largas",
-  "contextParagraph": "50-70 palabras",
+  "summary": "110-150 palabras, 3-4 frases",
+  "contextParagraph": "40-55 palabras",
   "dataPoints": ["bullet 1", "bullet 2", "bullet 3", "bullet 4", "bullet 5"],
-  "objectiveCards": [{"title": "...", "body": "30-40 palabras", "pill": "..."}, ... 4 cards],
-  "scopeCards": [{"title": "...", "body": "25-40 palabras"}, ... 6 cards],
-  "governanceCards": [{"title": "...", "body": "25-40 palabras", "pill": "..."}, ... 4 cards],
+  "objectiveCards": [{"title": "...", "body": "22-30 palabras", "pill": "..."}, ... 4 cards],
+  "scopeCards": [{"title": "...", "body": "22-30 palabras"}, ... 6 cards],
+  "governanceCards": [{"title": "...", "body": "22-30 palabras", "pill": "..."}, ... 4 cards],
   "team": [{
     "role": "Senior X · stack",
     "stack": "Tech 1 · Tech 2 · Tech 3",
     "modality": "Full-time dedicado · Ciudad / País",
-    "responsibilities": ["bullet 1 específico", "bullet 2 específico", "bullet 3", "bullet 4", "bullet 5"]
+    "responsibilities": ["bullet 1", "bullet 2", "bullet 3", "bullet 4"]
   }],
   "roadmap": [
-    {"period": "Semanas 1-2", "label": "Onboarding", "focus": "...", "activities": ["...","...","..."], "milestone": "..."},
+    {"period": "Semanas 1-2", "label": "Onboarding", "focus": "...", "activities": ["act 1", "act 2"], "milestone": "..."},
     ... 4 tramos
   ],
   "risks": [{"title": "...", "body": "Mitigación: ..."}, ... 4 cards]
@@ -247,7 +245,103 @@ ${finalNotes && finalNotes.length > 5 ? 'NOTAS / CONCLUSIONES POST-REUNIÓN:\n�
       result.pricing.milestones = ms;
     }
 
-    return jsonResponse(res, 200, result);
+    // ============================================================
+    // POST-PROCESAMIENTO: garantizar límites duros sin importar lo que
+    // devolvió el LLM. Si excede, se recorta server-side antes de devolver.
+    // ============================================================
+    function trimWords(text, max) {
+      if (!text || typeof text !== 'string') return text;
+      const words = text.split(/\s+/);
+      if (words.length <= max) return text;
+      return words.slice(0, max).join(' ').replace(/[,.;:]$/, '') + '.';
+    }
+
+    // Cantidad exacta de cards por sección
+    if (Array.isArray(result.objectiveCards)) result.objectiveCards = result.objectiveCards.slice(0, 4);
+    if (Array.isArray(result.scopeCards)) result.scopeCards = result.scopeCards.slice(0, 6);
+    if (Array.isArray(result.governanceCards)) result.governanceCards = result.governanceCards.slice(0, 4);
+    if (Array.isArray(result.risks)) result.risks = result.risks.slice(0, 4);
+
+    // Bodies de cards: max 32 palabras
+    ['objectiveCards', 'scopeCards', 'governanceCards', 'risks'].forEach(key => {
+      if (Array.isArray(result[key])) {
+        result[key] = result[key].map(c => ({ ...c, body: trimWords(c.body, 32) }));
+      }
+    });
+
+    // Roadmap: 4 tramos, máximo 2 activities cada uno, cada una máx 16 palabras
+    if (Array.isArray(result.roadmap)) {
+      result.roadmap = result.roadmap.slice(0, 4).map(r => ({
+        ...r,
+        activities: Array.isArray(r.activities)
+          ? r.activities.slice(0, 2).map(a => trimWords(a, 16))
+          : [],
+      }));
+    }
+
+    // Team: máx 4 responsibilities por rol, cada una max 20 palabras
+    if (Array.isArray(result.team)) {
+      result.team = result.team.map(t => ({
+        ...t,
+        responsibilities: Array.isArray(t.responsibilities)
+          ? t.responsibilities.slice(0, 4).map(r => trimWords(r, 20))
+          : [],
+      }));
+    }
+
+    // DataPoints: exactamente 5 max
+    if (Array.isArray(result.dataPoints)) result.dataPoints = result.dataPoints.slice(0, 5);
+
+    // Summary: máx 160 palabras
+    if (result.summary) result.summary = trimWords(result.summary, 160);
+    if (result.contextParagraph) result.contextParagraph = trimWords(result.contextParagraph, 60);
+
+    // ============================================================
+    // VALIDACIÓN palabras prohibidas (voz Niuro). Si pega cualquiera,
+    // se reemplaza por neutro. Cero retry para no doblar el costo;
+    // el reemplazo es seguro.
+    // ============================================================
+    const BANNED = [
+      'potenciar', 'potenciamos', 'robusto', 'robusta', 'transformador', 'transformadora',
+      'sinergias', 'sinergia', 'leverage', 'empower', 'empoderar', 'crucial',
+      'holístico', 'holistico', 'soluciones innovadoras', 'sin lugar a dudas',
+      'en resumen', 'profundamente', 'seamless', 'adicionalmente'
+    ];
+    const replacements = {
+      'potenciar': 'mejorar', 'potenciamos': 'mejoramos', 'robusto': 'sólido', 'robusta': 'sólida',
+      'transformador': 'profundo', 'transformadora': 'profunda', 'sinergias': 'alineación',
+      'sinergia': 'alineación', 'leverage': 'aprovechar', 'empower': 'habilitar',
+      'empoderar': 'habilitar', 'crucial': 'clave', 'holístico': 'integral',
+      'holistico': 'integral', 'soluciones innovadoras': 'soluciones concretas',
+      'sin lugar a dudas': 'claramente', 'en resumen': 'en síntesis',
+      'profundamente': 'mucho', 'seamless': 'fluido', 'adicionalmente': 'además',
+    };
+    function cleanVoice(text) {
+      if (!text || typeof text !== 'string') return text;
+      // Reemplazar palabras prohibidas (case-insensitive, palabra completa)
+      let cleaned = text;
+      Object.entries(replacements).forEach(([bad, good]) => {
+        const re = new RegExp('\\b' + bad + '\\b', 'gi');
+        cleaned = cleaned.replace(re, good);
+      });
+      // Reemplazar guion largo por dos puntos
+      cleaned = cleaned.replace(/\s—\s/g, ': ').replace(/—/g, ',');
+      return cleaned;
+    }
+    function cleanObject(obj) {
+      if (!obj) return obj;
+      if (typeof obj === 'string') return cleanVoice(obj);
+      if (Array.isArray(obj)) return obj.map(cleanObject);
+      if (typeof obj === 'object') {
+        const out = {};
+        for (const k of Object.keys(obj)) out[k] = cleanObject(obj[k]);
+        return out;
+      }
+      return obj;
+    }
+    const cleaned = cleanObject(result);
+
+    return jsonResponse(res, 200, cleaned);
   } catch (e) {
     console.error('full-generate error:', e);
     return errorResponse(res, 500, e.message || 'Error generando propuesta', String(e));

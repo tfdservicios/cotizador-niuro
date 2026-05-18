@@ -319,7 +319,7 @@
             <tr>
               <td><div class="bold">${r.period}</div><div class="text-xs text-muted">${r.label}</div></td>
               <td>${r.focus}</td>
-              <td><ul>${r.activities.map(a => `<li>${a}</li>`).join('')}</ul></td>
+              <td><ul>${(r.activities || []).slice(0, 2).map(a => `<li>${a}</li>`).join('')}</ul></td>
               <td><div class="tag-pill">${r.milestone}</div></td>
             </tr>
           `).join('')}
@@ -343,7 +343,7 @@
                 <div class="text-xs text-muted mt-1">${t.modality || ''}</div>
                 <span class="tag-pill mt-1">Rol crítico</span>
               </td>
-              <td><ul>${t.responsibilities.map(r => `<li>${r}</li>`).join('')}</ul></td>
+              <td><ul>${(t.responsibilities || []).slice(0, 4).map(r => `<li>${r}</li>`).join('')}</ul></td>
               <td>
                 <div class="bold" style="color:var(--cobalt);font-size:13px">${t.valueMain}</div>
                 <div class="text-xs text-muted">${t.valueMainNote || ''}</div>

@@ -105,25 +105,6 @@ p { margin: 0; }
   background: linear-gradient(90deg, var(--gold) 0%, var(--gold-soft) 50%, var(--gold) 100%);
   z-index: 2;
 }
-.page::after {
-  /* page footer band */
-  content: 'NIURO · PROPUESTA COMERCIAL';
-  position: absolute;
-  bottom: 18px; left: 48px; right: 48px;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  color: var(--ink-muted);
-  text-transform: uppercase;
-  border-top: 1px solid var(--bord-hair);
-  padding-top: 10px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.page[data-page]::after {
-  content: 'NIURO · PROPUESTA COMERCIAL · ' attr(data-client) attr(data-page);
-}
 .page:last-child { page-break-after: auto; }
 
 /* ============================================================
@@ -147,25 +128,19 @@ p { margin: 0; }
     page-break-inside: avoid;
     break-inside: avoid;
     break-after: page;
-    margin: 0 0 0 0;
-    padding: 10mm 12mm 12mm;
+    margin: 0;
+    padding: 9mm 11mm 11mm;
     border: none;
     border-radius: 0;
     min-height: 0;
-    /* CONSERVADOR: 260mm para tolerar cualquier margen de printer driver
-       o configuración default del print dialog del usuario. */
-    height: 260mm;
-    max-height: 260mm;
+    /* CONSERVADOR: 250mm con margen real para cualquier print dialog. */
+    height: 250mm;
+    max-height: 250mm;
     box-shadow: none;
     overflow: hidden;
     box-sizing: border-box;
   }
   .page::before { display: block; height: 3px; }
-  .page::after {
-    left: 14mm; right: 14mm; bottom: 6mm;
-    font-size: 7.5px;
-    padding-top: 6px;
-  }
   .page:last-child { page-break-after: auto; break-after: auto; }
 
   /* Compactar TODO en print para que quepa */
@@ -185,27 +160,27 @@ p { margin: 0; }
   .badge { font-size: 8.5px; padding: 3px 8px 3px 7px; }
   .highlight-text { font-size: 10.5px; padding: 6px 10px 6px 8px; margin-top: 10px; }
   .highlight-text::before { width: 16px; height: 16px; font-size: 8.5px; }
-  /* Con 5 páginas hay más holgura — relajamos compresión para mejor legibilidad */
-  .section-title { font-size: 14px; margin: 14px 0 10px; padding-bottom: 8px; gap: 10px; }
+  /* Compresión calibrada para 5 páginas con margen real */
+  .section-title { font-size: 13px; margin: 10px 0 7px; padding-bottom: 6px; gap: 9px; }
   .section-title:first-child { margin-top: 0; }
-  .section-icon-box { width: 26px; height: 26px; border-radius: 7px; }
-  .section-icon-box svg { width: 13px; height: 13px; }
-  .grid-2 { gap: 10px; margin-bottom: 12px; }
-  .card { padding: 12px 14px; border-radius: 9px; }
-  .card-header { gap: 10px; margin-bottom: 6px; align-items: center; }
-  .card-icon { width: 28px; height: 28px; border-radius: 7px; }
-  .card-icon svg { width: 14px; height: 14px; }
-  .card h3 { font-size: 11px; line-height: 1.25; margin: 2px 0 0; }
-  .card p { font-size: 9.5px; line-height: 1.5; margin: 5px 0 5px; }
-  .tag-pill { font-size: 8px; padding: 2px 7px; margin-top: 4px; letter-spacing: 0.08em; }
-  .special-card { padding: 14px 16px; margin-top: 10px; border-radius: 10px; }
-  .special-card h3 { font-size: 11px; }
-  .special-card p { font-size: 9.5px; line-height: 1.5; margin-top: 6px; }
-  table { font-size: 9.5px; margin-bottom: 12px; border-radius: 9px; }
-  th { padding: 9px 11px; font-size: 8.5px; }
-  td { padding: 9px 11px; line-height: 1.5; }
-  ul { padding-left: 14px; }
-  li { font-size: 9px; line-height: 1.45; margin-bottom: 3px; }
+  .section-icon-box { width: 24px; height: 24px; border-radius: 6px; }
+  .section-icon-box svg { width: 12px; height: 12px; }
+  .grid-2 { gap: 8px; margin-bottom: 9px; }
+  .card { padding: 10px 12px; border-radius: 8px; }
+  .card-header { gap: 9px; margin-bottom: 4px; align-items: center; }
+  .card-icon { width: 25px; height: 25px; border-radius: 6px; }
+  .card-icon svg { width: 12px; height: 12px; }
+  .card h3 { font-size: 10.5px; line-height: 1.22; margin: 2px 0 0; }
+  .card p { font-size: 9px; line-height: 1.42; margin: 4px 0; }
+  .tag-pill { font-size: 7.5px; padding: 1px 6px; margin-top: 3px; letter-spacing: 0.08em; }
+  .special-card { padding: 11px 13px; margin-top: 8px; border-radius: 9px; }
+  .special-card h3 { font-size: 10.5px; }
+  .special-card p { font-size: 9px; line-height: 1.42; margin-top: 5px; }
+  table { font-size: 9px; margin-bottom: 9px; border-radius: 8px; }
+  th { padding: 7px 9px; font-size: 8px; }
+  td { padding: 7px 10px; line-height: 1.42; }
+  ul { padding-left: 13px; }
+  li { font-size: 8.5px; line-height: 1.4; margin-bottom: 2px; }
   .pricing-box { padding: 16px 20px; margin: 14px 0; border-radius: 10px; }
   .pricing-box .pricing-text { font-size: 9.5px; margin-bottom: 4px; }
   .pricing-box .pricing-price { font-size: 22px; }
