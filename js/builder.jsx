@@ -176,15 +176,20 @@ function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
         notes: turboNotes,
         mode: proposal.mode,
       });
-      // Buscar logo del cliente en internet en paralelo (no bloquea)
-      if (result.client && result.client.name) {
+      // Buscar logo del cliente en internet SOLO si el user no subió uno manualmente.
+      // Si ya hay logoSrc (subido vía el dropzone del modal turbo), respetarlo.
+      const userUploadedLogo = !!proposal.client.logoSrc;
+      if (result.client && result.client.name && !userUploadedLogo) {
         window.NiuroAPI.clientLogo({
           name: result.client.name,
           website: result.client.website,
           country: result.client.country,
         }).then(logoResp => {
           if (logoResp.ok && logoResp.logoUrl) {
-            setProposal(prev => ({ ...prev, client: { ...prev.client, logoSrc: logoResp.logoUrl } }));
+            setProposal(prev => prev.client.logoSrc
+              ? prev // race: si el user subió uno mientras tanto, no pisar
+              : { ...prev, client: { ...prev.client, logoSrc: logoResp.logoUrl } }
+            );
           }
         }).catch(() => {});
       }
@@ -702,6 +707,7 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
 
   // Upload logo del cliente: convierte a base64 inline para que funcione en HTML standalone y PDF
   const logoInputRef = useRef(null);
+  const turboLogoInputRef = useRef(null); // input separado para el modal turbo
   function handleLogoUpload(file) {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
@@ -1116,6 +1122,58 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
                 rows={4}
                 disabled={turboLoading}
               />
+            </div>
+
+            <div className="turbo-field">
+              <div className="turbo-field-label">
+                <span>Logo del cliente</span>
+                <span className="hint">opcional · si no lo subes, lo buscamos automático</span>
+              </div>
+              <input
+                ref={turboLogoInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/svg+xml,image/webp"
+                style={{ display: 'none' }}
+                onChange={(e) => { handleLogoUpload(e.target.files[0]); e.target.value = ''; }}
+                disabled={turboLoading}
+              />
+              {proposal.client.logoSrc ? (
+                <div
+                  className="turbo-logo-preview"
+                  onClick={() => !turboLoading && turboLogoInputRef.current?.click()}
+                  onDragOver={(e) => { e.preventDefault(); if (!turboLoading) e.currentTarget.classList.add('drag'); }}
+                  onDragLeave={(e) => e.currentTarget.classList.remove('drag')}
+                  onDrop={(e) => { e.currentTarget.classList.remove('drag'); if (!turboLoading) handleLogoDrop(e); }}
+                  title="Click o arrastra otra imagen para reemplazar"
+                >
+                  <img src={proposal.client.logoSrc} alt="Logo cliente" />
+                  <div className="turbo-logo-meta">
+                    <span className="turbo-logo-name">Logo cargado</span>
+                    <span className="turbo-logo-hint">Click o arrastra otra imagen para reemplazar</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="turbo-logo-remove"
+                    onClick={(e) => { e.stopPropagation(); if (!turboLoading) clearLogo(); }}
+                    disabled={turboLoading}
+                    title="Quitar logo"
+                  >×</button>
+                </div>
+              ) : (
+                <div
+                  className={`turbo-logo-dropzone ${turboLoading ? 'disabled' : ''}`}
+                  onClick={() => !turboLoading && turboLogoInputRef.current?.click()}
+                  onDragOver={(e) => { e.preventDefault(); if (!turboLoading) e.currentTarget.classList.add('drag'); }}
+                  onDragLeave={(e) => e.currentTarget.classList.remove('drag')}
+                  onDrop={(e) => { e.currentTarget.classList.remove('drag'); if (!turboLoading) handleLogoDrop(e); }}
+                >
+                  <span className="turbo-logo-icon"><Ico.Plus /></span>
+                  <span className="turbo-logo-text">
+                    Arrastra el logo o <strong>haz click para subirlo</strong>
+                  </span>
+                  <span className="turbo-logo-sub">PNG · JPG · SVG · WebP · máx 2 MB</span>
+                </div>
+              )}
             </div>
 
             {turboError && (

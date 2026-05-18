@@ -1615,6 +1615,126 @@ input, textarea, select { font-family: inherit; color: inherit; }
 .turbo-counter .ok { color: var(--niuro-green); }
 .turbo-counter .warn { color: var(--niuro-red); }
 
+/* ============================================================
+   Turbo modal · logo del cliente (dropzone + preview)
+   ============================================================ */
+.turbo-logo-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 18px 16px;
+  border: 1.5px dashed rgba(5, 15, 65, 0.22);
+  border-radius: 12px;
+  background: rgba(5, 15, 65, 0.025);
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+  text-align: center;
+}
+.turbo-logo-dropzone:hover,
+.turbo-logo-dropzone.drag {
+  border-color: var(--niuro-gold);
+  background: rgba(255, 209, 102, 0.10);
+}
+.turbo-logo-dropzone.drag { transform: scale(1.01); }
+.turbo-logo-dropzone.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+.turbo-logo-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--niuro-navy);
+  color: var(--niuro-gold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.turbo-logo-icon svg { width: 14px; height: 14px; }
+.turbo-logo-text {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--niuro-navy);
+  line-height: 1.4;
+}
+.turbo-logo-text strong { color: var(--niuro-navy); font-weight: 700; }
+.turbo-logo-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--niuro-warm-gray);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.turbo-logo-preview {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(5, 15, 65, 0.12);
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+.turbo-logo-preview:hover,
+.turbo-logo-preview.drag {
+  border-color: var(--niuro-gold);
+  background: rgba(255, 209, 102, 0.06);
+}
+.turbo-logo-preview img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  background: var(--niuro-warm-white);
+  border-radius: 8px;
+  padding: 6px;
+  flex-shrink: 0;
+}
+.turbo-logo-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.turbo-logo-name {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--niuro-navy);
+}
+.turbo-logo-hint {
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  color: var(--niuro-warm-gray);
+}
+.turbo-logo-remove {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(5, 15, 65, 0.08);
+  color: var(--niuro-navy);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.turbo-logo-remove:hover {
+  background: var(--niuro-red, #dc2626);
+  color: #fff;
+}
+.turbo-logo-remove:disabled { opacity: 0.4; cursor: not-allowed; }
+
 .turbo-actions {
   display: flex;
   gap: 10px;
