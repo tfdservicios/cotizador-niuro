@@ -1,12 +1,18 @@
 /* global React, ReactDOM */
-const { useState, useMemo, useEffect } = React;
+const { useState, useMemo, useEffect, useRef } = React;
 
 // ============================================================
-// User identity (self-declared, persiste en LocalStorage)
-// No es auth real — solo permite atribuir propuestas a un nombre.
+// User identity (F2.1: Clerk-first con fallback a LocalStorage)
 // ============================================================
+// Cuando Clerk está activo y signed-in, getUserName() devuelve el nombre real.
+// Cuando Clerk está deshabilitado (placeholder pk) o usuario no signed-in,
+// fallback al niuro_user_name de localStorage (modo legacy, P2.11 lo borra).
 const USER_KEY = 'niuro_user_name';
 function getUserName() {
+  if (window.NiuroClerk && window.NiuroClerk.isEnabled() && window.NiuroClerk.isSignedIn()) {
+    const name = window.NiuroClerk.getUserName();
+    if (name) return name;
+  }
   try {
     return localStorage.getItem(USER_KEY) || '';
   } catch {
@@ -16,7 +22,9 @@ function getUserName() {
 function setUserName(name) {
   try {
     localStorage.setItem(USER_KEY, String(name || '').trim());
-  } catch {}
+  } catch {
+    /* localStorage deshabilitado */
+  }
 }
 
 // ============================================================
@@ -78,11 +86,55 @@ function App() {
   const [storageWarning, setStorageWarning] = useState(null);
   const [retryingStorage, setRetryingStorage] = useState(false);
   const [draft, setDraft] = useState(null);
-  const [showNamePrompt, setShowNamePrompt] = useState(!getUserName());
+  // F2.1: NamePrompt solo aparece si Clerk NO está activo. Cuando Clerk maneja
+  // identidad (signed-in user via SSO), el NamePrompt queda dead code.
+  // F2.11 va a eliminarlo del todo cuando Clerk sea required.
+  const clerkActive = !!(window.NiuroClerk && window.NiuroClerk.isEnabled());
+  const [showNamePrompt, setShowNamePrompt] = useState(!clerkActive && !getUserName());
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [health, setHealth] = useState(null);
   // CSS is embedded as a JS string global (js/proposal-css.js) — no fetch needed.
   const proposalCss = window.NIURO_PROPOSAL_CSS || '';
+  // F2.1: Clerk state. `clerkReady` se vuelve true cuando ensureLoaded() resolvió
+  // (o cuando Clerk está deshabilitado por placeholder pk). `clerkUser` reflejá
+  // el sign-in state actual. Cuando Clerk no está activo, ambos quedan en modo
+  // pass-through y la app usa el flujo legacy (NamePrompt + localStorage).
+  const [clerkReady, setClerkReady] = useState(false);
+  const [clerkUser, setClerkUser] = useState(null);
+  const userButtonRef = useRef(null);
+
+  // Boot Clerk si está enabled. Setea un listener para cambios de sign-in state.
+  useEffect(() => {
+    if (!window.NiuroClerk || !window.NiuroClerk.isEnabled()) {
+      // Clerk deshabilitado → modo legacy, marcamos ready inmediatamente
+      setClerkReady(true);
+      return;
+    }
+    let cancelled = false;
+    window.NiuroClerk.ensureLoaded().then((clerk) => {
+      if (cancelled) return;
+      setClerkReady(true);
+      setClerkUser(clerk ? clerk.user : null);
+    });
+    const unsub = window.NiuroClerk.onChange((clerk) => {
+      if (cancelled) return;
+      setClerkUser(clerk ? clerk.user : null);
+    });
+    return () => {
+      cancelled = true;
+      if (typeof unsub === 'function') unsub();
+    };
+  }, []);
+
+  // Cuando hay user, montar el UserButton en el elemento ref.
+  // Cuando se hace sign-out, el listener actualiza clerkUser → re-render.
+  useEffect(() => {
+    if (!clerkUser || !userButtonRef.current) return;
+    const cleanup = window.NiuroClerk.mountUserButton(userButtonRef.current, {
+      afterSignOutUrl: '/',
+    });
+    return cleanup;
+  }, [clerkUser]);
 
   // Cargar FX overrides + health al boot (paralelo a propuestas).
   // F1.8: el polling se pausa cuando la tab está en background y dispara
@@ -328,6 +380,11 @@ function App() {
     );
   }
 
+  // F2.1: sign-in gate. Si Clerk está activo y no hay usuario logueado,
+  // bloqueamos toda la UI con un overlay y abrimos Clerk SignIn modal.
+  // Sin Clerk activo (placeholder pk), este check es falsy y la app corre normal.
+  const showSignInGate = clerkReady && clerkActive && !clerkUser;
+
   return (
     <div className="app">
       <window.NiuroUI.Sidebar
@@ -339,6 +396,59 @@ function App() {
         onOpenCommandPalette={() => setShowCommandPalette(true)}
         health={health}
       />
+      {clerkActive && clerkUser && (
+        <div
+          ref={userButtonRef}
+          className="clerk-user-button-mount"
+          style={{ position: 'fixed', top: 16, right: 16, zIndex: 100 }}
+        />
+      )}
+      {showSignInGate && (
+        <div
+          className="clerk-signin-gate"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.92)',
+            zIndex: 200,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <div
+            style={{
+              background: 'white',
+              borderRadius: 16,
+              padding: 40,
+              maxWidth: 440,
+              textAlign: 'center',
+              boxShadow: '0 25px 50px rgba(0,0,0,0.35)',
+            }}
+          >
+            <h2 style={{ marginTop: 0 }}>Cotizador Niuro</h2>
+            <p style={{ color: 'var(--niuro-warm-gray)', fontSize: 14 }}>
+              Iniciá sesión con tu cuenta de Niuro para acceder a las propuestas del equipo.
+            </p>
+            <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 24 }}>
+              <button
+                className="btn btn-navy"
+                onClick={() => window.NiuroClerk.openSignIn()}
+                style={{ minWidth: 140 }}
+              >
+                Iniciar sesión
+              </button>
+              <button
+                className="btn btn-ghost"
+                onClick={() => window.NiuroClerk.openSignUp()}
+                style={{ minWidth: 140 }}
+              >
+                Crear cuenta
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <main className="main">
         {storageWarning && (
           <div className="storage-warning">

@@ -10,10 +10,23 @@
   const URL_RE = /https?:\/\/\S+/i;
 
   async function request(method, path, body) {
-    const init = {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-    };
+    const headers = { 'Content-Type': 'application/json' };
+
+    // F2.1: si Clerk está activo y hay sesión, mandar Authorization: Bearer <jwt>.
+    // Si Clerk está deshabilitado (placeholder pk) o usuario no signed-in, el
+    // backend acepta requests sin auth header (modo legacy, controlado por
+    // CLERK_REQUIRED env var en Vercel). Cuando F2.11 elimine NamePrompt y
+    // CLERK_REQUIRED=true esté seteado, esto se vuelve obligatorio.
+    try {
+      if (window.NiuroClerk && window.NiuroClerk.isEnabled()) {
+        const token = await window.NiuroClerk.getToken();
+        if (token) headers.Authorization = `Bearer ${token}`;
+      }
+    } catch (e) {
+      (window.NiuroLog || console).warn('[api] getToken falló, sigo sin auth header:', e);
+    }
+
+    const init = { method, headers };
     if (body !== undefined && body !== null) init.body = JSON.stringify(body);
     const resp = await fetch(ORIGIN + path, init);
     const text = await resp.text();

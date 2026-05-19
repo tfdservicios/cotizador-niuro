@@ -8,6 +8,7 @@ import {
   getVoiceRules,
 } from './_lib/llm.js';
 import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
+import { requireAuth } from './_lib/auth.js';
 
 function stripHtml(html) {
   // Remove scripts, styles, and tags. Collapse whitespace.
@@ -47,6 +48,9 @@ export default async function handler(req, res) {
   try {
     const limit = await checkLimit(req, 'ai');
     if (!limit.success) return tooManyRequests(res, limit);
+
+    const auth = await requireAuth(req, res);
+    if (!auth) return;
 
     const { url } = await readBody(req);
     if (!url || !/^https?:\/\//.test(url)) return errorResponse(res, 400, 'URL inválida');

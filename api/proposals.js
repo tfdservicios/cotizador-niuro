@@ -9,11 +9,15 @@
 import { jsonResponse, errorResponse, readBody } from './_lib/llm.js';
 import { listProposals, saveProposal, newId, isKvConfigured } from './_lib/kv.js';
 import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
+import { requireAuth } from './_lib/auth.js';
 
 export default async function handler(req, res) {
   try {
     const limit = await checkLimit(req, 'crud');
     if (!limit.success) return tooManyRequests(res, limit);
+
+    const auth = await requireAuth(req, res);
+    if (!auth) return;
 
     if (req.method === 'GET') {
       const items = await listProposals();

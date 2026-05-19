@@ -62,9 +62,30 @@
       }
     </script>
 
+    <!-- Clerk · auth (F2.1).
+       Publishable key (pk_test_... / pk_live_...) en `data-clerk-publishable-key`.
+       Hoy es PLACEHOLDER literal. Para activar:
+         1. Crear app en https://dashboard.clerk.com.
+         2. Copiar Publishable Key.
+         3. Reemplazar `__CLERK_PUBLISHABLE_KEY__` con el pk real (PR de 1 línea).
+       Clerk-js decodifica el FAPI subdomain del propio publishable key, así que
+       el script sirve para cualquier app — no hay que cambiar el src.
+       Mientras el pk sea placeholder, app.jsx detecta el flag y cae al flujo
+       legacy (NamePrompt + localStorage) sin romper. -->
+    <script
+      defer
+      crossorigin="anonymous"
+      data-clerk-publishable-key="__CLERK_PUBLISHABLE_KEY__"
+      src="https://unpkg.com/@clerk/clerk-js@6/dist/clerk.browser.js"
+      onerror="window.__CLERK_LOAD_ERROR__ = true"
+    ></script>
+
     <!-- Plain JS modules -->
     <!-- log.js debe cargarse PRIMERO para que NiuroLog esté disponible en otros módulos -->
     <script src="js/log.js"></script>
+    <!-- clerk.js wrappea window.Clerk y expone window.NiuroClerk; tolerante a Clerk
+         deshabilitado (placeholder pk) o fallo de carga. -->
+    <script src="js/clerk.js"></script>
     <script src="js/data.js"></script>
     <script src="js/proposal-css.js"></script>
     <script src="js/templates.js"></script>

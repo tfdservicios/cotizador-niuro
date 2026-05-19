@@ -22,6 +22,9 @@ dist/
 coverage/
 .nyc_output/
 
+# Agent skills (per-developer, instaladas via `npx skills add`)
+.agents/
+
 # Vercel
 .vercel/
 

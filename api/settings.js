@@ -12,11 +12,15 @@
 import { jsonResponse, errorResponse, readBody, invalidateVoiceCache } from './_lib/llm.js';
 import { getSetting, saveSettingTracked, getAllSettings } from './_lib/kv.js';
 import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
+import { requireAuth } from './_lib/auth.js';
 
 export default async function handler(req, res) {
   try {
     const limit = await checkLimit(req, 'crud');
     if (!limit.success) return tooManyRequests(res, limit);
+
+    const auth = await requireAuth(req, res);
+    if (!auth) return;
 
     if (req.method === 'GET') {
       const key = req.query?.key;
