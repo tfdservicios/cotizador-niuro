@@ -79,11 +79,17 @@ Abre `http://localhost:5173`. Listo.
 
 ---
 
+## URL para el equipo
+
+**https://cotizador-niuro.vercel.app** — link público, sin login, listo para que los founders entren.
+
+---
+
 ## Para el equipo (founders/MDs)
 
 Si alguien del equipo te pasó este link, así funciona:
 
-1. **Abre la URL** que Tomás compartió (es pública, sin login).
+1. **Abre** https://cotizador-niuro.vercel.app (es público, sin login).
 2. **Identifícate**: al primer load aparece un modal "¿Cómo te llamas?". Tu nombre se queda guardado en tu navegador (no es auth real, solo sirve para marcar tus propuestas en el dashboard).
 3. **Dashboard compartido**: todas las propuestas que crea cualquier founder aparecen acá. Filtrá por modo, autor, estado.
 4. **Nueva propuesta** (botón arriba a la derecha o shortcut `N`): elige Staff Aug o Sprint.
@@ -98,22 +104,14 @@ Si alguien del equipo te pasó este link, así funciona:
 
 ---
 
-## Setup inicial (Tomás, una sola vez)
+## Infraestructura en prod (ya configurada)
 
-Antes de que el equipo pueda usar esto, hay que:
+Setup hecho una sola vez por Tomás (vía Claude Cowork + Chrome MCP):
 
-### 1. Desactivar Deployment Protection en Vercel
-Ir a https://vercel.com/niuro-mexicos-projects/cotizador-niuro/settings/deployment-protection y disable "Vercel Authentication". Esto convierte la URL en pública.
-
-### 2. Provisionar Vercel KV (storage compartido)
-- Vercel dashboard → cotizador-niuro → Storage → Create → KV
-- Plan free (30k commands/mes — sobra para 5 founders)
-- Vercel inyecta automáticamente `KV_REST_API_URL` + `KV_REST_API_TOKEN`
-- Sin esto, la app sigue funcionando pero cada usuario solo ve sus propuestas en memoria (no compartido)
-
-### 3. Compartir el link
-- La URL es la del proyecto Vercel: `https://cotizador-niuro-niuro-mexicos-projects.vercel.app`
-- O configura un custom domain (`cotizador.niuro.io`) en Vercel → Domains
+- **Deployment Protection**: desactivada → URL pública sin SSO.
+- **Storage**: Upstash for Redis (plan Free, 500K commands/mes) conectado al proyecto en Production + Preview + Development. Env vars `KV_REST_API_URL`, `KV_REST_API_TOKEN` (y compañía) auto-inyectadas. Compatible con `@vercel/kv`.
+- **Custom domain**: `cotizador-niuro.vercel.app` (Vercel-managed, SSL automático).
+- **Verificación**: `GET /api/proposals` devuelve `{ ok: true, kv: true }` → backend real, no fallback in-memory.
 
 ---
 
