@@ -390,7 +390,7 @@ function MemberCard({ member: m, color, expanded, onToggle, FX, setRoute, totalP
                 display: 'inline-block', width: 6, height: 6, borderRadius: '50%',
                 background: STATUS_COLORS_TEAM[k] || '#9CA3AF', marginRight: 5, flexShrink: 0,
               }} />
-              {v} {m.byStatus[k]}
+              {m.byStatus[k]} {v}
             </span>
           )) : (
             <span style={{ fontSize: 12, color: 'var(--niuro-warm-gray)' }}>Sin actividad reciente</span>
@@ -445,7 +445,7 @@ function Team({ proposals, setRoute }) {
       if (!map.has(name)) {
         map.set(name, {
           name, total: 0,
-          byStatus: { draft: 0, sent: 0, 'in-review': 0, negotiation: 0, signed: 0, lost: 0 },
+          byStatus: { draft: 0, sent: 0, 'in-review': 0, negotiation: 0, signed: 0, lost: 0, archived: 0 },
           open: 0, pipelineUSD: 0, signedUSD: 0, mrrUSD: 0, forecast: 0,
           winRate: null, avgTicket: 0, recentCount: 0,
           lastActivity: null, proposals: [],
@@ -463,7 +463,7 @@ function Team({ proposals, setRoute }) {
         m.forecast += usd * (CLOSE_PROB_TEAM[p.status] || 10) / 100;
       }
       if (p.status === 'signed') m.signedUSD += usd;
-      if (p.mode === 'staff-aug' && !['lost', 'archived'].includes(p.status)) m.mrrUSD += usd / 12;
+      if (p.mode === 'staff-aug' && p.status === 'signed') m.mrrUSD += usd / 12;
 
       const t = p.updatedAt || p.createdAt;
       if (t && (!m.lastActivity || t > m.lastActivity)) m.lastActivity = t;
@@ -565,11 +565,11 @@ function Team({ proposals, setRoute }) {
         <div style={{ padding: '48px 40px' }}>
           <div className="empty" style={{ background: 'var(--niuro-white)', borderRadius: 14, padding: 40, maxWidth: 460 }}>
             <div><Ico.Users /></div>
-            {(proposals || []).length === 0 ? (
+            {!query ? (
               <>
                 <strong>Aún no hay propuestas en el equipo.</strong>
                 <p style={{ margin: '6px 0 14px', fontSize: 13 }}>Cuando alguien cree la primera, aparecerá acá con sus stats reales.</p>
-                <button className="btn btn-primary" onClick={() => setRoute && setRoute({ name: 'new' })}>
+                <button className="btn btn-primary" onClick={() => setRoute && setRoute({ name: 'builder' })}>
                   <Ico.Plus /> Crear primera propuesta
                 </button>
               </>
