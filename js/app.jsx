@@ -341,61 +341,17 @@ function NamePrompt({ initial, onSave, onClose }) {
   );
 }
 
+
 // ============================================================
-// Hydrate seed proposals so opening them shows rich preview
+// Hydrate existente
 // ============================================================
+// Antes hidratábamos LocalShop y EmpowerUp con datos reales de cliente
+// embebidos en el código (RUTs, emails, teléfonos). Eso violaba LGPD/LFPDPPP
+// y exponía datos personales en GitHub. Ahora la propuesta llega tal cual del KV.
+// Si una propuesta no tiene contenido generado, el builder muestra el empty state
+// "¿Generar borrador con IA?".
 function hydrateExistingProposal(p) {
-  if (p.id === 'p-localshop-may26') {
-    return {
-      ...p,
-      role: 'Senior Full Stack Developer',
-      transcript: '',
-      generated: true,
-      summary: 'Entendemos que LocalShop necesita incorporar un perfil senior que pueda entrar rápido, integrarse al negocio y hacerse cargo de una parte crítica de la operación: conectar LocalShop y LocalData desde una mirada full stack, con criterio de producto y foco real en data. El objetivo es claro: reducir el riesgo de contratación, acelerar la capacidad de ejecución y fortalecer el corazón de la operación de data con un Senior Full Stack Developer que aporte desde el primer mes.',
-      context: {
-        paragraph: '<strong>LocalShop</strong> opera sobre un modelo donde el software en terreno captura información de inventario y ventas del canal tradicional, y esa data alimenta a LocalData para generar inteligencia de mercado. Por eso, este rol no es accesorio: impacta directamente el core business y la capacidad de escalar con mayor eficiencia.',
-        dataPoints: [
-          'Equipo actual exacto y estructura técnica completa: <span class="pending">Pendiente por confirmar</span>. Sí identificamos como sponsors directos a Marco y Larissa en el proceso.',
-          'Industria y foco: tecnología aplicada a retail tradicional y explotación de data para inteligencia comercial.',
-          'Stack y capacidades objetivo: Django, Flutter, Python, SQL y criterio práctico para incorporar IA en procesos de datos.',
-          'Retos principales: escasez de perfiles senior, preferencia de presencialidad en Santiago y necesidad de un perfil con seniority real para un rol crítico.',
-          'Urgencia: el rol debe tender un puente operativo entre LocalShop y LocalData y mejorar la capacidad de ejecución del negocio en el corto plazo.',
-          'Stakeholders involucrados: Marco, Larissa y equipos vinculados a producto, data y operación <strong>(detalle final pendiente por confirmar)</strong>.',
-        ],
-      },
-      cards: {
-        objective: [
-          { icon: '▤', title: 'Rol crítico para el core de data', body: 'Nuestro foco es encontrar un perfil que no solo construya software, sino que entienda que la data es el corazón del negocio y que su trabajo impacta directamente la calidad, velocidad y trazabilidad de la información que LocalShop monetiza.', pill: 'Business Critical' },
-          { icon: '✦', title: 'Seniority con visión de IA aplicada', body: 'Priorizamos candidatos con base sólida en Django, Flutter, Python y SQL, pero con una capa adicional de criterio para incorporar IA en procesos de limpieza, análisis y optimización del funnel de datos.', pill: 'AI Readiness' },
-          { icon: '↗', title: 'Velocidad sin sacrificar validación', body: 'Activamos un proceso que combina matching asistido por IA, filtro humano, evaluación de soft skills y validación técnica, para presentaros perfiles shortlistados con rapidez y precisión.', pill: 'Speed' },
-          { icon: '◍', title: 'Integración real con el equipo', body: 'Diseñamos el servicio para que el perfil se integre como parte operativa del equipo, alineado con los stakeholders clave y con la dinámica de trabajo que el cliente defina para Santiago.', pill: 'Integration' },
-        ],
-        scope: null,
-        governance: null,
-      },
-    };
-  }
-  if (p.id === 'p-empowerup-apr26') {
-    return {
-      ...p,
-      duration: '3 meses',
-      transcript: '',
-      generated: true,
-      deliverablesShort: 'EmpowerUp MVP1 (B2C, B2B, PRO, IA no-code) + Plataforma USE™ (formación certificada, diplomas, directorio, analytics)',
-      summary: 'EmpowerUp es una plataforma HealthTech chilena con comunidad base de 60,000 personas y 100+ terapeutas certificados. Su misión: autoconocimiento emocional profundo, journaling guiado por IA y matching terapéutico de alta compatibilidad. Este sprint cubre dos proyectos complementarios: el <strong>MVP1 de EmpowerUp</strong> y la <strong>Plataforma Unified Self Evolution™ (USE)</strong>. Ambos se construyen en paralelo como un único sprint de 3 meses. Precio cerrado por todos los entregables, sin sorpresas.',
-      context: {
-        paragraph: 'EmpowerUp enfrenta el desafío de construir un producto de salud mental escalable en el menor tiempo posible. Pasamos de un modelo tradicional de staff augmentation a un enfoque ágil orientado exclusivamente a resultados y entregables tangibles.',
-        dataPoints: [
-          'Empresa: EmpowerApp SpA (RUT: 78.296.915-3). Dirección: roto chileno lt40 pc 21, Talagante, RM.',
-          'Contacto: Cristóbal Córdova (RUT: 17.958.462-k) — cristobal@empowerup.cl (+1 323 238 5536).',
-          'Stack técnico: React/Next.js, FastAPI, PostgreSQL, AWS, integraciones ML/IA.',
-          'Alcance: Modelo B2C + B2B con 4 roles (usuario, terapeuta, empresa, account manager).',
-        ],
-      },
-      generated: true,
-    };
-  }
-  return { ...p, transcript: '', generated: true, summary: p.summary, context: { paragraph: '', dataPoints: [] } };
+  return p;
 }
 
 // ============================================================

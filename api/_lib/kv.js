@@ -11,6 +11,8 @@
  * En producción real con KV provisionado, este fallback nunca se activa.
  */
 
+import { randomUUID } from 'node:crypto';
+
 const HAS_KV = !!(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN);
 
 let _kv = null;
@@ -91,9 +93,9 @@ export async function deleteProposal(id) {
   return had;
 }
 
-// UUID v4-ish ligero (no crypto module dependency, suficiente para IDs de propuestas)
+// UUID v4 criptográficamente seguro (reemplaza Math.random anterior — P0-8 del audit).
 export function newId() {
-  return 'p-' + Math.random().toString(36).slice(2, 10) + '-' + Date.now().toString(36);
+  return 'p-' + randomUUID();
 }
 
 // ============================================================
