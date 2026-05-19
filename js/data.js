@@ -163,7 +163,8 @@ window.NIURO_PROPOSALS = [
       ],
     },
     displayValue: 'USD $38,000',
-    summary: 'Sprint de 4 meses para migrar el core de fulfillment a una arquitectura por dominios.',
+    summary:
+      'Sprint de 4 meses para migrar el core de fulfillment a una arquitectura por dominios.',
   },
 ];
 
@@ -194,7 +195,20 @@ window.formatCurrency = function (amount, currency) {
 window.formatDateES = function (iso) {
   if (!iso) return PENDING;
   const d = new Date(iso + 'T00:00:00');
-  const months = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  const months = [
+    'ene',
+    'feb',
+    'mar',
+    'abr',
+    'may',
+    'jun',
+    'jul',
+    'ago',
+    'sep',
+    'oct',
+    'nov',
+    'dic',
+  ];
   return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
 };
 

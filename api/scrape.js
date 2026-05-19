@@ -1,4 +1,12 @@
-import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_FAST, getVoiceRules } from './_lib/llm.js';
+import {
+  callLLM,
+  jsonResponse,
+  errorResponse,
+  readBody,
+  NIURO_VOICE,
+  MODEL_FAST,
+  getVoiceRules,
+} from './_lib/llm.js';
 import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
 
 function stripHtml(html) {
@@ -22,8 +30,9 @@ function stripHtml(html) {
 async function fetchPage(url) {
   const resp = await fetch(url, {
     headers: {
-      'User-Agent': 'Mozilla/5.0 (compatible; CotizadorNiuro/1.0; +https://cotizador-niuro.vercel.app)',
-      'Accept': 'text/html,application/xhtml+xml',
+      'User-Agent':
+        'Mozilla/5.0 (compatible; CotizadorNiuro/1.0; +https://cotizador-niuro.vercel.app)',
+      Accept: 'text/html,application/xhtml+xml',
       'Accept-Language': 'es-ES,es;q=0.9,en;q=0.8',
     },
     redirect: 'follow',

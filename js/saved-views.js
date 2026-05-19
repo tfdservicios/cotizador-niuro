@@ -13,7 +13,7 @@
     if (!iso) return false;
     const t = new Date(iso).getTime();
     if (Number.isNaN(t)) return false;
-    return (Date.now() - t) <= days * DAY;
+    return Date.now() - t <= days * DAY;
   }
 
   function startOfQuarter(now = new Date()) {
@@ -32,13 +32,18 @@
       id: 'mine',
       label: 'Mis propuestas',
       builtin: true,
-      filter: (p, ctx) => p.owner && ctx.userName && p.owner.toLowerCase() === ctx.userName.toLowerCase(),
+      filter: (p, ctx) =>
+        p.owner && ctx.userName && p.owner.toLowerCase() === ctx.userName.toLowerCase(),
     },
     {
       id: 'pending_week',
       label: 'Pendientes esta semana',
       builtin: true,
-      filter: (p) => p.status !== 'signed' && p.status !== 'lost' && p.status !== 'archived' && withinDays(p.updatedAt, 7),
+      filter: (p) =>
+        p.status !== 'signed' &&
+        p.status !== 'lost' &&
+        p.status !== 'archived' &&
+        withinDays(p.updatedAt, 7),
     },
     {
       id: 'sprints_active',

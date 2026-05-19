@@ -19,14 +19,14 @@ Cotizador interno de propuestas comerciales para [Niuro](https://niuro.io). Arma
 
 ## Stack
 
-| Capa | Tecnología |
-|---|---|
-| UI | React 18.3 (CDN) + Babel standalone (in-browser JSX) |
-| Estilos | CSS variables · Niuro design tokens |
-| Tipografía | Fraunces · Host Grotesk · Inter · JetBrains Mono |
-| IA | `window.claude.complete` (Groq Llama 3.3 70B) cuando está disponible |
-| Hosting | Static site en Vercel |
-| Persistencia | `window` global (in-memory) — sin backend |
+| Capa         | Tecnología                                                           |
+| ------------ | -------------------------------------------------------------------- |
+| UI           | React 18.3 (CDN) + Babel standalone (in-browser JSX)                 |
+| Estilos      | CSS variables · Niuro design tokens                                  |
+| Tipografía   | Fraunces · Host Grotesk · Inter · JetBrains Mono                     |
+| IA           | `window.claude.complete` (Groq Llama 3.3 70B) cuando está disponible |
+| Hosting      | Static site en Vercel                                                |
+| Persistencia | `window` global (in-memory) — sin backend                            |
 
 Es intencionalmente un static site sin build. Cero dependencias npm, cero pipeline. Si en el futuro el equipo lo quiere migrar a Vite + TS, está estructurado para portarse limpio (cada `.jsx` expone componentes en `window.NiuroX`).
 
@@ -98,6 +98,7 @@ Si alguien del equipo te pasó este link, así funciona:
 7. **Descargar PDF**: botón arriba a la derecha. Abre print dialog, elige "Guardar como PDF".
 
 **Importante**:
+
 - Todas las propuestas son visibles para todos los founders. No es privado.
 - Si vas a borrar algo, asegúrate. No hay undo.
 - El link es público: no lo compartas fuera del equipo.
@@ -132,6 +133,7 @@ Cada PR genera un deploy preview. La URL aparece en el comentario automático de
 ### Configuración Vercel
 
 Definida en `vercel.json`:
+
 - `cleanUrls: true` (sin `.html` en URLs)
 - Cache de `assets/` por 1 año (immutable)
 - Cache de `js/` y `styles/` por 5 min (must-revalidate) para iterar rápido en producción
@@ -143,14 +145,14 @@ Definida en `vercel.json`:
 
 ### Paleta Niuro
 
-| Token | Hex | Uso |
-|---|---|---|
-| `--niuro-navy` | `#050F41` | Texto principal, sidebar, secciones oscuras |
-| `--niuro-gold` | `#FFD166` | CTAs, accents, highlights |
-| `--niuro-blue` | `#6694FF` | Secondary accent, links |
-| `--niuro-cobalt` | `#3B5FE5` | Accent editorial, italic en títulos |
+| Token                | Hex       | Uso                                                    |
+| -------------------- | --------- | ------------------------------------------------------ |
+| `--niuro-navy`       | `#050F41` | Texto principal, sidebar, secciones oscuras            |
+| `--niuro-gold`       | `#FFD166` | CTAs, accents, highlights                              |
+| `--niuro-blue`       | `#6694FF` | Secondary accent, links                                |
+| `--niuro-cobalt`     | `#3B5FE5` | Accent editorial, italic en títulos                    |
 | `--niuro-warm-white` | `#FAF9F5` | Background default (nunca `#FFFFFF` puro como page bg) |
-| `--niuro-parchment` | `#F5F0E8` | Card bg, surfaces alternas |
+| `--niuro-parchment`  | `#F5F0E8` | Card bg, surfaces alternas                             |
 
 ### Tipografía
 

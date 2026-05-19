@@ -19,14 +19,53 @@ function CommandPalette({ open, onClose, proposals, setRoute, openNewProposal, o
     }
   }, [open]);
 
-  const COMMANDS = useMemo(() => [
-    { id: 'new-staff', label: 'Nueva propuesta · Staff Augmentation', hint: 'N', icon: '+', action: () => openNewProposal('staff-aug') },
-    { id: 'new-sprint', label: 'Nueva propuesta · Project Sprint', hint: '⇧N', icon: '+', action: () => openNewProposal('sprint') },
-    { id: 'go-dashboard', label: 'Ir a Propuestas', hint: '⌘1', icon: '▤', action: () => setRoute({ name: 'dashboard' }) },
-    { id: 'go-team', label: 'Ir a Equipo', hint: '⌘2', icon: '◍', action: () => setRoute({ name: 'team' }) },
-    { id: 'go-settings', label: 'Ir a Ajustes', hint: '⌘,', icon: '⚙', action: () => setRoute({ name: 'settings' }) },
-    { id: 'change-name', label: 'Cambiar mi nombre', hint: '', icon: '@', action: () => openNamePrompt() },
-  ], [setRoute, openNewProposal, openNamePrompt]);
+  const COMMANDS = useMemo(
+    () => [
+      {
+        id: 'new-staff',
+        label: 'Nueva propuesta · Staff Augmentation',
+        hint: 'N',
+        icon: '+',
+        action: () => openNewProposal('staff-aug'),
+      },
+      {
+        id: 'new-sprint',
+        label: 'Nueva propuesta · Project Sprint',
+        hint: '⇧N',
+        icon: '+',
+        action: () => openNewProposal('sprint'),
+      },
+      {
+        id: 'go-dashboard',
+        label: 'Ir a Propuestas',
+        hint: '⌘1',
+        icon: '▤',
+        action: () => setRoute({ name: 'dashboard' }),
+      },
+      {
+        id: 'go-team',
+        label: 'Ir a Equipo',
+        hint: '⌘2',
+        icon: '◍',
+        action: () => setRoute({ name: 'team' }),
+      },
+      {
+        id: 'go-settings',
+        label: 'Ir a Ajustes',
+        hint: '⌘,',
+        icon: '⚙',
+        action: () => setRoute({ name: 'settings' }),
+      },
+      {
+        id: 'change-name',
+        label: 'Cambiar mi nombre',
+        hint: '',
+        icon: '@',
+        action: () => openNamePrompt(),
+      },
+    ],
+    [setRoute, openNewProposal, openNamePrompt]
+  );
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -46,19 +85,28 @@ function CommandPalette({ open, onClose, proposals, setRoute, openNewProposal, o
       ];
     }
     // Match propuestas
-    const matchedProposals = (proposals || []).filter((p) => {
-      const hay = [p.client?.name, p.client?.industry, p.role, p.title, p.owner].filter(Boolean).join(' ').toLowerCase();
-      return hay.includes(q);
-    }).slice(0, 8).map((p) => ({
-      type: 'proposal',
-      id: p.id,
-      label: p.client?.name || 'Sin cliente',
-      sublabel: `${p.title || p.role || ''} · ${p.owner || 'Anónimo'}`,
-      icon: (p.client?.name || '?').charAt(0).toUpperCase(),
-      action: () => setRoute({ name: 'builder', proposalId: p.id }),
-    }));
+    const matchedProposals = (proposals || [])
+      .filter((p) => {
+        const hay = [p.client?.name, p.client?.industry, p.role, p.title, p.owner]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return hay.includes(q);
+      })
+      .slice(0, 8)
+      .map((p) => ({
+        type: 'proposal',
+        id: p.id,
+        label: p.client?.name || 'Sin cliente',
+        sublabel: `${p.title || p.role || ''} · ${p.owner || 'Anónimo'}`,
+        icon: (p.client?.name || '?').charAt(0).toUpperCase(),
+        action: () => setRoute({ name: 'builder', proposalId: p.id }),
+      }));
     // Match comandos
-    const matchedCommands = COMMANDS.filter((c) => c.label.toLowerCase().includes(q)).map((c) => ({ type: 'command', ...c }));
+    const matchedCommands = COMMANDS.filter((c) => c.label.toLowerCase().includes(q)).map((c) => ({
+      type: 'command',
+      ...c,
+    }));
     const out = [];
     if (matchedProposals.length) {
       out.push({ type: 'section', label: 'Propuestas' });
@@ -79,7 +127,7 @@ function CommandPalette({ open, onClose, proposals, setRoute, openNewProposal, o
 
   useEffect(() => {
     if (activeIdx >= selectable.length) setActiveIdx(0);
-  }, [results.length]); // eslint-disable-line
+  }, [results.length]);
 
   function onKey(e) {
     if (e.key === 'ArrowDown') {
@@ -87,7 +135,9 @@ function CommandPalette({ open, onClose, proposals, setRoute, openNewProposal, o
       setActiveIdx((i) => (selectable.length ? (i + 1) % selectable.length : 0));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setActiveIdx((i) => (selectable.length ? (i - 1 + selectable.length) % selectable.length : 0));
+      setActiveIdx((i) =>
+        selectable.length ? (i - 1 + selectable.length) % selectable.length : 0
+      );
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (activeItem && activeItem.action) {
@@ -112,8 +162,18 @@ function CommandPalette({ open, onClose, proposals, setRoute, openNewProposal, o
   // Build flat indexed list para resaltar el activo
   let runningIdx = -1;
   const renderItem = (r, i) => {
-    if (r.type === 'section') return <div key={`s-${i}`} className="cmdk-section">{r.label}</div>;
-    if (r.type === 'empty') return <div key="empty" className="cmdk-empty">{r.label}</div>;
+    if (r.type === 'section')
+      return (
+        <div key={`s-${i}`} className="cmdk-section">
+          {r.label}
+        </div>
+      );
+    if (r.type === 'empty')
+      return (
+        <div key="empty" className="cmdk-empty">
+          {r.label}
+        </div>
+      );
     runningIdx++;
     const idx = runningIdx;
     const isActive = activeItem && selectable[idx] === r;
@@ -122,7 +182,10 @@ function CommandPalette({ open, onClose, proposals, setRoute, openNewProposal, o
         key={r.id || `i-${i}`}
         type="button"
         className={`cmdk-item ${isActive ? 'active' : ''}`}
-        onClick={() => { r.action && r.action(); onClose(); }}
+        onClick={() => {
+          r.action && r.action();
+          onClose();
+        }}
         onMouseEnter={() => setActiveIdx(idx)}
       >
         <span className="cmdk-icon">{r.icon}</span>
@@ -136,7 +199,12 @@ function CommandPalette({ open, onClose, proposals, setRoute, openNewProposal, o
   };
 
   return (
-    <div className="cmdk-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div
+      className="cmdk-overlay"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="cmdk-modal">
         <div className="cmdk-input-wrap">
           <span className="cmdk-search-icon">⌕</span>
@@ -154,9 +222,16 @@ function CommandPalette({ open, onClose, proposals, setRoute, openNewProposal, o
           {results.map(renderItem)}
         </div>
         <div className="cmdk-footer">
-          <span><kbd>↑</kbd><kbd>↓</kbd> navegar</span>
-          <span><kbd>↵</kbd> abrir</span>
-          <span><kbd>esc</kbd> cerrar</span>
+          <span>
+            <kbd>↑</kbd>
+            <kbd>↓</kbd> navegar
+          </span>
+          <span>
+            <kbd>↵</kbd> abrir
+          </span>
+          <span>
+            <kbd>esc</kbd> cerrar
+          </span>
         </div>
       </div>
     </div>

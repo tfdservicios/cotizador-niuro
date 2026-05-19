@@ -9,7 +9,9 @@
   const handlers = new Map(); // key -> Set<fn>
 
   function normalize(combo) {
-    return String(combo).toLowerCase().trim()
+    return String(combo)
+      .toLowerCase()
+      .trim()
       .replace(/\s+/g, '')
       .replace(/^command\+/, 'cmd+')
       .replace(/^control\+/, 'ctrl+');
@@ -40,30 +42,34 @@
     return tag === 'input' || tag === 'textarea' || tag === 'select';
   }
 
-  window.addEventListener('keydown', function (e) {
-    const combos = matchEvent(e).map(normalize);
-    const k = e.key.toLowerCase();
-    const isModified = e.metaKey || e.ctrlKey;
-    // En inputs: solo permitimos ESC y mod+* (cmd+k típico)
-    if (isTypingTarget(e) && !isModified && k !== 'escape') return;
-    for (const combo of combos) {
-      const set = handlers.get(combo);
-      if (!set || !set.size) continue;
-      // Si hay handler que acepta el evento, prevenimos default
-      let used = false;
-      for (const fn of set) {
-        try {
-          const result = fn(e);
-          if (result !== false) used = true;
-        } catch (err) {
-          (window.NiuroLog || console).error('[shortcuts] ' + combo, err);
+  window.addEventListener(
+    'keydown',
+    function (e) {
+      const combos = matchEvent(e).map(normalize);
+      const k = e.key.toLowerCase();
+      const isModified = e.metaKey || e.ctrlKey;
+      // En inputs: solo permitimos ESC y mod+* (cmd+k típico)
+      if (isTypingTarget(e) && !isModified && k !== 'escape') return;
+      for (const combo of combos) {
+        const set = handlers.get(combo);
+        if (!set || !set.size) continue;
+        // Si hay handler que acepta el evento, prevenimos default
+        let used = false;
+        for (const fn of set) {
+          try {
+            const result = fn(e);
+            if (result !== false) used = true;
+          } catch (err) {
+            (window.NiuroLog || console).error('[shortcuts] ' + combo, err);
+          }
         }
+        if (used) e.preventDefault();
+        // Solo dispara primer combo que matchee con handlers
+        break;
       }
-      if (used) e.preventDefault();
-      // Solo dispara primer combo que matchee con handlers
-      break;
-    }
-  }, true);
+    },
+    true
+  );
 
   function register(combo, fn) {
     const k = normalize(combo);

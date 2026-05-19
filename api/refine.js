@@ -5,7 +5,15 @@
    Response: { patch: { ... }, explanation: "..." }
 */
 
-import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_DEEP, getVoiceRules } from './_lib/llm.js';
+import {
+  callLLM,
+  jsonResponse,
+  errorResponse,
+  readBody,
+  NIURO_VOICE,
+  MODEL_DEEP,
+  getVoiceRules,
+} from './_lib/llm.js';
 import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
 
 export default async function handler(req, res) {
@@ -101,17 +109,34 @@ Devuelve el patch con SOLO los campos que cambian, respetando los límites de lo
       if (!text || typeof text !== 'string') return text;
       const words = text.split(/\s+/);
       if (words.length <= max) return text;
-      return words.slice(0, max).join(' ').replace(/[,.;:]$/, '') + '.';
+      return (
+        words
+          .slice(0, max)
+          .join(' ')
+          .replace(/[,.;:]$/, '') + '.'
+      );
     }
 
     const replacements = {
-      'potenciar': 'mejorar', 'potenciamos': 'mejoramos', 'robusto': 'sólido', 'robusta': 'sólida',
-      'transformador': 'profundo', 'transformadora': 'profunda', 'sinergias': 'alineación',
-      'sinergia': 'alineación', 'leverage': 'aprovechar', 'empower': 'habilitar',
-      'empoderar': 'habilitar', 'crucial': 'clave', 'holístico': 'integral',
-      'holistico': 'integral', 'soluciones innovadoras': 'soluciones concretas',
-      'sin lugar a dudas': 'claramente', 'profundamente': 'mucho', 'seamless': 'fluido',
-      'adicionalmente': 'además',
+      potenciar: 'mejorar',
+      potenciamos: 'mejoramos',
+      robusto: 'sólido',
+      robusta: 'sólida',
+      transformador: 'profundo',
+      transformadora: 'profunda',
+      sinergias: 'alineación',
+      sinergia: 'alineación',
+      leverage: 'aprovechar',
+      empower: 'habilitar',
+      empoderar: 'habilitar',
+      crucial: 'clave',
+      holístico: 'integral',
+      holistico: 'integral',
+      'soluciones innovadoras': 'soluciones concretas',
+      'sin lugar a dudas': 'claramente',
+      profundamente: 'mucho',
+      seamless: 'fluido',
+      adicionalmente: 'además',
     };
 
     function cleanVoice(text) {
@@ -140,9 +165,9 @@ Devuelve el patch con SOLO los campos que cambian, respetando los límites de lo
     const patch = cleanObject(result.patch);
 
     // Apply word limits to card bodies
-    ['objectiveCards', 'scopeCards', 'governanceCards', 'risks'].forEach(key => {
+    ['objectiveCards', 'scopeCards', 'governanceCards', 'risks'].forEach((key) => {
       if (Array.isArray(patch[key])) {
-        patch[key] = patch[key].map(c => ({ ...c, body: trimWords(c.body, 32) }));
+        patch[key] = patch[key].map((c) => ({ ...c, body: trimWords(c.body, 32) }));
       }
     });
     if (patch.summary) patch.summary = trimWords(patch.summary, 160);
@@ -157,7 +182,12 @@ Devuelve el patch con SOLO los campos que cambian, respetando los límites de lo
     console.error('refine error:', e);
     const msg = String(e?.message || e);
     if (/429|rate.?limit/i.test(msg)) {
-      return errorResponse(res, 429, 'Rate limit de Groq. Espera 60 segundos y vuelve a intentar.', msg);
+      return errorResponse(
+        res,
+        429,
+        'Rate limit de Groq. Espera 60 segundos y vuelve a intentar.',
+        msg
+      );
     }
     return errorResponse(res, 500, e.message || 'Error refinando propuesta', String(e));
   }

@@ -1,0 +1,16 @@
+# Generated / vendored / large strings
+node_modules/
+.vercel/
+package-lock.json
+js/proposal-css.js
+styles/platform.css
+styles/proposal-template.css
+
+# Locks y archivos binarios
+*.lock
+*.min.js
+*.min.css
+*.map
+
+# Markdown que no queremos reformatear
+HANDOFF_MASTER.md

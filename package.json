@@ -7,9 +7,33 @@
   "engines": {
     "node": ">=20"
   },
+  "scripts": {
+    "format": "prettier --write \"**/*.{js,jsx,json,md,css,html}\" --ignore-path .prettierignore",
+    "format:check": "prettier --check \"**/*.{js,jsx,json,md,css,html}\" --ignore-path .prettierignore",
+    "lint": "eslint \"js/**/*.{js,jsx}\" \"api/**/*.js\"",
+    "lint:fix": "eslint --fix \"js/**/*.{js,jsx}\" \"api/**/*.js\"",
+    "prepare": "husky"
+  },
   "dependencies": {
     "@upstash/ratelimit": "^2.0.5",
     "@vercel/kv": "^3.0.0",
     "openai": "^4.77.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.15.0",
+    "eslint": "^9.15.0",
+    "eslint-config-prettier": "^9.1.0",
+    "globals": "^15.12.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.2.10",
+    "prettier": "^3.4.2"
+  },
+  "lint-staged": {
+    "*.{js,jsx,json,md,css,html}": [
+      "prettier --write"
+    ],
+    "*.{js,jsx}": [
+      "eslint --fix"
+    ]
   }
 }

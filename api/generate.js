@@ -1,4 +1,12 @@
-import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_DEEP, getVoiceRules } from './_lib/llm.js';
+import {
+  callLLM,
+  jsonResponse,
+  errorResponse,
+  readBody,
+  NIURO_VOICE,
+  MODEL_DEEP,
+  getVoiceRules,
+} from './_lib/llm.js';
 import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
 
 export default async function handler(req, res) {
@@ -49,14 +57,18 @@ Devuelve SOLO JSON con esta forma exacta (todos los campos obligatorios, máximo
 NO uses guion largo. NO inventes datos del cliente que no estén en el contexto.`;
 
     const userPrompt = `Datos de la propuesta:
-${JSON.stringify({
-  client: proposal.client,
-  role: proposal.role,
-  duration: proposal.duration,
-  pricing: proposal.pricing,
-  notes: proposal.notes || '',
-  transcript: proposal.transcript || '(sin transcripción)',
-}, null, 2)}
+${JSON.stringify(
+  {
+    client: proposal.client,
+    role: proposal.role,
+    duration: proposal.duration,
+    pricing: proposal.pricing,
+    notes: proposal.notes || '',
+    transcript: proposal.transcript || '(sin transcripción)',
+  },
+  null,
+  2
+)}
 
 Genera el contenido editorial completo en JSON.`;
 

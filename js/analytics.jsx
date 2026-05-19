@@ -6,13 +6,23 @@
 const { useState, useMemo } = React;
 
 const CLOSE_PROB = {
-  draft: 10, sent: 30, 'in-review': 50,
-  negotiation: 70, signed: 100, lost: 0, archived: 0
+  draft: 10,
+  sent: 30,
+  'in-review': 50,
+  negotiation: 70,
+  signed: 100,
+  lost: 0,
+  archived: 0,
 };
 
 const STATUS_COLORS_CHART = {
-  draft: '#D97706', sent: '#2563EB', 'in-review': '#4338CA',
-  negotiation: '#7C3AED', signed: '#059669', lost: '#DC2626', archived: '#9CA3AF'
+  draft: '#D97706',
+  sent: '#2563EB',
+  'in-review': '#4338CA',
+  negotiation: '#7C3AED',
+  signed: '#059669',
+  lost: '#DC2626',
+  archived: '#9CA3AF',
 };
 
 const DAY = 86400000;
@@ -54,13 +64,14 @@ function lastNWeeks(n) {
 function RevenueChart({ data, title }) {
   const [tooltip, setTooltip] = useState(null);
 
-  const VW = 480, VH = 150;
+  const VW = 480,
+    VH = 150;
   const PAD = { t: 24, b: 30, l: 4, r: 4 };
   const IW = VW - PAD.l - PAD.r;
   const IH = VH - PAD.t - PAD.b;
 
   const n = data.length || 1;
-  const max = Math.max(...data.map(d => d.value), 1);
+  const max = Math.max(...data.map((d) => d.value), 1);
   const step = IW / n;
   const barW = Math.min(step * 0.55, 52);
 
@@ -70,13 +81,15 @@ function RevenueChart({ data, title }) {
     y: PAD.t + IH - (d.value / max) * IH,
   }));
 
-  const linePath = pts.length > 1
-    ? `M ${pts.map(p => `${p.x},${p.y}`).join(' L ')}`
-    : null;
+  const linePath = pts.length > 1 ? `M ${pts.map((p) => `${p.x},${p.y}`).join(' L ')}` : null;
 
-  const areaPath = pts.length > 1
-    ? `M ${pts[0].x},${pts[0].y} ${pts.slice(1).map(p => `L ${p.x},${p.y}`).join(' ')} L ${pts[pts.length - 1].x},${PAD.t + IH} L ${pts[0].x},${PAD.t + IH} Z`
-    : null;
+  const areaPath =
+    pts.length > 1
+      ? `M ${pts[0].x},${pts[0].y} ${pts
+          .slice(1)
+          .map((p) => `L ${p.x},${p.y}`)
+          .join(' ')} L ${pts[pts.length - 1].x},${PAD.t + IH} L ${pts[0].x},${PAD.t + IH} Z`
+      : null;
 
   const gradId = 'rcg';
 
@@ -131,15 +144,19 @@ function RevenueChart({ data, title }) {
           return (
             <g
               key={d.label}
-              onMouseEnter={() => d.value > 0 && setTooltip({ label: d.label, display: d.displayValue, i })}
+              onMouseEnter={() =>
+                d.value > 0 && setTooltip({ label: d.label, display: d.displayValue, i })
+              }
               style={{ cursor: d.value > 0 ? 'pointer' : 'default' }}
             >
               {/* Hit area */}
               <rect x={bx} y={PAD.t} width={barW} height={IH} fill="transparent" />
               {/* Bar */}
               <rect
-                x={bx} y={by}
-                width={barW} height={Math.max(bh, 2)}
+                x={bx}
+                y={by}
+                width={barW}
+                height={Math.max(bh, 2)}
                 rx="4"
                 fill={isHov ? 'var(--niuro-navy)' : 'var(--niuro-cobalt)'}
                 fillOpacity={d.value > 0 ? (isHov ? 0.85 : 0.65) : 0.08}
@@ -147,30 +164,38 @@ function RevenueChart({ data, title }) {
               {/* Value label above bar */}
               {d.value > 0 && (
                 <text
-                  x={cx} y={by - 5}
+                  x={cx}
+                  y={by - 5}
                   textAnchor="middle"
                   fontSize="9"
                   fill="var(--niuro-warm-gray)"
                   fontFamily="var(--font-mono)"
                   fontWeight="600"
-                >{d.displayValue}</text>
+                >
+                  {d.displayValue}
+                </text>
               )}
               {/* X axis label */}
               <text
-                x={cx} y={VH - 4}
+                x={cx}
+                y={VH - 4}
                 textAnchor="middle"
                 fontSize="9"
                 fill="var(--niuro-warm-gray)"
                 fontFamily="var(--font-mono)"
-              >{d.label}</text>
+              >
+                {d.label}
+              </text>
             </g>
           );
         })}
 
         {/* Baseline */}
         <line
-          x1={PAD.l} y1={PAD.t + IH}
-          x2={VW - PAD.r} y2={PAD.t + IH}
+          x1={PAD.l}
+          y1={PAD.t + IH}
+          x2={VW - PAD.r}
+          y2={PAD.t + IH}
           stroke="var(--niuro-light-warm-gray)"
           strokeWidth="1"
         />
@@ -183,26 +208,26 @@ function RevenueChart({ data, title }) {
 // FUNNEL — barras con dot de color + badge de conversión
 // ─────────────────────────────────────────────────────────────────
 function FunnelChart({ stages }) {
-  const active = stages.filter(s => s.count > 0);
-  const display = active.length > 0
-    ? active
-    : stages.filter(s => ['draft', 'sent', 'in-review', 'negotiation'].includes(s.key));
+  const active = stages.filter((s) => s.count > 0);
+  const display =
+    active.length > 0
+      ? active
+      : stages.filter((s) => ['draft', 'sent', 'in-review', 'negotiation'].includes(s.key));
 
-  const max = Math.max(...display.map(s => s.count), 1);
+  const max = Math.max(...display.map((s) => s.count), 1);
 
   if (active.length === 0) {
-    return (
-      <div className="ac-empty-inline">Sin propuestas en pipeline para este período.</div>
-    );
+    return <div className="ac-empty-inline">Sin propuestas en pipeline para este período.</div>;
   }
 
   return (
     <div className="ac-funnel">
       {display.map((s, i) => {
         const prev = display[i - 1];
-        const conv = prev && prev.count > 0 && s.key !== 'lost' && i > 0
-          ? Math.round((s.count / prev.count) * 100)
-          : null;
+        const conv =
+          prev && prev.count > 0 && s.key !== 'lost' && i > 0
+            ? Math.round((s.count / prev.count) * 100)
+            : null;
         const pct = Math.max((s.count / max) * 100, 4);
 
         return (
@@ -216,10 +241,7 @@ function FunnelChart({ stages }) {
               <span className="ac-funnel-dot" style={{ background: s.color }} />
               <span className="ac-funnel-name">{s.label}</span>
               <div className="ac-funnel-track">
-                <div
-                  className="ac-funnel-fill"
-                  style={{ width: `${pct}%`, background: s.color }}
-                />
+                <div className="ac-funnel-fill" style={{ width: `${pct}%`, background: s.color }} />
               </div>
               <span className="ac-funnel-n">{s.count}</span>
             </div>
@@ -236,16 +258,16 @@ function FunnelChart({ stages }) {
 function ModeSplit({ proposals, FX }) {
   const modes = [
     { key: 'staff-aug', label: 'Staff Aug', color: 'var(--niuro-cobalt)' },
-    { key: 'sprint',    label: 'Sprint',    color: '#D97706' },
+    { key: 'sprint', label: 'Sprint', color: '#D97706' },
   ];
 
   const stats = useMemo(() => {
     const total = proposals.length || 1;
-    return modes.map(m => {
-      const ps = proposals.filter(p => p.mode === m.key);
+    return modes.map((m) => {
+      const ps = proposals.filter((p) => p.mode === m.key);
       const totalUSD = ps.reduce((a, p) => a + (FX?.proposalToUSD(p) || 0), 0);
-      const signed = ps.filter(p => p.status === 'signed').length;
-      const lost = ps.filter(p => p.status === 'lost').length;
+      const signed = ps.filter((p) => p.status === 'signed').length;
+      const lost = ps.filter((p) => p.status === 'lost').length;
       const closed = signed + lost;
       const winRate = closed > 0 ? Math.round((signed / closed) * 100) : null;
       const pct = total > 0 ? Math.round((ps.length / total) * 100) : 0;
@@ -257,7 +279,7 @@ function ModeSplit({ proposals, FX }) {
     return <div className="ac-empty-inline">Sin datos en este período.</div>;
   }
 
-  const hasAny = stats.some(s => s.count > 0);
+  const hasAny = stats.some((s) => s.count > 0);
   if (!hasAny) {
     return <div className="ac-empty-inline">Sin datos de modalidad.</div>;
   }
@@ -266,7 +288,7 @@ function ModeSplit({ proposals, FX }) {
     <div className="ac-mode">
       {/* Barra dividida */}
       <div className="ac-mode-splitbar">
-        {stats.map(s => (
+        {stats.map((s) => (
           <div
             key={s.key}
             className="ac-mode-seg"
@@ -277,9 +299,13 @@ function ModeSplit({ proposals, FX }) {
 
       {/* Filas */}
       {stats.map((s, i) => {
-        const wc = s.winRate == null ? '' : s.winRate >= 60 ? 'good' : s.winRate >= 30 ? 'mid' : 'low';
+        const wc =
+          s.winRate == null ? '' : s.winRate >= 60 ? 'good' : s.winRate >= 30 ? 'mid' : 'low';
         return (
-          <div key={s.key} className={`ac-mode-row${i < stats.length - 1 ? ' ac-mode-row-sep' : ''}`}>
+          <div
+            key={s.key}
+            className={`ac-mode-row${i < stats.length - 1 ? ' ac-mode-row-sep' : ''}`}
+          >
             <div className="ac-mode-row-top">
               <div className="ac-mode-row-left">
                 <span className="ac-mode-dot" style={{ background: s.color }} />
@@ -288,11 +314,17 @@ function ModeSplit({ proposals, FX }) {
               <span className="ac-mode-pct">{s.pct}%</span>
             </div>
             <div className="ac-mode-stats">
-              <span className="ac-mode-stat"><strong>{s.count}</strong> props</span>
-              <span className="ac-mode-stat mono">{s.totalUSD > 0 ? FX?.formatUSD(s.totalUSD) : '—'}</span>
-              {s.winRate != null
-                ? <span className={`win-rate-pill ${wc}`}>{s.winRate}% win</span>
-                : <span className="ac-mode-stat">sin cierres</span>}
+              <span className="ac-mode-stat">
+                <strong>{s.count}</strong> props
+              </span>
+              <span className="ac-mode-stat mono">
+                {s.totalUSD > 0 ? FX?.formatUSD(s.totalUSD) : '—'}
+              </span>
+              {s.winRate != null ? (
+                <span className={`win-rate-pill ${wc}`}>{s.winRate}% win</span>
+              ) : (
+                <span className="ac-mode-stat">sin cierres</span>
+              )}
             </div>
           </div>
         );
@@ -306,7 +338,7 @@ function ModeSplit({ proposals, FX }) {
 // ─────────────────────────────────────────────────────────────────
 function AuthorTable({ proposals, FX }) {
   const authorMap = {};
-  proposals.forEach(p => {
+  proposals.forEach((p) => {
     const a = p.owner || 'Anónimo';
     if (!authorMap[a]) authorMap[a] = { name: a, count: 0, totalUSD: 0, signed: 0, lost: 0 };
     authorMap[a].count++;
@@ -316,7 +348,7 @@ function AuthorTable({ proposals, FX }) {
   });
 
   const rows = Object.values(authorMap).sort((a, b) => b.totalUSD - a.totalUSD);
-  const maxUSD = Math.max(...rows.map(r => r.totalUSD), 1);
+  const maxUSD = Math.max(...rows.map((r) => r.totalUSD), 1);
 
   if (rows.length === 0) {
     return <div className="ac-empty-inline">Sin propuestas en este período.</div>;
@@ -358,9 +390,11 @@ function AuthorTable({ proposals, FX }) {
                 </div>
               </td>
               <td className="ac-td ac-td-r">
-                {winRate != null
-                  ? <span className={`win-rate-pill ${wc}`}>{winRate}%</span>
-                  : <span className="ac-na">—</span>}
+                {winRate != null ? (
+                  <span className={`win-rate-pill ${wc}`}>{winRate}%</span>
+                ) : (
+                  <span className="ac-na">—</span>
+                )}
               </td>
             </tr>
           );
@@ -390,37 +424,51 @@ function Analytics({ proposals, setRoute }) {
   const filtered = useMemo(() => {
     if (period === 'all') return proposals;
     const cutoff = Date.now() - parseInt(period) * DAY;
-    return proposals.filter(p => {
+    return proposals.filter((p) => {
       const t = new Date(p.updatedAt || p.createdAt || 0).getTime();
       return t > cutoff;
     });
   }, [proposals, period]);
 
-  const active = useMemo(() => filtered.filter(p => p.status !== 'archived'), [filtered]);
+  const active = useMemo(() => filtered.filter((p) => p.status !== 'archived'), [filtered]);
 
   // Summary metrics
   const summary = useMemo(() => {
-    const pipeline = active.filter(p => ['draft', 'sent', 'in-review', 'negotiation'].includes(p.status));
-    const signed = active.filter(p => p.status === 'signed').length;
-    const lost = active.filter(p => p.status === 'lost').length;
+    const pipeline = active.filter((p) =>
+      ['draft', 'sent', 'in-review', 'negotiation'].includes(p.status)
+    );
+    const signed = active.filter((p) => p.status === 'signed').length;
+    const lost = active.filter((p) => p.status === 'lost').length;
     const closed = signed + lost;
     const winRate = closed > 0 ? Math.round((signed / closed) * 100) : null;
     const totalUSD = active.reduce((acc, p) => acc + (FX?.proposalToUSD(p) || 0), 0);
     const forecast = pipeline.reduce((acc, p) => {
-      return acc + (FX?.proposalToUSD(p) || 0) * (CLOSE_PROB[p.status] || 10) / 100;
+      return acc + ((FX?.proposalToUSD(p) || 0) * (CLOSE_PROB[p.status] || 10)) / 100;
     }, 0);
-    const avgDeal = signed > 0
-      ? active.filter(p => p.status === 'signed').reduce((a, p) => a + (FX?.proposalToUSD(p) || 0), 0) / signed
-      : null;
-    return { total: active.length, pipelineCount: pipeline.length, signed, lost, winRate, totalUSD, forecast, avgDeal };
+    const avgDeal =
+      signed > 0
+        ? active
+            .filter((p) => p.status === 'signed')
+            .reduce((a, p) => a + (FX?.proposalToUSD(p) || 0), 0) / signed
+        : null;
+    return {
+      total: active.length,
+      pipelineCount: pipeline.length,
+      signed,
+      lost,
+      winRate,
+      totalUSD,
+      forecast,
+      avgDeal,
+    };
   }, [active, FX]);
 
   // Funnel stages
   const funnelStages = useMemo(() => {
-    return ['draft', 'sent', 'in-review', 'negotiation', 'signed', 'lost'].map(k => ({
+    return ['draft', 'sent', 'in-review', 'negotiation', 'signed', 'lost'].map((k) => ({
       key: k,
       label: Labels[k] || k,
-      count: active.filter(p => p.status === k).length,
+      count: active.filter((p) => p.status === k).length,
       color: STATUS_COLORS_CHART[k] || '#9CA3AF',
     }));
   }, [active, Labels]);
@@ -430,9 +478,12 @@ function Analytics({ proposals, setRoute }) {
     let buckets, title;
     if (period === '30') {
       const weeks = lastNWeeks(4);
-      buckets = weeks.map(w => {
+      buckets = weeks.map((w) => {
         const value = proposals
-          .filter(p => { const t = new Date(p.createdAt || p.updatedAt || 0).getTime(); return t >= w.start && t < w.end; })
+          .filter((p) => {
+            const t = new Date(p.createdAt || p.updatedAt || 0).getTime();
+            return t >= w.start && t < w.end;
+          })
           .reduce((acc, p) => acc + (FX?.proposalToUSD(p) || 0), 0);
         return { label: w.label, value, displayValue: FX?.formatUSD(value) || '$0' };
       });
@@ -440,9 +491,12 @@ function Analytics({ proposals, setRoute }) {
     } else {
       const n = period === '90' ? 3 : period === '180' ? 6 : 12;
       const months = lastNMonths(n);
-      buckets = months.map(m => {
+      buckets = months.map((m) => {
         const value = proposals
-          .filter(p => { const t = new Date(p.createdAt || p.updatedAt || 0).getTime(); return t >= m.start && t < m.end; })
+          .filter((p) => {
+            const t = new Date(p.createdAt || p.updatedAt || 0).getTime();
+            return t >= m.start && t < m.end;
+          })
           .reduce((acc, p) => acc + (FX?.proposalToUSD(p) || 0), 0);
         return { label: m.label, value, displayValue: FX?.formatUSD(value) || '$0' };
       });
@@ -451,7 +505,14 @@ function Analytics({ proposals, setRoute }) {
     return { chartData: buckets, chartTitle: title };
   }, [proposals, FX, period]);
 
-  const winRateClass = summary.winRate == null ? '' : summary.winRate >= 50 ? 'pos' : summary.winRate >= 25 ? 'warn' : 'neg';
+  const winRateClass =
+    summary.winRate == null
+      ? ''
+      : summary.winRate >= 50
+        ? 'pos'
+        : summary.winRate >= 25
+          ? 'warn'
+          : 'neg';
 
   // Empty state total
   if (proposals.length === 0) {
@@ -470,9 +531,9 @@ function Analytics({ proposals, setRoute }) {
         </div>
         <div className="ac-fullpage-empty">
           <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-            <rect x="6" y="28" width="8" height="14" rx="2" fill="currentColor" opacity="0.15"/>
-            <rect x="20" y="18" width="8" height="24" rx="2" fill="currentColor" opacity="0.25"/>
-            <rect x="34" y="10" width="8" height="32" rx="2" fill="currentColor" opacity="0.12"/>
+            <rect x="6" y="28" width="8" height="14" rx="2" fill="currentColor" opacity="0.15" />
+            <rect x="20" y="18" width="8" height="24" rx="2" fill="currentColor" opacity="0.25" />
+            <rect x="34" y="10" width="8" height="32" rx="2" fill="currentColor" opacity="0.12" />
           </svg>
           <h3>Sin propuestas todavía</h3>
           <p>Creá tu primera propuesta para empezar a ver métricas del pipeline.</p>
@@ -486,7 +547,6 @@ function Analytics({ proposals, setRoute }) {
 
   return (
     <div className="analytics-view">
-
       {/* ── Header ── */}
       <div className="ac-header">
         <div className="ac-header-left">
@@ -499,12 +559,14 @@ function Analytics({ proposals, setRoute }) {
           </div>
         </div>
         <div className="period-selector">
-          {periodOptions.map(opt => (
+          {periodOptions.map((opt) => (
             <button
               key={opt.value}
               className={`period-btn${period === opt.value ? ' active' : ''}`}
               onClick={() => setPeriod(opt.value)}
-            >{opt.label}</button>
+            >
+              {opt.label}
+            </button>
           ))}
         </div>
       </div>
@@ -546,12 +608,11 @@ function Analytics({ proposals, setRoute }) {
         </div>
       </div>
       <div className="ac-period-label">
-        Período: {periodOptions.find(o => o.value === period)?.label}
+        Período: {periodOptions.find((o) => o.value === period)?.label}
       </div>
 
       {/* ── Grid principal: chart + funnel ── */}
       <div className="ac-grid-main">
-
         {/* Gráfico de volumen */}
         <div className="ac-card">
           <div className="ac-card-head">
@@ -569,12 +630,10 @@ function Analytics({ proposals, setRoute }) {
           </div>
           <FunnelChart stages={funnelStages} />
         </div>
-
       </div>
 
       {/* ── Grid inferior: modalidad + autores ── */}
       <div className="ac-grid-bottom">
-
         {/* Staff Aug vs Sprint */}
         <div className="ac-card">
           <div className="ac-card-head">
@@ -592,9 +651,7 @@ function Analytics({ proposals, setRoute }) {
           </div>
           <AuthorTable proposals={active} FX={FX} />
         </div>
-
       </div>
-
     </div>
   );
 }

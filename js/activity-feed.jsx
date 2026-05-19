@@ -92,26 +92,35 @@ function ActivityFeed({ open, onClose, proposals, setRoute }) {
             <div className="activity-eyebrow">Actividad reciente</div>
             <h3>Últimos {events.length} eventos</h3>
           </div>
-          <button className="activity-close" onClick={onClose} aria-label="Cerrar">×</button>
+          <button className="activity-close" onClick={onClose} aria-label="Cerrar">
+            ×
+          </button>
         </div>
         <div className="activity-list">
           {events.length === 0 ? (
             <div className="activity-empty">Aún no hay actividad. Crea tu primera propuesta.</div>
-          ) : events.map((ev) => (
-            <button
-              key={ev.id}
-              className={`activity-item activity-${ev.type}`}
-              onClick={() => { setRoute && setRoute({ name: 'builder', proposalId: ev.proposalId }); onClose(); }}
-            >
-              <span className="activity-emoji" aria-hidden="true">{ev.emoji}</span>
-              <div className="activity-body">
-                <div className="activity-line">
-                  <strong>{ev.who}</strong> {ev.verb} <em>{ev.client}</em>
+          ) : (
+            events.map((ev) => (
+              <button
+                key={ev.id}
+                className={`activity-item activity-${ev.type}`}
+                onClick={() => {
+                  setRoute && setRoute({ name: 'builder', proposalId: ev.proposalId });
+                  onClose();
+                }}
+              >
+                <span className="activity-emoji" aria-hidden="true">
+                  {ev.emoji}
+                </span>
+                <div className="activity-body">
+                  <div className="activity-line">
+                    <strong>{ev.who}</strong> {ev.verb} <em>{ev.client}</em>
+                  </div>
+                  <div className="activity-time">{relTime(ev.at)}</div>
                 </div>
-                <div className="activity-time">{relTime(ev.at)}</div>
-              </div>
-            </button>
-          ))}
+              </button>
+            ))
+          )}
         </div>
       </aside>
     </>

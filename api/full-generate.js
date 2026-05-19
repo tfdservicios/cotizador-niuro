@@ -6,7 +6,16 @@
    summary 150-200 palabras, todo con stakeholders por nombre, stack específico,
    dolor real. Cero generic slop. */
 
-import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_DEEP, MODEL_FAST, getVoiceRules } from './_lib/llm.js';
+import {
+  callLLM,
+  jsonResponse,
+  errorResponse,
+  readBody,
+  NIURO_VOICE,
+  MODEL_DEEP,
+  MODEL_FAST,
+  getVoiceRules,
+} from './_lib/llm.js';
 import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
 
 // Estimación grosso de tokens: ~4 chars por token en español/inglés mezclado
@@ -57,7 +66,7 @@ async function callWithRetry(opts, maxRetries = 2) {
       // Espera exponencial: 8s, 16s, 32s
       const waitMs = 8000 * Math.pow(2, i);
       console.log(`Rate limit hit (try ${i + 1}/${maxRetries + 1}), waiting ${waitMs}ms...`);
-      await new Promise(r => setTimeout(r, waitMs));
+      await new Promise((r) => setTimeout(r, waitMs));
     }
   }
   throw lastErr;
@@ -201,7 +210,11 @@ DEVUELVE SOLO ESTE JSON (sin texto antes ni después):
     // Pre-procesamiento server-side: si el user pasó una transcripción muy larga,
     // la comprimimos automáticamente con Llama 8B (30k TPM) para que quepa en
     // Llama 70B (12k TPM). El user no se entera — siempre funciona.
-    const { transcript: finalTranscript, notes: finalNotes, compressed } = await compressIfNeeded(transcript, notes);
+    const {
+      transcript: finalTranscript,
+      notes: finalNotes,
+      compressed,
+    } = await compressIfNeeded(transcript, notes);
 
     const userPrompt = `${compressed ? 'TRANSCRIPCIÓN (comprimida automáticamente, conserva datos accionables):' : 'TRANSCRIPCIÓN DE LA REUNIÓN:'}
 ═══════════════════════════════════════════════
@@ -232,7 +245,7 @@ ${finalNotes && finalNotes.length > 5 ? 'NOTAS / CONCLUSIONES POST-REUNIÓN:\n�
     // Sprint: si hay total + startDate, calcular milestones (20% setup + 3 cuotas)
     if (mode === 'sprint' && result.pricing && result.pricing.total && result.pricing.startDate) {
       const total = result.pricing.total;
-      const setup = Math.round(total * 0.20);
+      const setup = Math.round(total * 0.2);
       const remaining = total - setup;
       const per = Math.floor(remaining / 3);
       const last = remaining - per * 2;
@@ -258,38 +271,45 @@ ${finalNotes && finalNotes.length > 5 ? 'NOTAS / CONCLUSIONES POST-REUNIÓN:\n�
       if (!text || typeof text !== 'string') return text;
       const words = text.split(/\s+/);
       if (words.length <= max) return text;
-      return words.slice(0, max).join(' ').replace(/[,.;:]$/, '') + '.';
+      return (
+        words
+          .slice(0, max)
+          .join(' ')
+          .replace(/[,.;:]$/, '') + '.'
+      );
     }
 
     // Cantidad exacta de cards por sección
-    if (Array.isArray(result.objectiveCards)) result.objectiveCards = result.objectiveCards.slice(0, 4);
+    if (Array.isArray(result.objectiveCards))
+      result.objectiveCards = result.objectiveCards.slice(0, 4);
     if (Array.isArray(result.scopeCards)) result.scopeCards = result.scopeCards.slice(0, 6);
-    if (Array.isArray(result.governanceCards)) result.governanceCards = result.governanceCards.slice(0, 4);
+    if (Array.isArray(result.governanceCards))
+      result.governanceCards = result.governanceCards.slice(0, 4);
     if (Array.isArray(result.risks)) result.risks = result.risks.slice(0, 4);
 
     // Bodies de cards: max 32 palabras
-    ['objectiveCards', 'scopeCards', 'governanceCards', 'risks'].forEach(key => {
+    ['objectiveCards', 'scopeCards', 'governanceCards', 'risks'].forEach((key) => {
       if (Array.isArray(result[key])) {
-        result[key] = result[key].map(c => ({ ...c, body: trimWords(c.body, 32) }));
+        result[key] = result[key].map((c) => ({ ...c, body: trimWords(c.body, 32) }));
       }
     });
 
     // Roadmap: 4 tramos, máximo 2 activities cada uno, cada una máx 16 palabras
     if (Array.isArray(result.roadmap)) {
-      result.roadmap = result.roadmap.slice(0, 4).map(r => ({
+      result.roadmap = result.roadmap.slice(0, 4).map((r) => ({
         ...r,
         activities: Array.isArray(r.activities)
-          ? r.activities.slice(0, 2).map(a => trimWords(a, 16))
+          ? r.activities.slice(0, 2).map((a) => trimWords(a, 16))
           : [],
       }));
     }
 
     // Team: máx 4 responsibilities por rol, cada una max 20 palabras
     if (Array.isArray(result.team)) {
-      result.team = result.team.map(t => ({
+      result.team = result.team.map((t) => ({
         ...t,
         responsibilities: Array.isArray(t.responsibilities)
-          ? t.responsibilities.slice(0, 4).map(r => trimWords(r, 20))
+          ? t.responsibilities.slice(0, 4).map((r) => trimWords(r, 20))
           : [],
       }));
     }
@@ -307,19 +327,48 @@ ${finalNotes && finalNotes.length > 5 ? 'NOTAS / CONCLUSIONES POST-REUNIÓN:\n�
     // el reemplazo es seguro.
     // ============================================================
     const BANNED = [
-      'potenciar', 'potenciamos', 'robusto', 'robusta', 'transformador', 'transformadora',
-      'sinergias', 'sinergia', 'leverage', 'empower', 'empoderar', 'crucial',
-      'holístico', 'holistico', 'soluciones innovadoras', 'sin lugar a dudas',
-      'en resumen', 'profundamente', 'seamless', 'adicionalmente'
+      'potenciar',
+      'potenciamos',
+      'robusto',
+      'robusta',
+      'transformador',
+      'transformadora',
+      'sinergias',
+      'sinergia',
+      'leverage',
+      'empower',
+      'empoderar',
+      'crucial',
+      'holístico',
+      'holistico',
+      'soluciones innovadoras',
+      'sin lugar a dudas',
+      'en resumen',
+      'profundamente',
+      'seamless',
+      'adicionalmente',
     ];
     const replacements = {
-      'potenciar': 'mejorar', 'potenciamos': 'mejoramos', 'robusto': 'sólido', 'robusta': 'sólida',
-      'transformador': 'profundo', 'transformadora': 'profunda', 'sinergias': 'alineación',
-      'sinergia': 'alineación', 'leverage': 'aprovechar', 'empower': 'habilitar',
-      'empoderar': 'habilitar', 'crucial': 'clave', 'holístico': 'integral',
-      'holistico': 'integral', 'soluciones innovadoras': 'soluciones concretas',
-      'sin lugar a dudas': 'claramente', 'en resumen': 'en síntesis',
-      'profundamente': 'mucho', 'seamless': 'fluido', 'adicionalmente': 'además',
+      potenciar: 'mejorar',
+      potenciamos: 'mejoramos',
+      robusto: 'sólido',
+      robusta: 'sólida',
+      transformador: 'profundo',
+      transformadora: 'profunda',
+      sinergias: 'alineación',
+      sinergia: 'alineación',
+      leverage: 'aprovechar',
+      empower: 'habilitar',
+      empoderar: 'habilitar',
+      crucial: 'clave',
+      holístico: 'integral',
+      holistico: 'integral',
+      'soluciones innovadoras': 'soluciones concretas',
+      'sin lugar a dudas': 'claramente',
+      'en resumen': 'en síntesis',
+      profundamente: 'mucho',
+      seamless: 'fluido',
+      adicionalmente: 'además',
     };
     function cleanVoice(text) {
       if (!text || typeof text !== 'string') return text;

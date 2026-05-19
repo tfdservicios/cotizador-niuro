@@ -7,8 +7,8 @@
   // Mantén estos valores ALTOS-LADO-CONSERVADOR (sub-estima pipeline, mejor que sobre-estima).
   const DEFAULT_RATES = {
     USD: 1,
-    CLP: 0.00105,  // ~950 CLP / USD
-    MXN: 0.057,    // ~17.5 MXN / USD
+    CLP: 0.00105, // ~950 CLP / USD
+    MXN: 0.057, // ~17.5 MXN / USD
     EUR: 1.09,
     COP: 0.00025,
     PEN: 0.27,
@@ -71,7 +71,9 @@
   }
 
   window.NiuroFX = {
-    get rates() { return { ...activeRates }; },
+    get rates() {
+      return { ...activeRates };
+    },
     setRates,
     toUSD,
     formatUSD,

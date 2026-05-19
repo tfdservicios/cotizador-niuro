@@ -31,13 +31,9 @@
       } else {
         window.Sentry.captureMessage(String(msg), { level, extra: context });
       }
-    } catch (_) {} // si Sentry falla, no rompemos el flujo
-  }
-
-  function fmt(args) {
-    return args
-      .map((a) => (a instanceof Error ? a.stack || a.message : typeof a === 'object' ? JSON.stringify(a) : String(a)))
-      .join(' ');
+    } catch {
+      // si Sentry falla, no rompemos el flujo
+    }
   }
 
   window.NiuroLog = {

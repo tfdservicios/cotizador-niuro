@@ -18,7 +18,11 @@
     const resp = await fetch(ORIGIN + path, init);
     const text = await resp.text();
     let data;
-    try { data = JSON.parse(text); } catch { data = { error: text }; }
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = { error: text };
+    }
     if (!resp.ok) {
       const err = new Error(data.error || `HTTP ${resp.status}`);
       err.status = resp.status;
@@ -73,7 +77,9 @@
     async saveProposal(proposal) {
       // POST si no hay id (crea + asigna id), PUT si hay id (upsert)
       if (proposal && proposal.id) {
-        const r = await request('PUT', `/api/proposals/${encodeURIComponent(proposal.id)}`, { proposal });
+        const r = await request('PUT', `/api/proposals/${encodeURIComponent(proposal.id)}`, {
+          proposal,
+        });
         return r.proposal;
       }
       const r = await request('POST', '/api/proposals', { proposal });
@@ -91,14 +97,21 @@
       try {
         const r = await request('GET', `/api/settings?key=${encodeURIComponent(key)}`);
         return r.value != null ? r.value : fallback;
-      } catch { return fallback; }
+      } catch {
+        return fallback;
+      }
     },
 
     async getAllSettings(prefix = '') {
       try {
-        const r = await request('GET', `/api/settings${prefix ? `?prefix=${encodeURIComponent(prefix)}` : ''}`);
+        const r = await request(
+          'GET',
+          `/api/settings${prefix ? `?prefix=${encodeURIComponent(prefix)}` : ''}`
+        );
         return r.settings || {};
-      } catch { return {}; }
+      } catch {
+        return {};
+      }
     },
 
     async saveSetting(key, value) {
@@ -126,20 +139,31 @@
       try {
         const r = await request('GET', `/api/snapshots?id=${encodeURIComponent(proposalId)}`);
         return r.snapshots || [];
-      } catch { return []; }
+      } catch {
+        return [];
+      }
     },
 
     async getSnapshot(proposalId, snapshotKey) {
-      const r = await request('GET', `/api/snapshots?id=${encodeURIComponent(proposalId)}&key=${encodeURIComponent(snapshotKey)}`);
+      const r = await request(
+        'GET',
+        `/api/snapshots?id=${encodeURIComponent(proposalId)}&key=${encodeURIComponent(snapshotKey)}`
+      );
       return r.data || null;
     },
 
     async saveSnapshot(proposalId, name, proposal) {
-      return postJSON(`/api/snapshots?id=${encodeURIComponent(proposalId)}`, { name, snapshot: proposal });
+      return postJSON(`/api/snapshots?id=${encodeURIComponent(proposalId)}`, {
+        name,
+        snapshot: proposal,
+      });
     },
 
     async deleteSnapshot(proposalId, snapshotKey) {
-      return request('DELETE', `/api/snapshots?id=${encodeURIComponent(proposalId)}&key=${encodeURIComponent(snapshotKey)}`);
+      return request(
+        'DELETE',
+        `/api/snapshots?id=${encodeURIComponent(proposalId)}&key=${encodeURIComponent(snapshotKey)}`
+      );
     },
   };
 })();

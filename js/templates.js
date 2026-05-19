@@ -7,8 +7,11 @@
 
 (function () {
   const P = '<span class="pending">Pendiente por confirmar</span>';
-  const esc = (s) => String(s == null ? '' : s)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = (s) =>
+    String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
   const orP = (v) => (v && String(v).trim() ? esc(v) : P);
   const orPLine = (v) => (v && String(v).trim() ? v : P);
 
@@ -33,62 +36,67 @@
   // SVG icons (Lucide-inspired strokes, 18px). Mapeados por uso
   // semántico para que cada card tenga el ícono correcto.
   // ============================================================
-  const SVG_ATTRS = 'width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
+  const SVG_ATTRS =
+    'width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
   const ICONS = {
     // Objective cards
-    target:       `<svg ${SVG_ATTRS}><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>`,
-    sparkles:     `<svg ${SVG_ATTRS}><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/></svg>`,
-    gauge:        `<svg ${SVG_ATTRS}><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>`,
-    users:        `<svg ${SVG_ATTRS}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+    target: `<svg ${SVG_ATTRS}><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>`,
+    sparkles: `<svg ${SVG_ATTRS}><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/></svg>`,
+    gauge: `<svg ${SVG_ATTRS}><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>`,
+    users: `<svg ${SVG_ATTRS}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
     // Scope (30/60/90)
-    plug:         `<svg ${SVG_ATTRS}><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8z"/></svg>`,
-    search:       `<svg ${SVG_ATTRS}><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
-    rocket:       `<svg ${SVG_ATTRS}><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>`,
-    cog:          `<svg ${SVG_ATTRS}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
-    shieldCheck:  `<svg ${SVG_ATTRS}><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>`,
-    trendingUp:   `<svg ${SVG_ATTRS}><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>`,
+    plug: `<svg ${SVG_ATTRS}><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8z"/></svg>`,
+    search: `<svg ${SVG_ATTRS}><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
+    rocket: `<svg ${SVG_ATTRS}><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>`,
+    cog: `<svg ${SVG_ATTRS}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+    shieldCheck: `<svg ${SVG_ATTRS}><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>`,
+    trendingUp: `<svg ${SVG_ATTRS}><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>`,
     // Governance
-    userCog:      `<svg ${SVG_ATTRS}><circle cx="9" cy="7" r="4"/><path d="M16 22h6"/><circle cx="19" cy="11" r="3"/><path d="M19 8v1"/><path d="M19 13v1"/><path d="m15.6 9.4.9.5"/><path d="m21.5 12.1.9.5"/><path d="m15.6 12.6.9-.5"/><path d="m21.5 9.9.9-.5"/><path d="M5 22v-2a4 4 0 0 1 4-4h3"/></svg>`,
-    refresh:      `<svg ${SVG_ATTRS}><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>`,
-    chart:        `<svg ${SVG_ATTRS}><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>`,
-    key:          `<svg ${SVG_ATTRS}><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>`,
+    userCog: `<svg ${SVG_ATTRS}><circle cx="9" cy="7" r="4"/><path d="M16 22h6"/><circle cx="19" cy="11" r="3"/><path d="M19 8v1"/><path d="M19 13v1"/><path d="m15.6 9.4.9.5"/><path d="m21.5 12.1.9.5"/><path d="m15.6 12.6.9-.5"/><path d="m21.5 9.9.9-.5"/><path d="M5 22v-2a4 4 0 0 1 4-4h3"/></svg>`,
+    refresh: `<svg ${SVG_ATTRS}><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>`,
+    chart: `<svg ${SVG_ATTRS}><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>`,
+    key: `<svg ${SVG_ATTRS}><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>`,
     // Risks (todos coral, distintos shapes para no ser monótono)
-    alertTri:     `<svg ${SVG_ATTRS}><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
-    network:      `<svg ${SVG_ATTRS}><rect x="9" y="2" width="6" height="6"/><rect x="16" y="16" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><path d="M5 16v-4h14v4"/><path d="M12 12V8"/></svg>`,
-    clock:        `<svg ${SVG_ATTRS}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
-    messages:     `<svg ${SVG_ATTRS}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+    alertTri: `<svg ${SVG_ATTRS}><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+    network: `<svg ${SVG_ATTRS}><rect x="9" y="2" width="6" height="6"/><rect x="16" y="16" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><path d="M5 16v-4h14v4"/><path d="M12 12V8"/></svg>`,
+    clock: `<svg ${SVG_ATTRS}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+    messages: `<svg ${SVG_ATTRS}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
     // Absorption
-    fileSign:     `<svg ${SVG_ATTRS}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M10.42 12.61a2.1 2.1 0 1 1 2.97 2.97L7.95 21 4 22l.99-3.95z"/></svg>`,
+    fileSign: `<svg ${SVG_ATTRS}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M10.42 12.61a2.1 2.1 0 1 1 2.97 2.97L7.95 21 4 22l.99-3.95z"/></svg>`,
     // Section headers (bigger contrast, gold sobre navy)
-    layers:       `<svg ${SVG_ATTRS}><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`,
-    briefcase:    `<svg ${SVG_ATTRS}><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>`,
-    timeline:     `<svg ${SVG_ATTRS}><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/><circle cx="6" cy="6" r="1.5" fill="currentColor"/><circle cx="11" cy="12" r="1.5" fill="currentColor"/><circle cx="17" cy="18" r="1.5" fill="currentColor"/></svg>`,
-    teamGroup:    `<svg ${SVG_ATTRS}><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>`,
+    layers: `<svg ${SVG_ATTRS}><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`,
+    briefcase: `<svg ${SVG_ATTRS}><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>`,
+    timeline: `<svg ${SVG_ATTRS}><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/><circle cx="6" cy="6" r="1.5" fill="currentColor"/><circle cx="11" cy="12" r="1.5" fill="currentColor"/><circle cx="17" cy="18" r="1.5" fill="currentColor"/></svg>`,
+    teamGroup: `<svg ${SVG_ATTRS}><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>`,
     fileContract: `<svg ${SVG_ATTRS}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>`,
   };
   const SECTION_ICONS = {
     objective: ICONS.target,
-    scope:     ICONS.layers,
-    govern:    ICONS.briefcase,
-    roadmap:   ICONS.timeline,
-    team:      ICONS.teamGroup,
-    risks:     ICONS.alertTri,
-    terms:     ICONS.fileContract,
+    scope: ICONS.layers,
+    govern: ICONS.briefcase,
+    roadmap: ICONS.timeline,
+    team: ICONS.teamGroup,
+    risks: ICONS.alertTri,
+    terms: ICONS.fileContract,
   };
   // Catálogos por sección (orden importa: matchea el orden del array de cards)
   const ICON_SETS = {
-    objective:  ['target', 'sparkles', 'gauge', 'users'],
-    scope:      ['plug', 'search', 'rocket', 'cog', 'shieldCheck', 'trendingUp'],
+    objective: ['target', 'sparkles', 'gauge', 'users'],
+    scope: ['plug', 'search', 'rocket', 'cog', 'shieldCheck', 'trendingUp'],
     governance: ['userCog', 'refresh', 'chart', 'key'],
-    risks:      ['alertTri', 'network', 'clock', 'messages'],
+    risks: ['alertTri', 'network', 'clock', 'messages'],
   };
   function iconFor(section, idx) {
     const set = ICON_SETS[section] || [];
     return ICONS[set[idx % set.length]] || ICONS.target;
   }
 
-  function fmtCLP(n) { return 'CLP ' + Number(n).toLocaleString('es-CL'); }
-  function fmtUSD(n) { return '$' + Number(n).toLocaleString('en-US') + ' USD'; }
+  function fmtCLP(n) {
+    return 'CLP ' + Number(n).toLocaleString('es-CL');
+  }
+  function fmtUSD(n) {
+    return '$' + Number(n).toLocaleString('en-US') + ' USD';
+  }
   function fmtAmount(n, currency) {
     if (currency === 'USD') return fmtUSD(n);
     if (currency === 'CLP') return fmtCLP(n);
@@ -109,24 +117,28 @@
 
     const summary = orPLine(p.summary);
     const contextParagraph = orPLine(p.context && p.context.paragraph);
-    const dataPoints = (p.context && p.context.dataPoints && p.context.dataPoints.length)
-      ? p.context.dataPoints
-      : [
-        'Industria y foco: ' + P,
-        'Stack y capacidades objetivo: ' + P,
-        'Retos principales: ' + P,
-        'Urgencia: ' + P,
-        'Stakeholders involucrados: ' + P,
-      ];
+    const dataPoints =
+      p.context && p.context.dataPoints && p.context.dataPoints.length
+        ? p.context.dataPoints
+        : [
+            'Industria y foco: ' + P,
+            'Stack y capacidades objetivo: ' + P,
+            'Retos principales: ' + P,
+            'Urgencia: ' + P,
+            'Stakeholders involucrados: ' + P,
+          ];
 
-    const badges = (p.badges && p.badges.length) ? p.badges : [
-      { icon: '◈', text: industry !== P ? industry : 'Industria pendiente' },
-      { icon: '+', text: 'Staff Augmentation' },
-      { icon: '<>', text: role !== P ? role : 'Rol pendiente' },
-      { icon: '•', text: country !== P ? country : 'País pendiente' },
-      { icon: '◷', text: 'Full-time dedicado' },
-      { icon: 'ϟ', text: 'Shortlist 6–10 días' },
-    ];
+    const badges =
+      p.badges && p.badges.length
+        ? p.badges
+        : [
+            { icon: '◈', text: industry !== P ? industry : 'Industria pendiente' },
+            { icon: '+', text: 'Staff Augmentation' },
+            { icon: '<>', text: role !== P ? role : 'Rol pendiente' },
+            { icon: '•', text: country !== P ? country : 'País pendiente' },
+            { icon: '◷', text: 'Full-time dedicado' },
+            { icon: 'ϟ', text: 'Shortlist 6–10 días' },
+          ];
 
     const pricing = p.pricing || {};
     const currency = pricing.currency || 'CLP';
@@ -144,50 +156,173 @@
       pricingDisplay = `${min}${range} + IVA`;
     }
 
-    const objectiveCards = (p.cards && p.cards.objective && p.cards.objective.length === 4) ? p.cards.objective : [
-      { icon: '▤', title: `Rol crítico para ${clientName !== P ? clientName : 'el negocio'}`, body: 'Buscamos un perfil que entienda el dolor real de negocio y que su trabajo impacte directamente la calidad y velocidad de la operación. ' + P, pill: 'Business Critical' },
-      { icon: '✦', title: 'Seniority con visión de IA aplicada', body: 'Priorizamos candidatos con base sólida en el stack solicitado, pero con criterio para incorporar IA en procesos clave donde tenga sentido de negocio.', pill: 'AI Readiness' },
-      { icon: '↗', title: 'Velocidad sin sacrificar validación', body: 'Activamos un proceso que combina matching asistido por IA, filtro humano, evaluación de soft skills y validación técnica para shortlistar perfiles en 6 a 10 días.', pill: 'Speed' },
-      { icon: '◍', title: 'Integración real con el equipo', body: 'Diseñamos el servicio para que el perfil opere como parte del equipo, alineado con stakeholders clave y con la dinámica de trabajo del cliente.', pill: 'Integration' },
-    ];
+    const objectiveCards =
+      p.cards && p.cards.objective && p.cards.objective.length === 4
+        ? p.cards.objective
+        : [
+            {
+              icon: '▤',
+              title: `Rol crítico para ${clientName !== P ? clientName : 'el negocio'}`,
+              body:
+                'Buscamos un perfil que entienda el dolor real de negocio y que su trabajo impacte directamente la calidad y velocidad de la operación. ' +
+                P,
+              pill: 'Business Critical',
+            },
+            {
+              icon: '✦',
+              title: 'Seniority con visión de IA aplicada',
+              body: 'Priorizamos candidatos con base sólida en el stack solicitado, pero con criterio para incorporar IA en procesos clave donde tenga sentido de negocio.',
+              pill: 'AI Readiness',
+            },
+            {
+              icon: '↗',
+              title: 'Velocidad sin sacrificar validación',
+              body: 'Activamos un proceso que combina matching asistido por IA, filtro humano, evaluación de soft skills y validación técnica para shortlistar perfiles en 6 a 10 días.',
+              pill: 'Speed',
+            },
+            {
+              icon: '◍',
+              title: 'Integración real con el equipo',
+              body: 'Diseñamos el servicio para que el perfil opere como parte del equipo, alineado con stakeholders clave y con la dinámica de trabajo del cliente.',
+              pill: 'Integration',
+            },
+          ];
 
-    const scopeCards = (p.cards && p.cards.scope && p.cards.scope.length === 6) ? p.cards.scope : [
-      { icon: '⌁', title: 'Onboarding de negocio y accesos (30 días)', body: 'Alineamos contexto de negocio, stakeholders, herramientas, repositorios y expectativas para que el perfil entre con claridad operativa desde el día uno.' },
-      { icon: '⌕', title: 'Discovery técnico y priorización (30 días)', body: 'Revisamos arquitectura, deuda técnica y backlog inmediato, identificando quick wins y definiendo un plan realista de ejecución.' },
-      { icon: '✳', title: 'Primeras entregas y validación (60 días)', body: 'Ejecutamos los entregables priorizados con foco en estabilidad y mantenibilidad, incorporando automatización donde tenga sentido.' },
-      { icon: '⌘', title: 'Optimización del core técnico (60 días)', body: 'Trabajo directo sobre los componentes críticos del stack, con foco en performance, calidad de código y trazabilidad.' },
-      { icon: '◫', title: 'Estabilización operativa y buenas prácticas (90 días)', body: 'Consolidamos rituales, criterios de calidad y documentación mínima para reducir dependencia táctica y dar previsibilidad al delivery.' },
-      { icon: '↗', title: 'Visibilidad para decisiones de negocio (90 días)', body: 'Dejamos capacidad instalada, claridad sobre el roadmap y una base técnica más fuerte para decidir nuevas contrataciones y prioridades.' },
-    ];
+    const scopeCards =
+      p.cards && p.cards.scope && p.cards.scope.length === 6
+        ? p.cards.scope
+        : [
+            {
+              icon: '⌁',
+              title: 'Onboarding de negocio y accesos (30 días)',
+              body: 'Alineamos contexto de negocio, stakeholders, herramientas, repositorios y expectativas para que el perfil entre con claridad operativa desde el día uno.',
+            },
+            {
+              icon: '⌕',
+              title: 'Discovery técnico y priorización (30 días)',
+              body: 'Revisamos arquitectura, deuda técnica y backlog inmediato, identificando quick wins y definiendo un plan realista de ejecución.',
+            },
+            {
+              icon: '✳',
+              title: 'Primeras entregas y validación (60 días)',
+              body: 'Ejecutamos los entregables priorizados con foco en estabilidad y mantenibilidad, incorporando automatización donde tenga sentido.',
+            },
+            {
+              icon: '⌘',
+              title: 'Optimización del core técnico (60 días)',
+              body: 'Trabajo directo sobre los componentes críticos del stack, con foco en performance, calidad de código y trazabilidad.',
+            },
+            {
+              icon: '◫',
+              title: 'Estabilización operativa y buenas prácticas (90 días)',
+              body: 'Consolidamos rituales, criterios de calidad y documentación mínima para reducir dependencia táctica y dar previsibilidad al delivery.',
+            },
+            {
+              icon: '↗',
+              title: 'Visibilidad para decisiones de negocio (90 días)',
+              body: 'Dejamos capacidad instalada, claridad sobre el roadmap y una base técnica más fuerte para decidir nuevas contrataciones y prioridades.',
+            },
+          ];
 
-    const govCards = (p.cards && p.cards.governance && p.cards.governance.length === 4) ? p.cards.governance : [
-      { icon: '⌖', title: 'Integración al equipo', body: 'El perfil opera como parte del equipo, con interacción directa con los stakeholders clave del cliente.', pill: 'Internal' },
-      { icon: '◴', title: 'Cadencia operativa', body: 'Búsqueda con shortlist en 6 a 10 días y seguimiento semanal de integración, prioridades y performance para no perder tracción tras la contratación.', pill: 'Agile' },
-      { icon: '◔', title: 'Gobernanza y reporting', body: 'Visibilidad ejecutiva sobre avance, riesgos y bloqueos. El cliente toma decisiones rápido, con información clara y sin perder control del servicio.', pill: 'Governance' },
-      { icon: '◆', title: 'Ownership del servicio', body: 'No nos limitamos a presentar candidatos. Acompañamos la relación, hacemos seguimiento técnico y de encaje, y actuamos rápido si vemos señales de desalineación.', pill: 'Ownership' },
-    ];
+    const govCards =
+      p.cards && p.cards.governance && p.cards.governance.length === 4
+        ? p.cards.governance
+        : [
+            {
+              icon: '⌖',
+              title: 'Integración al equipo',
+              body: 'El perfil opera como parte del equipo, con interacción directa con los stakeholders clave del cliente.',
+              pill: 'Internal',
+            },
+            {
+              icon: '◴',
+              title: 'Cadencia operativa',
+              body: 'Búsqueda con shortlist en 6 a 10 días y seguimiento semanal de integración, prioridades y performance para no perder tracción tras la contratación.',
+              pill: 'Agile',
+            },
+            {
+              icon: '◔',
+              title: 'Gobernanza y reporting',
+              body: 'Visibilidad ejecutiva sobre avance, riesgos y bloqueos. El cliente toma decisiones rápido, con información clara y sin perder control del servicio.',
+              pill: 'Governance',
+            },
+            {
+              icon: '◆',
+              title: 'Ownership del servicio',
+              body: 'No nos limitamos a presentar candidatos. Acompañamos la relación, hacemos seguimiento técnico y de encaje, y actuamos rápido si vemos señales de desalineación.',
+              pill: 'Ownership',
+            },
+          ];
 
-    const roadmap = (p.roadmap && p.roadmap.length === 4) ? p.roadmap : [
-      { period: 'Semanas 1-2', label: 'Onboarding', focus: 'Contexto, accesos y criterios de trabajo', activities: ['Alineación con stakeholders clave y objetivos del rol.', 'Accesos a herramientas, repositorios, flujos y documentación.', 'Confirmación del esquema operativo esperado.'], milestone: 'Base operativa alineada' },
-      { period: 'Semanas 3-4', label: 'Discovery', focus: 'Diagnóstico técnico y priorización', activities: ['Revisión de arquitectura y backlog relevante.', 'Identificación de quick wins en el stack.', 'Definición de plan 30 / 60 / 90 con foco en impacto real.'], milestone: 'Diagnóstico entregado' },
-      { period: 'Semanas 5-8', label: 'Ejecución', focus: 'Implementación y optimización', activities: ['Desarrollo sobre componentes críticos del stack.', 'Primeras iniciativas de automatización.', 'Seguimiento ejecutivo de riesgos y velocidad.'], milestone: 'Primer impacto visible' },
-      { period: 'Semanas 9-12', label: 'Stabilization', focus: 'Consolidación y siguiente etapa', activities: ['Documentación mínima, rituales y criterios sostenibles.', 'Revisión del desempeño del perfil.', 'Definición del roadmap del siguiente trimestre.'], milestone: 'Operación estabilizada' },
-    ];
+    const roadmap =
+      p.roadmap && p.roadmap.length === 4
+        ? p.roadmap
+        : [
+            {
+              period: 'Semanas 1-2',
+              label: 'Onboarding',
+              focus: 'Contexto, accesos y criterios de trabajo',
+              activities: [
+                'Alineación con stakeholders clave y objetivos del rol.',
+                'Accesos a herramientas, repositorios, flujos y documentación.',
+                'Confirmación del esquema operativo esperado.',
+              ],
+              milestone: 'Base operativa alineada',
+            },
+            {
+              period: 'Semanas 3-4',
+              label: 'Discovery',
+              focus: 'Diagnóstico técnico y priorización',
+              activities: [
+                'Revisión de arquitectura y backlog relevante.',
+                'Identificación de quick wins en el stack.',
+                'Definición de plan 30 / 60 / 90 con foco en impacto real.',
+              ],
+              milestone: 'Diagnóstico entregado',
+            },
+            {
+              period: 'Semanas 5-8',
+              label: 'Ejecución',
+              focus: 'Implementación y optimización',
+              activities: [
+                'Desarrollo sobre componentes críticos del stack.',
+                'Primeras iniciativas de automatización.',
+                'Seguimiento ejecutivo de riesgos y velocidad.',
+              ],
+              milestone: 'Primer impacto visible',
+            },
+            {
+              period: 'Semanas 9-12',
+              label: 'Stabilization',
+              focus: 'Consolidación y siguiente etapa',
+              activities: [
+                'Documentación mínima, rituales y criterios sostenibles.',
+                'Revisión del desempeño del perfil.',
+                'Definición del roadmap del siguiente trimestre.',
+              ],
+              milestone: 'Operación estabilizada',
+            },
+          ];
 
-    const team = (p.team && p.team.length) ? p.team : [{
-      role: role !== P ? role : 'Senior Engineer',
-      stack: P,
-      modality: 'Full-time dedicado · ' + (country !== P ? country : P),
-      responsibilities: [
-        'Hacerse cargo end-to-end del rol crítico definido con el cliente.',
-        'Desarrollar y mantener funcionalidades sobre componentes clave del stack.',
-        'Alinear ejecución con stakeholders y elevar el estándar técnico del equipo.',
-      ],
-      valueMain: monthlyMin ? fmtAmount(monthlyMin, currency) + ' + IVA' : P,
-      valueMainNote: isRange ? '/ mes (base referencial)' : '/ mes',
-      valueAlt: isRange ? 'Hasta ' + fmtAmount(monthlyMax, currency) + ' + IVA' : null,
-      valueAltNote: isRange ? '/ mes (para ampliar el pool de perfiles)' : null,
-    }];
+    const team =
+      p.team && p.team.length
+        ? p.team
+        : [
+            {
+              role: role !== P ? role : 'Senior Engineer',
+              stack: P,
+              modality: 'Full-time dedicado · ' + (country !== P ? country : P),
+              responsibilities: [
+                'Hacerse cargo end-to-end del rol crítico definido con el cliente.',
+                'Desarrollar y mantener funcionalidades sobre componentes clave del stack.',
+                'Alinear ejecución con stakeholders y elevar el estándar técnico del equipo.',
+              ],
+              valueMain: monthlyMin ? fmtAmount(monthlyMin, currency) + ' + IVA' : P,
+              valueMainNote: isRange ? '/ mes (base referencial)' : '/ mes',
+              valueAlt: isRange ? 'Hasta ' + fmtAmount(monthlyMax, currency) + ' + IVA' : null,
+              valueAltNote: isRange ? '/ mes (para ampliar el pool de perfiles)' : null,
+            },
+          ];
 
     // Si el LLM mandó team con valueMain hardcoded, sobrescribir con la lógica isRange
     if (p.team && p.team.length && monthlyMin) {
@@ -200,12 +335,31 @@
       };
     }
 
-    const risks = (p.risks && p.risks.length === 4) ? p.risks : [
-      { icon: '✎', title: 'Alcance poco definido', body: 'Mitigación: alineamos prioridades desde el inicio, traducimos el dolor de negocio en foco operativo y hacemos seguimiento continuo para que el perfil no se absorba por urgencias desconectadas del objetivo.' },
-      { icon: '⤢', title: 'Dependencias internas del cliente', body: 'Mitigación: trabajamos con visibilidad sobre stakeholders, bloqueos y decisiones pendientes para que la persona asignada tenga contexto, capacidad de avanzar y ownership real.' },
-      { icon: '◴', title: 'Onboarding lento por accesos', body: 'Mitigación: activamos un checklist de inicio y empujamos la coordinación de accesos, herramientas y documentación desde la primera semana.' },
-      { icon: '❞', title: 'Alineación cultural y comunicación', body: 'Mitigación: filtramos capacidad de comunicación, seniority y encaje con un entorno donde el rol debe convivir con negocio, producto y operación.' },
-    ];
+    const risks =
+      p.risks && p.risks.length === 4
+        ? p.risks
+        : [
+            {
+              icon: '✎',
+              title: 'Alcance poco definido',
+              body: 'Mitigación: alineamos prioridades desde el inicio, traducimos el dolor de negocio en foco operativo y hacemos seguimiento continuo para que el perfil no se absorba por urgencias desconectadas del objetivo.',
+            },
+            {
+              icon: '⤢',
+              title: 'Dependencias internas del cliente',
+              body: 'Mitigación: trabajamos con visibilidad sobre stakeholders, bloqueos y decisiones pendientes para que la persona asignada tenga contexto, capacidad de avanzar y ownership real.',
+            },
+            {
+              icon: '◴',
+              title: 'Onboarding lento por accesos',
+              body: 'Mitigación: activamos un checklist de inicio y empujamos la coordinación de accesos, herramientas y documentación desde la primera semana.',
+            },
+            {
+              icon: '❞',
+              title: 'Alineación cultural y comunicación',
+              body: 'Mitigación: filtramos capacidad de comunicación, seniority y encaje con un entorno donde el rol debe convivir con negocio, producto y operación.',
+            },
+          ];
 
     // Absorption clause computation
     let absorptionExample = '';
@@ -246,9 +400,9 @@
           <div class="context-box-title"><span>ⓘ</span> Contexto del Cliente</div>
           <p>${contextParagraph}</p>
           <div class="data-title">Datos clave:</div>
-          <ul>${dataPoints.map(d => `<li>${d}</li>`).join('')}</ul>
+          <ul>${dataPoints.map((d) => `<li>${d}</li>`).join('')}</ul>
         </div>
-        <div class="badges">${badges.map(b => badge(b.icon, b.text)).join('')}</div>
+        <div class="badges">${badges.map((b) => badge(b.icon, b.text)).join('')}</div>
         <div class="highlight-text">${highlightInvest}</div>
       </div>
     </div>
@@ -259,7 +413,9 @@
         1. Objetivo y enfoque del servicio
       </div>
       <div class="grid-2">
-        ${objectiveCards.map((c, i) => `
+        ${objectiveCards
+          .map(
+            (c, i) => `
           <div class="card">
             <div class="card-header">
               <div class="card-icon">${iconFor('objective', i)}</div>
@@ -268,7 +424,9 @@
             <p>${c.body}</p>
             ${c.pill ? `<span class="tag-pill">${c.pill}</span>` : ''}
           </div>
-        `).join('')}
+        `
+          )
+          .join('')}
       </div>
 
       <div class="section-title">
@@ -276,7 +434,9 @@
         2. Alcance del servicio (30 / 60 / 90 días)
       </div>
       <div class="grid-2">
-        ${scopeCards.map((c, i) => `
+        ${scopeCards
+          .map(
+            (c, i) => `
           <div class="card">
             <div class="card-header">
               <div class="card-icon">${iconFor('scope', i)}</div>
@@ -284,7 +444,9 @@
             </div>
             <p>${c.body}</p>
           </div>
-        `).join('')}
+        `
+          )
+          .join('')}
       </div>
     </div>
 
@@ -294,7 +456,9 @@
         3. Forma de trabajo, gobernanza y reporting
       </div>
       <div class="grid-2">
-        ${govCards.map((c, i) => `
+        ${govCards
+          .map(
+            (c, i) => `
           <div class="card">
             <div class="card-header">
               <div class="card-icon">${iconFor('governance', i)}</div>
@@ -303,7 +467,9 @@
             <p>${c.body}</p>
             ${c.pill ? `<span class="tag-pill">${c.pill}</span>` : ''}
           </div>
-        `).join('')}
+        `
+          )
+          .join('')}
       </div>
 
       <div class="section-title">
@@ -315,14 +481,21 @@
           <tr><th style="width:15%">Tramo</th><th style="width:22%">Enfoque</th><th style="width:43%">Actividades clave</th><th style="width:20%">Hitos</th></tr>
         </thead>
         <tbody>
-          ${roadmap.map(r => `
+          ${roadmap
+            .map(
+              (r) => `
             <tr>
               <td><div class="bold">${r.period}</div><div class="text-xs text-muted">${r.label}</div></td>
               <td>${r.focus}</td>
-              <td><ul>${(r.activities || []).slice(0, 2).map(a => `<li>${a}</li>`).join('')}</ul></td>
+              <td><ul>${(r.activities || [])
+                .slice(0, 2)
+                .map((a) => `<li>${a}</li>`)
+                .join('')}</ul></td>
               <td><div class="tag-pill">${r.milestone}</div></td>
             </tr>
-          `).join('')}
+          `
+            )
+            .join('')}
         </tbody>
       </table>
     </div>
@@ -335,7 +508,9 @@
       <table>
         <thead><tr><th style="width:30%">Rol</th><th style="width:50%">Responsabilidades</th><th style="width:20%">Valor mensual</th></tr></thead>
         <tbody>
-          ${team.map(t => `
+          ${team
+            .map(
+              (t) => `
             <tr>
               <td>
                 <div class="bold">${t.role}</div>
@@ -343,14 +518,19 @@
                 <div class="text-xs text-muted mt-1">${t.modality || ''}</div>
                 <span class="tag-pill mt-1">Rol crítico</span>
               </td>
-              <td><ul>${(t.responsibilities || []).slice(0, 4).map(r => `<li>${r}</li>`).join('')}</ul></td>
+              <td><ul>${(t.responsibilities || [])
+                .slice(0, 4)
+                .map((r) => `<li>${r}</li>`)
+                .join('')}</ul></td>
               <td>
                 <div class="bold" style="color:var(--cobalt);font-size:13px">${t.valueMain}</div>
                 <div class="text-xs text-muted">${t.valueMainNote || ''}</div>
                 ${t.valueAlt ? `<div style="margin:6px 0;border-top:1px solid var(--bord-hair)"></div><div class="bold" style="color:var(--cobalt);font-size:13px">${t.valueAlt}</div><div class="text-xs text-muted">${t.valueAltNote || ''}</div>` : ''}
               </td>
             </tr>
-          `).join('')}
+          `
+            )
+            .join('')}
         </tbody>
       </table>
 
@@ -359,7 +539,9 @@
         Riesgos y mitigación
       </div>
       <div class="grid-2">
-        ${risks.map((r, i) => `
+        ${risks
+          .map(
+            (r, i) => `
           <div class="card special-risk">
             <div class="card-header">
               <div class="card-icon">${iconFor('risks', i)}</div>
@@ -367,7 +549,9 @@
             </div>
             <p>${r.body}</p>
           </div>
-        `).join('')}
+        `
+          )
+          .join('')}
       </div>
     </div>
 
@@ -435,84 +619,250 @@
 
     const summary = orPLine(p.summary);
     const contextParagraph = orPLine(p.context && p.context.paragraph);
-    const dataPoints = (p.context && p.context.dataPoints && p.context.dataPoints.length)
-      ? p.context.dataPoints
-      : [
-        'Empresa: ' + P,
-        'Contacto: ' + P,
-        'Stack técnico: ' + P,
-        'Alcance: ' + P,
-      ];
+    const dataPoints =
+      p.context && p.context.dataPoints && p.context.dataPoints.length
+        ? p.context.dataPoints
+        : ['Empresa: ' + P, 'Contacto: ' + P, 'Stack técnico: ' + P, 'Alcance: ' + P];
 
     const pricing = p.pricing || {};
     const currency = pricing.currency || 'USD';
     const total = pricing.total;
     const startDate = pricing.startDate ? window.formatDateES(pricing.startDate) : P;
-    const milestones = pricing.milestones && pricing.milestones.length
-      ? pricing.milestones
-      : [
-        { date: null, amount: null, note: 'Setup fee · 20%' },
-        { date: null, amount: null, note: 'Cuota 1' },
-        { date: null, amount: null, note: 'Cuota 2' },
-        { date: null, amount: null, note: 'Cuota final · entrega' },
-      ];
+    const milestones =
+      pricing.milestones && pricing.milestones.length
+        ? pricing.milestones
+        : [
+            { date: null, amount: null, note: 'Setup fee · 20%' },
+            { date: null, amount: null, note: 'Cuota 1' },
+            { date: null, amount: null, note: 'Cuota 2' },
+            { date: null, amount: null, note: 'Cuota final · entrega' },
+          ];
 
     const highlightInvest = total
-      ? `Inversión total: ${fmtAmount(total, currency)} + IVA. ${(p.deliverablesShort || 'Entregables del sprint incluidos')}. Precio cerrado, sin sorpresas.`
+      ? `Inversión total: ${fmtAmount(total, currency)} + IVA. ${p.deliverablesShort || 'Entregables del sprint incluidos'}. Precio cerrado, sin sorpresas.`
       : P;
     const pricingDisplay = total ? fmtAmount(total, currency) + ' + IVA' : P;
 
-    const badges = (p.badges && p.badges.length) ? p.badges : [
-      { icon: '✚', text: industry !== P ? industry : 'Industria pendiente' },
-      { icon: 'ϟ', text: 'Project Sprint' },
-      { icon: '<>', text: 'Full Stack' },
-      { icon: '◧', text: 'B2C + B2B' },
-      { icon: '◯', text: country !== P ? country : 'País pendiente' },
-      { icon: '◴', text: duration !== P ? duration : 'Duración pendiente' },
-    ];
+    const badges =
+      p.badges && p.badges.length
+        ? p.badges
+        : [
+            { icon: '✚', text: industry !== P ? industry : 'Industria pendiente' },
+            { icon: 'ϟ', text: 'Project Sprint' },
+            { icon: '<>', text: 'Full Stack' },
+            { icon: '◧', text: 'B2C + B2B' },
+            { icon: '◯', text: country !== P ? country : 'País pendiente' },
+            { icon: '◴', text: duration !== P ? duration : 'Duración pendiente' },
+          ];
 
-    const objectiveCards = (p.cards && p.cards.objective && p.cards.objective.length === 4) ? p.cards.objective : [
-      { icon: '▣', title: 'Entregables Definidos', body: 'No pagas por hora ni por perfil mensual; pagas por un proyecto cerrado con entregables y fechas exactas. Hitos claros, precio fijo y total claridad desde el día uno.', pill: 'Fixed Price' },
-      { icon: '◫', title: 'Prioridad técnica del proyecto', body: 'Convertimos el dolor más importante del cliente en la prioridad de ejecución del sprint, con foco en lo que realmente mueve la aguja. ' + P, pill: 'Priority' },
-      { icon: '✳', title: 'Diferenciador del sprint', body: 'El equipo está listo para lo que hace distinto a este proyecto, ya sea integraciones con IA existente, modelos de datos sensibles o restricciones regulatorias. ' + P, pill: 'Quality' },
-      { icon: '◍', title: 'Equipo Dedicado al Sprint', body: 'Asignamos un equipo dedicado al proyecto. Si el alcance crece, el sprint simplemente se extiende. Al finalizar, puedes transicionar a Staff Augmentation sin fricción.', pill: 'Sprint Team' },
-    ];
+    const objectiveCards =
+      p.cards && p.cards.objective && p.cards.objective.length === 4
+        ? p.cards.objective
+        : [
+            {
+              icon: '▣',
+              title: 'Entregables Definidos',
+              body: 'No pagas por hora ni por perfil mensual; pagas por un proyecto cerrado con entregables y fechas exactas. Hitos claros, precio fijo y total claridad desde el día uno.',
+              pill: 'Fixed Price',
+            },
+            {
+              icon: '◫',
+              title: 'Prioridad técnica del proyecto',
+              body:
+                'Convertimos el dolor más importante del cliente en la prioridad de ejecución del sprint, con foco en lo que realmente mueve la aguja. ' +
+                P,
+              pill: 'Priority',
+            },
+            {
+              icon: '✳',
+              title: 'Diferenciador del sprint',
+              body:
+                'El equipo está listo para lo que hace distinto a este proyecto, ya sea integraciones con IA existente, modelos de datos sensibles o restricciones regulatorias. ' +
+                P,
+              pill: 'Quality',
+            },
+            {
+              icon: '◍',
+              title: 'Equipo Dedicado al Sprint',
+              body: 'Asignamos un equipo dedicado al proyecto. Si el alcance crece, el sprint simplemente se extiende. Al finalizar, puedes transicionar a Staff Augmentation sin fricción.',
+              pill: 'Sprint Team',
+            },
+          ];
 
-    const scopeCards = (p.cards && p.cards.scope && p.cards.scope.length === 6) ? p.cards.scope : [
-      { icon: '→', title: 'Setup & Arquitectura (semanas 1-2)', body: 'Setup de repositorios, CI/CD y ambientes. Definición de arquitectura, modelo de datos y plan de integración.' },
-      { icon: '▤', title: 'Core Backend (30 días)', body: 'API principal, auth, RBAC y modelo de datos cifrado. Motor de decisión por reglas y logs de trazabilidad.' },
-      { icon: '⌘', title: 'Frontend + Integraciones (60 días)', body: 'UI responsive con flujos principales, pagos, agendamiento y notificaciones. Integraciones externas conectadas.' },
-      { icon: '◧', title: 'Módulo específico del cliente (75 días)', body: 'Capa diferenciadora del proyecto. ' + P },
-      { icon: '✦', title: 'Funcionalidad diferenciadora (90 días)', body: 'Lo que hace único este sprint: interfaz no-code, sandbox de pruebas o equivalente según contexto.' },
-      { icon: '◷', title: 'Deploy + Estabilización (90 días)', body: 'Optimización de infraestructura, auditoría de seguridad y deploy final a producción con documentación entregada.' },
-    ];
+    const scopeCards =
+      p.cards && p.cards.scope && p.cards.scope.length === 6
+        ? p.cards.scope
+        : [
+            {
+              icon: '→',
+              title: 'Setup & Arquitectura (semanas 1-2)',
+              body: 'Setup de repositorios, CI/CD y ambientes. Definición de arquitectura, modelo de datos y plan de integración.',
+            },
+            {
+              icon: '▤',
+              title: 'Core Backend (30 días)',
+              body: 'API principal, auth, RBAC y modelo de datos cifrado. Motor de decisión por reglas y logs de trazabilidad.',
+            },
+            {
+              icon: '⌘',
+              title: 'Frontend + Integraciones (60 días)',
+              body: 'UI responsive con flujos principales, pagos, agendamiento y notificaciones. Integraciones externas conectadas.',
+            },
+            {
+              icon: '◧',
+              title: 'Módulo específico del cliente (75 días)',
+              body: 'Capa diferenciadora del proyecto. ' + P,
+            },
+            {
+              icon: '✦',
+              title: 'Funcionalidad diferenciadora (90 días)',
+              body: 'Lo que hace único este sprint: interfaz no-code, sandbox de pruebas o equivalente según contexto.',
+            },
+            {
+              icon: '◷',
+              title: 'Deploy + Estabilización (90 días)',
+              body: 'Optimización de infraestructura, auditoría de seguridad y deploy final a producción con documentación entregada.',
+            },
+          ];
 
-    const govCards = (p.cards && p.cards.governance && p.cards.governance.length === 4) ? p.cards.governance : [
-      { icon: '⌖', title: 'Integración al equipo', body: 'Canales compartidos y KAM dedicado (Tomás) para alinear avance técnico con objetivos de negocio.', pill: 'Collaboration' },
-      { icon: '☑', title: 'Cadencia semanal', body: 'Check-ins semanales con entregables tangibles, revisión de bloqueos y validación estratégica en lenguaje claro.', pill: 'Management' },
-      { icon: '⌥', title: 'Developer senior de apoyo', body: 'Implementador respaldado por Tech Lead para arquitectura, calidad de código e integraciones complejas.', pill: 'Code Quality' },
-      { icon: '◆', title: 'Ownership técnico', body: 'Niuro asume responsabilidad end-to-end: producto entregado funcionando, documentado y listo para escalar.', pill: 'Responsibility' },
-    ];
+    const govCards =
+      p.cards && p.cards.governance && p.cards.governance.length === 4
+        ? p.cards.governance
+        : [
+            {
+              icon: '⌖',
+              title: 'Integración al equipo',
+              body: 'Canales compartidos y KAM dedicado (Tomás) para alinear avance técnico con objetivos de negocio.',
+              pill: 'Collaboration',
+            },
+            {
+              icon: '☑',
+              title: 'Cadencia semanal',
+              body: 'Check-ins semanales con entregables tangibles, revisión de bloqueos y validación estratégica en lenguaje claro.',
+              pill: 'Management',
+            },
+            {
+              icon: '⌥',
+              title: 'Developer senior de apoyo',
+              body: 'Implementador respaldado por Tech Lead para arquitectura, calidad de código e integraciones complejas.',
+              pill: 'Code Quality',
+            },
+            {
+              icon: '◆',
+              title: 'Ownership técnico',
+              body: 'Niuro asume responsabilidad end-to-end: producto entregado funcionando, documentado y listo para escalar.',
+              pill: 'Responsibility',
+            },
+          ];
 
-    const roadmap = (p.roadmap && p.roadmap.length === 4) ? p.roadmap : [
-      { period: 'Semanas 1-2', label: 'Onboarding', focus: 'Setup & Arquitectura', activities: ['Setup AWS, repositorios, CI/CD, ambientes.', 'Definición de arquitectura y modelo de datos.', 'Pruebas de integración tempranas con servicios externos.'], milestone: 'Arquitectura definida' },
-      { period: 'Semanas 3-6', label: '30 días', focus: 'Core Backend', activities: ['API principal, auth, RBAC.', 'Modelo de datos y lógica de decisión.', 'Logs y trazabilidad.'], milestone: 'Backend + Decision Engine' },
-      { period: 'Semanas 7-10', label: '60 días', focus: 'Frontend + Integraciones', activities: ['UI principal y onboarding.', 'Integraciones externas (pagos, agendamiento, notificaciones).', 'QA inicial sobre flujo completo.'], milestone: 'Flujo principal completo' },
-      { period: 'Semanas 11-12', label: '90 días', focus: 'Deploy + Cierre', activities: ['Optimización de infraestructura.', 'Auditoría de seguridad y reglas críticas.', 'Deploy final y documentación.'], milestone: 'Producto en producción' },
-    ];
+    const roadmap =
+      p.roadmap && p.roadmap.length === 4
+        ? p.roadmap
+        : [
+            {
+              period: 'Semanas 1-2',
+              label: 'Onboarding',
+              focus: 'Setup & Arquitectura',
+              activities: [
+                'Setup AWS, repositorios, CI/CD, ambientes.',
+                'Definición de arquitectura y modelo de datos.',
+                'Pruebas de integración tempranas con servicios externos.',
+              ],
+              milestone: 'Arquitectura definida',
+            },
+            {
+              period: 'Semanas 3-6',
+              label: '30 días',
+              focus: 'Core Backend',
+              activities: [
+                'API principal, auth, RBAC.',
+                'Modelo de datos y lógica de decisión.',
+                'Logs y trazabilidad.',
+              ],
+              milestone: 'Backend + Decision Engine',
+            },
+            {
+              period: 'Semanas 7-10',
+              label: '60 días',
+              focus: 'Frontend + Integraciones',
+              activities: [
+                'UI principal y onboarding.',
+                'Integraciones externas (pagos, agendamiento, notificaciones).',
+                'QA inicial sobre flujo completo.',
+              ],
+              milestone: 'Flujo principal completo',
+            },
+            {
+              period: 'Semanas 11-12',
+              label: '90 días',
+              focus: 'Deploy + Cierre',
+              activities: [
+                'Optimización de infraestructura.',
+                'Auditoría de seguridad y reglas críticas.',
+                'Deploy final y documentación.',
+              ],
+              milestone: 'Producto en producción',
+            },
+          ];
 
-    const team = (p.team && p.team.length) ? p.team : [
-      { name: 'Carlos Lazo', email: 'carlos@niuro.io', role: 'Implementador Principal', responsibilities: 'Ingeniero senior responsable de la construcción del código: Backend, Web Apps, integraciones ML/IA e infraestructura. Lidera la ejecución técnica del sprint.', participation: 'Core Tech', participationNote: 'Dedicado al desarrollo' },
-      { name: 'David Contreras', email: 'david@niuro.io', role: 'Tech Lead Interno', responsibilities: 'Soporte técnico y revisión de arquitectura end-to-end. Desbloquea dependencias complejas, audita la calidad del código y asegura mejores prácticas de seguridad e infraestructura.', participation: 'Soporte y QA', participationNote: 'Acompañamiento técnico' },
-      { name: 'Tomás Ffrench-Davis', email: 'tomas@niuro.io', role: 'Key Account Manager', responsibilities: 'Managing Director México. Punto de contacto principal día a día para el equipo del cliente. Asegura cumplimiento de tiempos, hitos de pago y fluidez en la comunicación.', participation: 'Gestión / KAM', participationNote: 'Coordinación de negocio' },
-    ];
+    const team =
+      p.team && p.team.length
+        ? p.team
+        : [
+            {
+              name: 'Carlos Lazo',
+              email: 'carlos@niuro.io',
+              role: 'Implementador Principal',
+              responsibilities:
+                'Ingeniero senior responsable de la construcción del código: Backend, Web Apps, integraciones ML/IA e infraestructura. Lidera la ejecución técnica del sprint.',
+              participation: 'Core Tech',
+              participationNote: 'Dedicado al desarrollo',
+            },
+            {
+              name: 'David Contreras',
+              email: 'david@niuro.io',
+              role: 'Tech Lead Interno',
+              responsibilities:
+                'Soporte técnico y revisión de arquitectura end-to-end. Desbloquea dependencias complejas, audita la calidad del código y asegura mejores prácticas de seguridad e infraestructura.',
+              participation: 'Soporte y QA',
+              participationNote: 'Acompañamiento técnico',
+            },
+            {
+              name: 'Tomás Ffrench-Davis',
+              email: 'tomas@niuro.io',
+              role: 'Key Account Manager',
+              responsibilities:
+                'Managing Director México. Punto de contacto principal día a día para el equipo del cliente. Asegura cumplimiento de tiempos, hitos de pago y fluidez en la comunicación.',
+              participation: 'Gestión / KAM',
+              participationNote: 'Coordinación de negocio',
+            },
+          ];
 
-    const risks = (p.risks && p.risks.length === 4) ? p.risks : [
-      { icon: '⤨', title: 'Cambios drásticos de alcance', body: 'Mitigación: el modelo Sprint protege fechas y entregables. Si el alcance requiere crecer sustancialmente a mitad del proyecto, documentamos el nuevo requerimiento y extendemos el sprint de manera formal y transparente.' },
-      { icon: '⤢', title: 'Dependencias técnicas externas', body: 'Mitigación: realizamos pruebas de integración con servicios externos del cliente en las primeras 2 semanas para identificar bloqueos técnicos tempranos y ajustar la arquitectura a tiempo.' },
-      { icon: '◴', title: 'Retrasos en accesos (Onboarding)', body: 'Mitigación: previo al arranque, el KAM coordina el checklist de onboarding para obtener accesos a infraestructura, repositorios y documentación, garantizando arranque efectivo el día uno.' },
-      { icon: '◯', title: 'Alineación con el negocio', body: 'Mitigación: el KAM mantiene la perspectiva estratégica para asegurar que las decisiones técnicas resuelvan problemas reales del cliente, evitando la sobre-ingeniería.' },
-    ];
+    const risks =
+      p.risks && p.risks.length === 4
+        ? p.risks
+        : [
+            {
+              icon: '⤨',
+              title: 'Cambios drásticos de alcance',
+              body: 'Mitigación: el modelo Sprint protege fechas y entregables. Si el alcance requiere crecer sustancialmente a mitad del proyecto, documentamos el nuevo requerimiento y extendemos el sprint de manera formal y transparente.',
+            },
+            {
+              icon: '⤢',
+              title: 'Dependencias técnicas externas',
+              body: 'Mitigación: realizamos pruebas de integración con servicios externos del cliente en las primeras 2 semanas para identificar bloqueos técnicos tempranos y ajustar la arquitectura a tiempo.',
+            },
+            {
+              icon: '◴',
+              title: 'Retrasos en accesos (Onboarding)',
+              body: 'Mitigación: previo al arranque, el KAM coordina el checklist de onboarding para obtener accesos a infraestructura, repositorios y documentación, garantizando arranque efectivo el día uno.',
+            },
+            {
+              icon: '◯',
+              title: 'Alineación con el negocio',
+              body: 'Mitigación: el KAM mantiene la perspectiva estratégica para asegurar que las decisiones técnicas resuelvan problemas reales del cliente, evitando la sobre-ingeniería.',
+            },
+          ];
 
     return `
     <div class="page">
@@ -535,13 +885,13 @@
           <div class="context-box-title"><span>ⓘ</span> Contexto del Cliente</div>
           <p>${contextParagraph}</p>
           <div class="data-title">Datos clave:</div>
-          <ul>${dataPoints.map(d => `<li>${d}</li>`).join('')}</ul>
+          <ul>${dataPoints.map((d) => `<li>${d}</li>`).join('')}</ul>
           <div style="margin: 10px 0 0 0">
             <div class="data-title">Inicio del Sprint:</div>
             <p style="font-size:9px;margin:0;">Arranque formal el <strong>${startDate}</strong>. Contrato por ${duration}.</p>
           </div>
         </div>
-        <div class="badges">${badges.map(b => badge(b.icon, b.text)).join('')}</div>
+        <div class="badges">${badges.map((b) => badge(b.icon, b.text)).join('')}</div>
         <div class="highlight-text">${highlightInvest}</div>
       </div>
 
@@ -550,7 +900,9 @@
         1. Objetivo y enfoque del servicio
       </div>
       <div class="grid-2">
-        ${objectiveCards.map((c, i) => `
+        ${objectiveCards
+          .map(
+            (c, i) => `
           <div class="card">
             <div class="card-header">
               <div class="card-icon">${iconFor('objective', i)}</div>
@@ -559,7 +911,9 @@
             <p>${c.body}</p>
             ${c.pill ? `<span class="tag-pill">${c.pill}</span>` : ''}
           </div>
-        `).join('')}
+        `
+          )
+          .join('')}
       </div>
     </div>
 
@@ -569,7 +923,9 @@
         2. Alcance del sprint
       </div>
       <div class="grid-2">
-        ${scopeCards.map((c, i) => `
+        ${scopeCards
+          .map(
+            (c, i) => `
           <div class="card">
             <div class="card-header">
               <div class="card-icon">${iconFor('scope', i)}</div>
@@ -577,7 +933,9 @@
             </div>
             <p>${c.body}</p>
           </div>
-        `).join('')}
+        `
+          )
+          .join('')}
       </div>
 
       <div class="section-title">
@@ -585,7 +943,9 @@
         3. Forma de trabajo y gobernanza
       </div>
       <div class="grid-2">
-        ${govCards.map((c, i) => `
+        ${govCards
+          .map(
+            (c, i) => `
           <div class="card">
             <div class="card-header">
               <div class="card-icon">${iconFor('governance', i)}</div>
@@ -594,7 +954,9 @@
             <p>${c.body}</p>
             ${c.pill ? `<span class="tag-pill">${c.pill}</span>` : ''}
           </div>
-        `).join('')}
+        `
+          )
+          .join('')}
       </div>
     </div>
 
@@ -606,14 +968,18 @@
       <table>
         <thead><tr><th style="width:15%">Tramo</th><th style="width:20%">Enfoque</th><th style="width:45%">Actividades clave</th><th style="width:20%">Entregables</th></tr></thead>
         <tbody>
-          ${roadmap.map(r => `
+          ${roadmap
+            .map(
+              (r) => `
             <tr>
               <td><div class="bold">${r.period}</div><div class="text-xs text-muted">${r.label}</div></td>
               <td>${r.focus}</td>
-              <td><ul>${r.activities.map(a => `<li>${a}</li>`).join('')}</ul></td>
+              <td><ul>${r.activities.map((a) => `<li>${a}</li>`).join('')}</ul></td>
               <td><div class="tag-pill">${r.milestone}</div></td>
             </tr>
-          `).join('')}
+          `
+            )
+            .join('')}
         </tbody>
       </table>
 
@@ -624,7 +990,9 @@
       <table>
         <thead><tr><th style="width:25%">Rol / Perfil</th><th style="width:55%">Responsabilidades</th><th style="width:20%">Participación</th></tr></thead>
         <tbody>
-          ${team.map(t => `
+          ${team
+            .map(
+              (t) => `
             <tr>
               <td>
                 <div class="bold">${t.name}</div>
@@ -637,20 +1005,24 @@
                 <div class="text-xs text-muted mt-1">${t.participationNote}</div>
               </td>
             </tr>
-          `).join('')}
+          `
+            )
+            .join('')}
         </tbody>
       </table>
 
       <div class="pricing-box">
         <div>
           <div class="pricing-text" style="color:#4f46e5;font-size:12px;margin-bottom:4px">Inversión Total del Sprint</div>
-          <div style="font-size:10px;color:#6b7280">${p.deliverablesShort || (P + ' (entregables incluidos)')}</div>
+          <div style="font-size:10px;color:#6b7280">${p.deliverablesShort || P + ' (entregables incluidos)'}</div>
           <div style="font-size:9px;color:#9ca3af;margin-top:2px">
-            Pagos por hitos: ${milestones.map(m => {
-              const dt = m.date ? window.formatDateES(m.date) : P;
-              const amt = m.amount ? fmtAmount(m.amount, currency) : P;
-              return `${dt} (${amt})`;
-            }).join(' · ')}
+            Pagos por hitos: ${milestones
+              .map((m) => {
+                const dt = m.date ? window.formatDateES(m.date) : P;
+                const amt = m.amount ? fmtAmount(m.amount, currency) : P;
+                return `${dt} (${amt})`;
+              })
+              .join(' · ')}
           </div>
         </div>
         <div style="text-align:right">
@@ -666,7 +1038,9 @@
         Riesgos y mitigación
       </div>
       <div class="grid-2">
-        ${risks.map(r => `
+        ${risks
+          .map(
+            (r) => `
           <div class="card special-card">
             <div class="card-header">
               <div class="card-icon">${r.icon}</div>
@@ -674,7 +1048,9 @@
             </div>
             <p>${r.body}</p>
           </div>
-        `).join('')}
+        `
+          )
+          .join('')}
       </div>
 
       <div class="section-title">
@@ -696,7 +1072,7 @@
           </tr>
           <tr>
             <td><div class="bold">Hitos de Pago</div><div class="text-xs mt-1">Desglose</div></td>
-            <td><ul>${milestones.map(m => `<li>${m.date ? window.formatDateES(m.date) : P}: ${m.amount ? fmtAmount(m.amount, currency) : P} (${m.note}).</li>`).join('')}</ul></td>
+            <td><ul>${milestones.map((m) => `<li>${m.date ? window.formatDateES(m.date) : P}: ${m.amount ? fmtAmount(m.amount, currency) : P} (${m.note}).</li>`).join('')}</ul></td>
             <td>Mensual</td><td>Transferencia</td>
           </tr>
           <tr>
@@ -732,7 +1108,7 @@
     // js/proposal-css.js so we don't depend on fetch either (some preview
     // hosts block cross-origin fetches of project files).
     const inner = proposal.mode === 'sprint' ? renderSprint(proposal) : renderStaffAug(proposal);
-    const css = (window.NIURO_PROPOSAL_CSS || '');
+    const css = window.NIURO_PROPOSAL_CSS || '';
     return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
 <title>Propuesta Comercial – ${esc((proposal.client && proposal.client.name) || 'Cliente')}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -763,37 +1139,147 @@
     const client = p.client || {};
     const pricing = p.pricing || {};
 
-    if (!client.name) items.push({ kind: 'pending', text: 'Falta el <strong>nombre del cliente</strong> — sin esto el título y badges quedan vacíos.', refineInstruction: 'El nombre del cliente falta. Si lo encontrás en el contexto, complétalo.' });
-    if (!client.industry) items.push({ kind: 'pending', text: 'Falta la <strong>industria</strong> — aparece en badges y contexto.', refineInstruction: 'La industria del cliente falta. Si podés inferirla del contexto, complétala en el contextParagraph y dataPoints.' });
-    if (!client.country) items.push({ kind: 'pending', text: 'Falta el <strong>país</strong> del cliente.', refineInstruction: 'El país del cliente falta. Si aparece en algún contexto, complétalo.' });
-    if (!p.summary) items.push({ kind: 'pending', text: 'Resumen ejecutivo del blue-box <strong>sin generar</strong>.', refineInstruction: 'El resumen ejecutivo está vacío. Escribe uno de 110-150 palabras con los datos disponibles del cliente.' });
-    if (!p.context || !p.context.paragraph) items.push({ kind: 'pending', text: 'Contexto del Cliente <strong>vacío</strong> — bloque clave de la página 1.', refineInstruction: 'El párrafo de contexto del cliente está vacío. Escribe uno de 40-55 palabras con los datos disponibles.' });
-    if (!p.context || !p.context.dataPoints || p.context.dataPoints.length < 4) items.push({ kind: 'review', text: 'Bullets de <strong>datos clave</strong>: revisa que cubran industria, stack, retos y stakeholders.', refineInstruction: 'Completa los bullets de datos clave para que cubran: industria, stack técnico, retos principales, urgencia y stakeholders.' });
+    if (!client.name)
+      items.push({
+        kind: 'pending',
+        text: 'Falta el <strong>nombre del cliente</strong> — sin esto el título y badges quedan vacíos.',
+        refineInstruction:
+          'El nombre del cliente falta. Si lo encontrás en el contexto, complétalo.',
+      });
+    if (!client.industry)
+      items.push({
+        kind: 'pending',
+        text: 'Falta la <strong>industria</strong> — aparece en badges y contexto.',
+        refineInstruction:
+          'La industria del cliente falta. Si podés inferirla del contexto, complétala en el contextParagraph y dataPoints.',
+      });
+    if (!client.country)
+      items.push({
+        kind: 'pending',
+        text: 'Falta el <strong>país</strong> del cliente.',
+        refineInstruction: 'El país del cliente falta. Si aparece en algún contexto, complétalo.',
+      });
+    if (!p.summary)
+      items.push({
+        kind: 'pending',
+        text: 'Resumen ejecutivo del blue-box <strong>sin generar</strong>.',
+        refineInstruction:
+          'El resumen ejecutivo está vacío. Escribe uno de 110-150 palabras con los datos disponibles del cliente.',
+      });
+    if (!p.context || !p.context.paragraph)
+      items.push({
+        kind: 'pending',
+        text: 'Contexto del Cliente <strong>vacío</strong> — bloque clave de la página 1.',
+        refineInstruction:
+          'El párrafo de contexto del cliente está vacío. Escribe uno de 40-55 palabras con los datos disponibles.',
+      });
+    if (!p.context || !p.context.dataPoints || p.context.dataPoints.length < 4)
+      items.push({
+        kind: 'review',
+        text: 'Bullets de <strong>datos clave</strong>: revisa que cubran industria, stack, retos y stakeholders.',
+        refineInstruction:
+          'Completa los bullets de datos clave para que cubran: industria, stack técnico, retos principales, urgencia y stakeholders.',
+      });
 
     if (p.mode === 'staff-aug') {
-      if (!p.role) items.push({ kind: 'pending', text: 'Falta el <strong>rol/perfil</strong> a contratar.', refineInstruction: 'El rol a contratar falta. Si hay información en el contexto o cards, infiere el rol y stack.' });
-      if (!pricing.monthlyMin) items.push({ kind: 'pending', text: 'Falta el <strong>presupuesto mensual</strong> (costo empresa).', refineInstruction: null });
-      if (pricing.monthlyMin && !pricing.monthlyMax) items.push({ kind: 'review', text: 'Solo definiste el monto mínimo. ¿Quieres dar un <strong>rango</strong> (min–max) para ampliar pool de perfiles?', refineInstruction: null });
-      items.push({ kind: 'review', text: 'Cláusula de absorción: confirma con cliente que entiende los <strong>3-5 cuotas + 17%</strong>.' });
-      items.push({ kind: 'review', text: 'Presencialidad: revisa que el esquema de oficina vs remoto esté claro o explícitamente pendiente.' });
+      if (!p.role)
+        items.push({
+          kind: 'pending',
+          text: 'Falta el <strong>rol/perfil</strong> a contratar.',
+          refineInstruction:
+            'El rol a contratar falta. Si hay información en el contexto o cards, infiere el rol y stack.',
+        });
+      if (!pricing.monthlyMin)
+        items.push({
+          kind: 'pending',
+          text: 'Falta el <strong>presupuesto mensual</strong> (costo empresa).',
+          refineInstruction: null,
+        });
+      if (pricing.monthlyMin && !pricing.monthlyMax)
+        items.push({
+          kind: 'review',
+          text: 'Solo definiste el monto mínimo. ¿Quieres dar un <strong>rango</strong> (min–max) para ampliar pool de perfiles?',
+          refineInstruction: null,
+        });
+      items.push({
+        kind: 'review',
+        text: 'Cláusula de absorción: confirma con cliente que entiende los <strong>3-5 cuotas + 17%</strong>.',
+      });
+      items.push({
+        kind: 'review',
+        text: 'Presencialidad: revisa que el esquema de oficina vs remoto esté claro o explícitamente pendiente.',
+      });
     } else {
-      if (!pricing.total) items.push({ kind: 'pending', text: 'Falta el <strong>precio total</strong> del sprint.', refineInstruction: null });
-      if (!pricing.startDate) items.push({ kind: 'pending', text: 'Falta la <strong>fecha de inicio</strong> oficial del sprint.', refineInstruction: null });
-      if (!pricing.milestones || !pricing.milestones.some(m => m.date && m.amount)) {
-        items.push({ kind: 'pending', text: '<strong>Hitos de pago</strong> sin fechas o montos confirmados.', refineInstruction: null });
+      if (!pricing.total)
+        items.push({
+          kind: 'pending',
+          text: 'Falta el <strong>precio total</strong> del sprint.',
+          refineInstruction: null,
+        });
+      if (!pricing.startDate)
+        items.push({
+          kind: 'pending',
+          text: 'Falta la <strong>fecha de inicio</strong> oficial del sprint.',
+          refineInstruction: null,
+        });
+      if (!pricing.milestones || !pricing.milestones.some((m) => m.date && m.amount)) {
+        items.push({
+          kind: 'pending',
+          text: '<strong>Hitos de pago</strong> sin fechas o montos confirmados.',
+          refineInstruction: null,
+        });
       } else if (pricing.milestones.length < 3) {
-        items.push({ kind: 'review', text: 'Solo hay ' + pricing.milestones.length + ' hito(s) de pago. El estándar es 4 (20% setup + 3 cuotas).' });
+        items.push({
+          kind: 'review',
+          text:
+            'Solo hay ' +
+            pricing.milestones.length +
+            ' hito(s) de pago. El estándar es 4 (20% setup + 3 cuotas).',
+        });
       }
-      if (!p.duration) items.push({ kind: 'pending', text: 'Falta la <strong>duración</strong> del sprint (en meses).', refineInstruction: 'La duración del sprint falta. Si hay referencia en el contexto, complétala en los campos de roadmap.' });
-      items.push({ kind: 'review', text: 'Confirma que el NDA con representante legal del cliente está coordinado <strong>antes del inicio</strong>.' });
-      items.push({ kind: 'review', text: 'Razón social, RUT y representante legal del cliente: revisa que sean los oficiales.' });
+      if (!p.duration)
+        items.push({
+          kind: 'pending',
+          text: 'Falta la <strong>duración</strong> del sprint (en meses).',
+          refineInstruction:
+            'La duración del sprint falta. Si hay referencia en el contexto, complétala en los campos de roadmap.',
+        });
+      items.push({
+        kind: 'review',
+        text: 'Confirma que el NDA con representante legal del cliente está coordinado <strong>antes del inicio</strong>.',
+      });
+      items.push({
+        kind: 'review',
+        text: 'Razón social, RUT y representante legal del cliente: revisa que sean los oficiales.',
+      });
     }
 
-    items.push({ kind: 'review', text: 'Voz Tomás: revisa que no aparezcan <strong>palabras prohibidas</strong> (robusto, transformador, potenciar, guion largo —).', refineInstruction: 'Revisa toda la propuesta y reemplaza cualquier palabra prohibida (robusto, transformador, potenciar, seamless, sinergias, crucial, leverage, empower, guion largo) por alternativas en voz Niuro.' });
-    items.push({ kind: 'review', text: 'Tono: la propuesta debe sentirse <strong>founder a founder</strong>, no consultora corporativa.', refineInstruction: 'Ajusta el tono de la propuesta para que sea más directo, cercano y founder a founder. Elimina cualquier lenguaje corporativo.' });
-    items.push({ kind: 'review', text: 'Cards: máximo <strong>35 palabras y 2 frases</strong> por descripción — recorta si exceden.', refineInstruction: 'Recorta las cards que excedan 35 palabras o 2 frases. Mantén la información clave pero compacta.' });
-    items.push({ kind: 'ok', text: 'CSS de impresión OK — `break-inside: avoid` aplicado en tablas, blue-box, pricing-box.' });
-    items.push({ kind: 'ok', text: 'Templates embebidos desde el design system — no dependes de adjuntos externos.' });
+    items.push({
+      kind: 'review',
+      text: 'Voz Tomás: revisa que no aparezcan <strong>palabras prohibidas</strong> (robusto, transformador, potenciar, guion largo —).',
+      refineInstruction:
+        'Revisa toda la propuesta y reemplaza cualquier palabra prohibida (robusto, transformador, potenciar, seamless, sinergias, crucial, leverage, empower, guion largo) por alternativas en voz Niuro.',
+    });
+    items.push({
+      kind: 'review',
+      text: 'Tono: la propuesta debe sentirse <strong>founder a founder</strong>, no consultora corporativa.',
+      refineInstruction:
+        'Ajusta el tono de la propuesta para que sea más directo, cercano y founder a founder. Elimina cualquier lenguaje corporativo.',
+    });
+    items.push({
+      kind: 'review',
+      text: 'Cards: máximo <strong>35 palabras y 2 frases</strong> por descripción — recorta si exceden.',
+      refineInstruction:
+        'Recorta las cards que excedan 35 palabras o 2 frases. Mantén la información clave pero compacta.',
+    });
+    items.push({
+      kind: 'ok',
+      text: 'CSS de impresión OK — `break-inside: avoid` aplicado en tablas, blue-box, pricing-box.',
+    });
+    items.push({
+      kind: 'ok',
+      text: 'Templates embebidos desde el design system — no dependes de adjuntos externos.',
+    });
 
     return items;
   }

@@ -150,10 +150,7 @@ export async function deleteProposal(id) {
   if (!id) return false;
   if (_kv) {
     await migrateProposalsIndex();
-    const [, removed] = await Promise.all([
-      _kv.del(proposalKey(id)),
-      _kv.zrem(PROPOSALS_IDX, id),
-    ]);
+    const [, removed] = await Promise.all([_kv.del(proposalKey(id)), _kv.zrem(PROPOSALS_IDX, id)]);
     return !!removed || true;
   }
   const had = _mem.delete(id);
@@ -200,7 +197,9 @@ export async function getAllSettings(prefix = '') {
     if (!filtered.length) return {};
     const values = await _kv.mget(...filtered.map(settingKey));
     const out = {};
-    filtered.forEach((k, i) => { if (values[i] != null) out[k] = values[i]; });
+    filtered.forEach((k, i) => {
+      if (values[i] != null) out[k] = values[i];
+    });
     return out;
   }
   const out = {};

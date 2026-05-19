@@ -15,7 +15,8 @@ const COMMON_TLDS = ['com', 'cl', 'mx', 'co', 'pe', 'ar', 'io', 'ai', 'app', 'te
 function slugify(name) {
   return String(name || '')
     .toLowerCase()
-    .normalize('NFD').replace(/[̀-ͯ]/g, '') // quitar acentos
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '') // quitar acentos
     .replace(/[^a-z0-9]+/g, '')
     .trim();
 }
@@ -63,12 +64,22 @@ export default async function handler(req, res) {
         if (country) {
           const c = country.toLowerCase();
           const tldByCountry = {
-            chile: 'cl', 'méxico': 'mx', mexico: 'mx', colombia: 'co',
-            'perú': 'pe', peru: 'pe', argentina: 'ar', 'españa': 'es',
-            spain: 'es', uruguay: 'uy', brasil: 'br', brazil: 'br',
+            chile: 'cl',
+            méxico: 'mx',
+            mexico: 'mx',
+            colombia: 'co',
+            perú: 'pe',
+            peru: 'pe',
+            argentina: 'ar',
+            españa: 'es',
+            spain: 'es',
+            uruguay: 'uy',
+            brasil: 'br',
+            brazil: 'br',
           };
           const preferred = tldByCountry[c];
-          if (preferred) tlds = [preferred, 'com', ...tlds.filter(t => t !== preferred && t !== 'com')];
+          if (preferred)
+            tlds = [preferred, 'com', ...tlds.filter((t) => t !== preferred && t !== 'com')];
         }
         for (const tld of tlds) candidates.push(`${slug}.${tld}`);
       }
@@ -82,7 +93,11 @@ export default async function handler(req, res) {
       }
     }
 
-    return jsonResponse(res, 200, { ok: false, reason: 'No se encontró logo público para este cliente.', candidates });
+    return jsonResponse(res, 200, {
+      ok: false,
+      reason: 'No se encontró logo público para este cliente.',
+      candidates,
+    });
   } catch (e) {
     console.error('client-logo error:', e);
     return errorResponse(res, 500, e.message || 'Error buscando logo', String(e));

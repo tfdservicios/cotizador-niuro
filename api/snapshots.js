@@ -15,8 +15,12 @@ import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
 
 const MAX_SNAPSHOTS = 10;
 
-function indexKey(id) { return `snapshot_idx:${id}`; }
-function dataKey(id, ts) { return `snapshot:${id}:${ts}`; }
+function indexKey(id) {
+  return `snapshot_idx:${id}`;
+}
+function dataKey(id, ts) {
+  return `snapshot:${id}:${ts}`;
+}
 
 async function getIndex(id) {
   return (await getSetting(indexKey(id))) || [];
@@ -71,7 +75,7 @@ export default async function handler(req, res) {
     if (req.method === 'DELETE') {
       if (!snapshotKey) return errorResponse(res, 400, 'Falta el parámetro `key`.');
       let idx = await getIndex(id);
-      idx = idx.filter(e => e.key !== snapshotKey);
+      idx = idx.filter((e) => e.key !== snapshotKey);
       await saveSettingTracked(indexKey(id), idx);
       return jsonResponse(res, 200, { ok: true });
     }

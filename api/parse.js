@@ -1,4 +1,13 @@
-import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_FAST, MODEL_DEEP, getVoiceRules } from './_lib/llm.js';
+import {
+  callLLM,
+  jsonResponse,
+  errorResponse,
+  readBody,
+  NIURO_VOICE,
+  MODEL_FAST,
+  MODEL_DEEP,
+  getVoiceRules,
+} from './_lib/llm.js';
 import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
 
 /* Prompts por step. Cada uno explica qué se espera, cómo manejar
@@ -48,7 +57,8 @@ Devuelve {"valid": true, "value": "...", "isEmpty": bool, "preview": "primeros 1
 };
 
 // Detecta si el user está delegando a la transcripción
-const TRANSCRIPT_REF_RE = /\b(transcrip(?:c?ion|t)|ah[ií]\s+(?:lo|est[áa])|ya\s+(?:lo|te lo)\s+dije|m[íi]ralo|b[uú]sca(?:lo|la)|en\s+lo\s+que\s+te\s+pas[eé])\b/i;
+const TRANSCRIPT_REF_RE =
+  /\b(transcrip(?:c?ion|t)|ah[ií]\s+(?:lo|est[áa])|ya\s+(?:lo|te lo)\s+dije|m[íi]ralo|b[uú]sca(?:lo|la)|en\s+lo\s+que\s+te\s+pas[eé])\b/i;
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return errorResponse(res, 405, 'Method not allowed');
