@@ -3,7 +3,7 @@
    Ruta: 'analytics'
    Exporta: window.NiuroAnalytics */
 
-const { useState, useMemo, useRef } = React;
+const { useState, useMemo } = React;
 
 const CLOSE_PROB = {
   draft: 10, sent: 30, 'in-review': 50,
@@ -21,12 +21,10 @@ const WEEK = 7 * DAY;
 function monthLabel(d) {
   return new Date(d).toLocaleDateString('es', { month: 'short' });
 }
-
 function weekLabel(d) {
   const dt = new Date(d);
   return `${dt.getDate()} ${dt.toLocaleDateString('es', { month: 'short' })}`;
 }
-
 function lastNMonths(n) {
   const result = [];
   const now = new Date();
@@ -38,7 +36,6 @@ function lastNMonths(n) {
   }
   return result;
 }
-
 function lastNWeeks(n) {
   const result = [];
   const now = Date.now();
@@ -50,102 +47,117 @@ function lastNWeeks(n) {
   return result;
 }
 
-// ============================================================
-// Funnel con conversión entre etapas
-// ============================================================
-function FunnelWithConversion({ stages }) {
-  // Mostrar solo etapas con count > 0; si todas son 0, mostrar las 4 del pipeline activo
-  const withData = stages.filter(s => s.count > 0);
-  const displayStages = withData.length > 0
-    ? withData
-    : stages.filter(s => ['draft', 'sent', 'in-review', 'negotiation'].includes(s.key));
-
-  const max = Math.max(...displayStages.map(s => s.count), 1);
-
-  if (withData.length === 0) {
-    return <div className="analytics-empty">Sin propuestas en el pipeline para este período.</div>;
-  }
-
-  return (
-    <div className="funnel-chart">
-      {displayStages.map((s, i) => {
-        const prev = displayStages[i - 1];
-        // Solo mostrar conversión entre etapas de avance (no hacia lost)
-        const convRate = prev && prev.count > 0 && s.key !== 'lost' && i > 0
-          ? Math.round((s.count / prev.count) * 100)
-          : null;
-
-        return (
-          <React.Fragment key={s.key}>
-            {convRate != null && (
-              <div className="funnel-conv">
-                <span className="funnel-conv-arrow">↓</span>
-                <span className="funnel-conv-rate">{convRate}% avanzaron</span>
-              </div>
-            )}
-            <div className="funnel-row">
-              <span className="funnel-label">{s.label}</span>
-              <div className="funnel-bar-wrap">
-                <div
-                  className="funnel-bar"
-                  style={{
-                    width: `${Math.max((s.count / max) * 100, 4)}%`,
-                    background: s.color,
-                  }}
-                />
-              </div>
-              <span className="funnel-count">{s.count}</span>
-            </div>
-          </React.Fragment>
-        );
-      })}
-    </div>
-  );
-}
-
-// ============================================================
-// Bar chart responsivo con tooltip hover
-// ============================================================
-function MonthlyBars({ data, height = 100 }) {
+// ─────────────────────────────────────────────────────────────────
+// CHART — viewBox fijo 480×150, barras proporcionales. Sin el bug
+// de escalar un viewBox de 28px al 100% del ancho del contenedor.
+// ─────────────────────────────────────────────────────────────────
+function RevenueChart({ data, title }) {
   const [tooltip, setTooltip] = useState(null);
-  const max = Math.max(...data.map(d => d.value), 1);
 
-  const barW = 28;
-  const gap = 10;
-  const totalW = Math.max(data.length * (barW + gap) - gap, 1);
-  const svgH = height + 28;
+  const VW = 480, VH = 150;
+  const PAD = { t: 24, b: 30, l: 4, r: 4 };
+  const IW = VW - PAD.l - PAD.r;
+  const IH = VH - PAD.t - PAD.b;
+
+  const n = data.length || 1;
+  const max = Math.max(...data.map(d => d.value), 1);
+  const step = IW / n;
+  const barW = Math.min(step * 0.55, 52);
+
+  // Area path para el gradiente bajo la línea
+  const pts = data.map((d, i) => ({
+    x: PAD.l + i * step + step / 2,
+    y: PAD.t + IH - (d.value / max) * IH,
+  }));
+
+  const linePath = pts.length > 1
+    ? `M ${pts.map(p => `${p.x},${p.y}`).join(' L ')}`
+    : null;
+
+  const areaPath = pts.length > 1
+    ? `M ${pts[0].x},${pts[0].y} ${pts.slice(1).map(p => `L ${p.x},${p.y}`).join(' ')} L ${pts[pts.length - 1].x},${PAD.t + IH} L ${pts[0].x},${PAD.t + IH} Z`
+    : null;
+
+  const gradId = 'rcg';
 
   return (
-    <div className="monthly-bars-wrap" style={{ position: 'relative' }}>
+    <div className="ac-chart-wrap">
+      {tooltip && (
+        <div
+          className="ac-tooltip"
+          style={{ left: `${((tooltip.i * step + step / 2) / VW) * 100}%` }}
+        >
+          <div className="ac-tooltip-period">{tooltip.label}</div>
+          <div className="ac-tooltip-val">{tooltip.display}</div>
+        </div>
+      )}
       <svg
-        viewBox={`0 0 ${totalW} ${svgH}`}
+        viewBox={`0 0 ${VW} ${VH}`}
         width="100%"
         preserveAspectRatio="xMidYMid meet"
-        style={{ overflow: 'visible', display: 'block' }}
+        style={{ display: 'block', overflow: 'visible' }}
         onMouseLeave={() => setTooltip(null)}
       >
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--niuro-cobalt)" stopOpacity="0.14" />
+            <stop offset="90%" stopColor="var(--niuro-cobalt)" stopOpacity="0.01" />
+          </linearGradient>
+        </defs>
+
+        {/* Area fill */}
+        {areaPath && <path d={areaPath} fill={`url(#${gradId})`} />}
+
+        {/* Trend line */}
+        {linePath && (
+          <path
+            d={linePath}
+            fill="none"
+            stroke="var(--niuro-cobalt)"
+            strokeWidth="1.5"
+            strokeOpacity="0.3"
+            strokeLinejoin="round"
+          />
+        )}
+
+        {/* Bars + labels */}
         {data.map((d, i) => {
-          const h = Math.max((d.value / max) * height, d.value > 0 ? 4 : 0);
-          const x = i * (barW + gap);
-          const isHovered = tooltip?.i === i;
+          const bh = Math.max((d.value / max) * IH, d.value > 0 ? 3 : 0);
+          const bx = PAD.l + i * step + step / 2 - barW / 2;
+          const by = PAD.t + IH - bh;
+          const cx = PAD.l + i * step + step / 2;
+          const isHov = tooltip?.i === i;
+
           return (
             <g
               key={d.label}
               onMouseEnter={() => d.value > 0 && setTooltip({ label: d.label, display: d.displayValue, i })}
               style={{ cursor: d.value > 0 ? 'pointer' : 'default' }}
             >
-              {/* Invisible hit area */}
-              <rect x={x} y={0} width={barW} height={height} fill="transparent" />
+              {/* Hit area */}
+              <rect x={bx} y={PAD.t} width={barW} height={IH} fill="transparent" />
               {/* Bar */}
               <rect
-                x={x} y={height - h}
-                width={barW} height={Math.max(h, 2)}
-                rx="3"
-                fill={isHovered ? 'var(--niuro-navy)' : 'var(--niuro-cobalt)'}
-                fillOpacity={d.value > 0 ? (isHovered ? 0.9 : 0.72) : 0.1}
+                x={bx} y={by}
+                width={barW} height={Math.max(bh, 2)}
+                rx="4"
+                fill={isHov ? 'var(--niuro-navy)' : 'var(--niuro-cobalt)'}
+                fillOpacity={d.value > 0 ? (isHov ? 0.85 : 0.65) : 0.08}
               />
+              {/* Value label above bar */}
+              {d.value > 0 && (
+                <text
+                  x={cx} y={by - 5}
+                  textAnchor="middle"
+                  fontSize="9"
+                  fill="var(--niuro-warm-gray)"
+                  fontFamily="var(--font-mono)"
+                  fontWeight="600"
+                >{d.displayValue}</text>
+              )}
+              {/* X axis label */}
               <text
-                x={x + barW / 2} y={height + 18}
+                x={cx} y={VH - 4}
                 textAnchor="middle"
                 fontSize="9"
                 fill="var(--niuro-warm-gray)"
@@ -154,27 +166,77 @@ function MonthlyBars({ data, height = 100 }) {
             </g>
           );
         })}
+
+        {/* Baseline */}
+        <line
+          x1={PAD.l} y1={PAD.t + IH}
+          x2={VW - PAD.r} y2={PAD.t + IH}
+          stroke="var(--niuro-light-warm-gray)"
+          strokeWidth="1"
+        />
       </svg>
-      {tooltip && (
-        <div
-          className="chart-tooltip"
-          style={{ left: `${((tooltip.i * (barW + gap) + barW / 2) / totalW) * 100}%` }}
-        >
-          <div className="chart-tooltip-label">{tooltip.label}</div>
-          <div className="chart-tooltip-value">{tooltip.display}</div>
-        </div>
-      )}
     </div>
   );
 }
 
-// ============================================================
-// Card: Staff Aug vs Sprint
-// ============================================================
-function ByModeCard({ proposals, FX }) {
+// ─────────────────────────────────────────────────────────────────
+// FUNNEL — barras con dot de color + badge de conversión
+// ─────────────────────────────────────────────────────────────────
+function FunnelChart({ stages }) {
+  const active = stages.filter(s => s.count > 0);
+  const display = active.length > 0
+    ? active
+    : stages.filter(s => ['draft', 'sent', 'in-review', 'negotiation'].includes(s.key));
+
+  const max = Math.max(...display.map(s => s.count), 1);
+
+  if (active.length === 0) {
+    return (
+      <div className="ac-empty-inline">Sin propuestas en pipeline para este período.</div>
+    );
+  }
+
+  return (
+    <div className="ac-funnel">
+      {display.map((s, i) => {
+        const prev = display[i - 1];
+        const conv = prev && prev.count > 0 && s.key !== 'lost' && i > 0
+          ? Math.round((s.count / prev.count) * 100)
+          : null;
+        const pct = Math.max((s.count / max) * 100, 4);
+
+        return (
+          <React.Fragment key={s.key}>
+            {conv != null && (
+              <div className="ac-funnel-conv">
+                <span className="ac-funnel-conv-badge">{conv}% →</span>
+              </div>
+            )}
+            <div className="ac-funnel-row">
+              <span className="ac-funnel-dot" style={{ background: s.color }} />
+              <span className="ac-funnel-name">{s.label}</span>
+              <div className="ac-funnel-track">
+                <div
+                  className="ac-funnel-fill"
+                  style={{ width: `${pct}%`, background: s.color }}
+                />
+              </div>
+              <span className="ac-funnel-n">{s.count}</span>
+            </div>
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────
+// MODE SPLIT — barra dividida + datos por modalidad
+// ─────────────────────────────────────────────────────────────────
+function ModeSplit({ proposals, FX }) {
   const modes = [
     { key: 'staff-aug', label: 'Staff Aug', color: 'var(--niuro-cobalt)' },
-    { key: 'sprint', label: 'Sprint', color: '#D97706' },
+    { key: 'sprint',    label: 'Sprint',    color: '#D97706' },
   ];
 
   const stats = useMemo(() => {
@@ -186,92 +248,65 @@ function ByModeCard({ proposals, FX }) {
       const lost = ps.filter(p => p.status === 'lost').length;
       const closed = signed + lost;
       const winRate = closed > 0 ? Math.round((signed / closed) * 100) : null;
-      const pct = Math.round((ps.length / total) * 100);
+      const pct = total > 0 ? Math.round((ps.length / total) * 100) : 0;
       return { ...m, count: ps.length, totalUSD, winRate, pct };
     });
   }, [proposals, FX]);
 
   if (proposals.length === 0) {
-    return <div className="analytics-empty">Sin propuestas en este período.</div>;
+    return <div className="ac-empty-inline">Sin datos en este período.</div>;
+  }
+
+  const hasAny = stats.some(s => s.count > 0);
+  if (!hasAny) {
+    return <div className="ac-empty-inline">Sin datos de modalidad.</div>;
   }
 
   return (
-    <div className="mode-card">
-      {stats.map(s => (
-        <div key={s.key} className="mode-card-row">
-          <div className="mode-card-meta">
-            <span className="mode-card-dot" style={{ background: s.color }} />
-            <span className="mode-card-label">{s.label}</span>
-            <span className="mode-card-pct">{s.pct}%</span>
+    <div className="ac-mode">
+      {/* Barra dividida */}
+      <div className="ac-mode-splitbar">
+        {stats.map(s => (
+          <div
+            key={s.key}
+            className="ac-mode-seg"
+            style={{ width: `${s.pct}%`, background: s.color }}
+          />
+        ))}
+      </div>
+
+      {/* Filas */}
+      {stats.map((s, i) => {
+        const wc = s.winRate == null ? '' : s.winRate >= 60 ? 'good' : s.winRate >= 30 ? 'mid' : 'low';
+        return (
+          <div key={s.key} className={`ac-mode-row${i < stats.length - 1 ? ' ac-mode-row-sep' : ''}`}>
+            <div className="ac-mode-row-top">
+              <div className="ac-mode-row-left">
+                <span className="ac-mode-dot" style={{ background: s.color }} />
+                <span className="ac-mode-name">{s.label}</span>
+              </div>
+              <span className="ac-mode-pct">{s.pct}%</span>
+            </div>
+            <div className="ac-mode-stats">
+              <span className="ac-mode-stat"><strong>{s.count}</strong> props</span>
+              <span className="ac-mode-stat mono">{s.totalUSD > 0 ? FX?.formatUSD(s.totalUSD) : '—'}</span>
+              {s.winRate != null
+                ? <span className={`win-rate-pill ${wc}`}>{s.winRate}% win</span>
+                : <span className="ac-mode-stat">sin cierres</span>}
+            </div>
           </div>
-          <div className="mode-card-bar-wrap">
-            <div
-              className="mode-card-bar"
-              style={{ width: `${s.pct}%`, background: s.color }}
-            />
-          </div>
-          <div className="mode-card-numbers">
-            <span className="mode-card-count">{s.count} prop.</span>
-            <span className="mode-card-value" style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>
-              {s.totalUSD > 0 ? FX?.formatUSD(s.totalUSD) : '—'}
-            </span>
-            {s.winRate != null ? (
-              <span className={`win-rate-pill ${s.winRate >= 50 ? 'good' : s.winRate >= 25 ? 'mid' : 'low'}`}>
-                {s.winRate}% win
-              </span>
-            ) : <span className="mode-card-no-data">—</span>}
-          </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
 
-// ============================================================
-// Distribución de estados
-// ============================================================
-function StatusDistribution({ filtered }) {
-  const Labels = window.STATUS_LABELS || {};
-  const total = filtered.length || 1;
-  const counts = {};
-  filtered.forEach(p => { counts[p.status] = (counts[p.status] || 0) + 1; });
-
-  const bars = Object.entries(counts)
-    .sort((a, b) => b[1] - a[1])
-    .map(([k, v]) => ({
-      key: k, label: Labels[k] || k, count: v,
-      pct: Math.round((v / total) * 100),
-      color: STATUS_COLORS_CHART[k] || '#9CA3AF',
-    }));
-
-  return (
-    <div className="status-dist">
-      {bars.map(b => (
-        <div key={b.key} className="status-dist-row">
-          <span className="status-dist-label">{b.label}</span>
-          <div className="status-dist-bar-wrap">
-            <div className="status-dist-bar" style={{ width: `${b.pct}%`, background: b.color }} />
-          </div>
-          <span className="status-dist-pct">{b.pct}%</span>
-          <span className="status-dist-count">({b.count})</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-// ============================================================
-// Por autor
-// ============================================================
-function ByAuthorTable({ proposals, FX, period }) {
-  const filtered = useMemo(() => {
-    if (period === 'all') return proposals;
-    const cutoff = Date.now() - parseInt(period) * DAY;
-    return proposals.filter(p => new Date(p.updatedAt || p.createdAt || 0).getTime() > cutoff);
-  }, [proposals, period]);
-
+// ─────────────────────────────────────────────────────────────────
+// AUTHOR TABLE — ranking con barra de valor relativa
+// ─────────────────────────────────────────────────────────────────
+function AuthorTable({ proposals, FX }) {
   const authorMap = {};
-  filtered.forEach(p => {
+  proposals.forEach(p => {
     const a = p.owner || 'Anónimo';
     if (!authorMap[a]) authorMap[a] = { name: a, count: 0, totalUSD: 0, signed: 0, lost: 0 };
     authorMap[a].count++;
@@ -281,43 +316,51 @@ function ByAuthorTable({ proposals, FX, period }) {
   });
 
   const rows = Object.values(authorMap).sort((a, b) => b.totalUSD - a.totalUSD);
+  const maxUSD = Math.max(...rows.map(r => r.totalUSD), 1);
 
   if (rows.length === 0) {
-    return <div className="analytics-empty">Sin propuestas en este período.</div>;
+    return <div className="ac-empty-inline">Sin propuestas en este período.</div>;
   }
 
   return (
-    <table className="author-table">
+    <table className="ac-author-table">
       <thead>
         <tr>
-          <th>Autor</th>
-          <th style={{ textAlign: 'right' }}>Propuestas</th>
-          <th style={{ textAlign: 'right' }}>Total USD</th>
-          <th style={{ textAlign: 'right' }}>Firmadas</th>
-          <th style={{ textAlign: 'right' }}>Win %</th>
+          <th className="ac-th ac-th-rank">#</th>
+          <th className="ac-th">Autor</th>
+          <th className="ac-th ac-th-r">Props</th>
+          <th className="ac-th ac-th-r">Valor</th>
+          <th className="ac-th ac-th-r">Win</th>
         </tr>
       </thead>
       <tbody>
-        {rows.map(r => {
+        {rows.map((r, i) => {
           const closed = r.signed + r.lost;
           const winRate = closed > 0 ? Math.round((r.signed / closed) * 100) : null;
+          const wc = winRate == null ? '' : winRate >= 60 ? 'good' : winRate >= 30 ? 'mid' : 'low';
+          const barPct = Math.round((r.totalUSD / maxUSD) * 64);
           return (
             <tr key={r.name}>
-              <td>
-                <div className="author-name-cell">
-                  <div className="author-avatar">{r.name.charAt(0).toUpperCase()}</div>
-                  {r.name}
+              <td className="ac-td ac-td-rank">
+                <span className="ac-rank-num">{String(i + 1).padStart(2, '0')}</span>
+              </td>
+              <td className="ac-td">
+                <div className="ac-author-cell">
+                  <div className="ac-author-avatar">{r.name.charAt(0).toUpperCase()}</div>
+                  <span className="ac-author-name">{r.name}</span>
                 </div>
               </td>
-              <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{r.count}</td>
-              <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontFamily: 'var(--font-mono)', fontSize: 12 }}>
-                {FX?.formatUSD(r.totalUSD) || '—'}
+              <td className="ac-td ac-td-r ac-mono">{r.count}</td>
+              <td className="ac-td ac-td-r">
+                <div className="ac-value-cell">
+                  <div className="ac-value-bar" style={{ width: barPct + 'px' }} />
+                  <span className="ac-mono">{FX?.formatUSD(r.totalUSD) || '—'}</span>
+                </div>
               </td>
-              <td style={{ textAlign: 'right' }}>{r.signed}</td>
-              <td style={{ textAlign: 'right' }}>
-                {winRate != null ? (
-                  <span className={`win-rate-pill ${winRate >= 50 ? 'good' : winRate >= 25 ? 'mid' : 'low'}`}>{winRate}%</span>
-                ) : '—'}
+              <td className="ac-td ac-td-r">
+                {winRate != null
+                  ? <span className={`win-rate-pill ${wc}`}>{winRate}%</span>
+                  : <span className="ac-na">—</span>}
               </td>
             </tr>
           );
@@ -327,9 +370,9 @@ function ByAuthorTable({ proposals, FX, period }) {
   );
 }
 
-// ============================================================
-// ANALYTICS VIEW
-// ============================================================
+// ─────────────────────────────────────────────────────────────────
+// ANALYTICS — vista principal
+// ─────────────────────────────────────────────────────────────────
 function Analytics({ proposals, setRoute }) {
   const { Ico } = window.NiuroUI;
   const FX = window.NiuroFX;
@@ -355,11 +398,9 @@ function Analytics({ proposals, setRoute }) {
 
   const active = useMemo(() => filtered.filter(p => p.status !== 'archived'), [filtered]);
 
-  // Resumen
+  // Summary metrics
   const summary = useMemo(() => {
-    const total = active.length;
     const pipeline = active.filter(p => ['draft', 'sent', 'in-review', 'negotiation'].includes(p.status));
-    const pipelineCount = pipeline.length;
     const signed = active.filter(p => p.status === 'signed').length;
     const lost = active.filter(p => p.status === 'lost').length;
     const closed = signed + lost;
@@ -368,13 +409,15 @@ function Analytics({ proposals, setRoute }) {
     const forecast = pipeline.reduce((acc, p) => {
       return acc + (FX?.proposalToUSD(p) || 0) * (CLOSE_PROB[p.status] || 10) / 100;
     }, 0);
-    return { total, pipelineCount, signed, lost, winRate, totalUSD, forecast };
+    const avgDeal = signed > 0
+      ? active.filter(p => p.status === 'signed').reduce((a, p) => a + (FX?.proposalToUSD(p) || 0), 0) / signed
+      : null;
+    return { total: active.length, pipelineCount: pipeline.length, signed, lost, winRate, totalUSD, forecast, avgDeal };
   }, [active, FX]);
 
   // Funnel stages
   const funnelStages = useMemo(() => {
-    const stagesOrder = ['draft', 'sent', 'in-review', 'negotiation', 'signed', 'lost'];
-    return stagesOrder.map(k => ({
+    return ['draft', 'sent', 'in-review', 'negotiation', 'signed', 'lost'].map(k => ({
       key: k,
       label: Labels[k] || k,
       count: active.filter(p => p.status === k).length,
@@ -382,9 +425,9 @@ function Analytics({ proposals, setRoute }) {
     }));
   }, [active, Labels]);
 
-  // Revenue por período (semanal o mensual según período activo)
-  const { buckets, chartTitle } = useMemo(() => {
-    let buckets, chartTitle;
+  // Chart data respetando el período
+  const { chartData, chartTitle } = useMemo(() => {
+    let buckets, title;
     if (period === '30') {
       const weeks = lastNWeeks(4);
       buckets = weeks.map(w => {
@@ -393,7 +436,7 @@ function Analytics({ proposals, setRoute }) {
           .reduce((acc, p) => acc + (FX?.proposalToUSD(p) || 0), 0);
         return { label: w.label, value, displayValue: FX?.formatUSD(value) || '$0' };
       });
-      chartTitle = 'Últimas 4 semanas · USD';
+      title = 'Últimas 4 semanas · USD';
     } else {
       const n = period === '90' ? 3 : period === '180' ? 6 : 12;
       const months = lastNMonths(n);
@@ -403,24 +446,54 @@ function Analytics({ proposals, setRoute }) {
           .reduce((acc, p) => acc + (FX?.proposalToUSD(p) || 0), 0);
         return { label: m.label, value, displayValue: FX?.formatUSD(value) || '$0' };
       });
-      chartTitle = n === 3 ? 'Últimos 3 meses · USD' : n === 6 ? 'Últimos 6 meses · USD' : 'Últimos 12 meses · USD';
+      title = n === 3 ? 'Últimos 3 meses' : n === 6 ? 'Últimos 6 meses' : 'Últimos 12 meses';
     }
-    return { buckets, chartTitle };
+    return { chartData: buckets, chartTitle: title };
   }, [proposals, FX, period]);
 
-  // ¿Hay variedad de estados para mostrar distribución?
-  const statusVariety = funnelStages.filter(s => s.count > 0).length > 1;
-  const periodLabel = periodOptions.find(o => o.value === period)?.label || '';
+  const winRateClass = summary.winRate == null ? '' : summary.winRate >= 50 ? 'pos' : summary.winRate >= 25 ? 'warn' : 'neg';
+
+  // Empty state total
+  if (proposals.length === 0) {
+    return (
+      <div className="analytics-view">
+        <div className="ac-header">
+          <div className="ac-header-left">
+            <button className="btn btn-ghost" onClick={() => setRoute({ name: 'dashboard' })}>
+              <Ico.ArrowLeft /> Workspace
+            </button>
+            <div>
+              <div className="eyebrow-line">workspace · métricas</div>
+              <h1 className="analytics-title">Analíticas</h1>
+            </div>
+          </div>
+        </div>
+        <div className="ac-fullpage-empty">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+            <rect x="6" y="28" width="8" height="14" rx="2" fill="currentColor" opacity="0.15"/>
+            <rect x="20" y="18" width="8" height="24" rx="2" fill="currentColor" opacity="0.25"/>
+            <rect x="34" y="10" width="8" height="32" rx="2" fill="currentColor" opacity="0.12"/>
+          </svg>
+          <h3>Sin propuestas todavía</h3>
+          <p>Creá tu primera propuesta para empezar a ver métricas del pipeline.</p>
+          <button className="btn btn-primary" onClick={() => setRoute({ name: 'builder' })}>
+            Crear propuesta
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="analytics-view">
-      {/* Header */}
-      <div className="analytics-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <button className="btn btn-ghost" onClick={() => setRoute({ name: 'dashboard' })} title="Volver al workspace">
+
+      {/* ── Header ── */}
+      <div className="ac-header">
+        <div className="ac-header-left">
+          <button className="btn btn-ghost" onClick={() => setRoute({ name: 'dashboard' })}>
             <Ico.ArrowLeft /> Workspace
           </button>
-          <div className="analytics-title-block">
+          <div>
             <div className="eyebrow-line">workspace · métricas</div>
             <h1 className="analytics-title">Analíticas</h1>
           </div>
@@ -429,126 +502,99 @@ function Analytics({ proposals, setRoute }) {
           {periodOptions.map(opt => (
             <button
               key={opt.value}
-              className={`period-btn ${period === opt.value ? 'active' : ''}`}
+              className={`period-btn${period === opt.value ? ' active' : ''}`}
               onClick={() => setPeriod(opt.value)}
-            >
-              {opt.label}
-            </button>
+            >{opt.label}</button>
           ))}
         </div>
       </div>
 
-      {/* Summary row + período */}
-      <div className="analytics-summary-wrap">
-        <div className="analytics-summary-row">
-          <div className="analytics-summary-item">
-            <div className="analytics-summary-value">{summary.total}</div>
-            <div className="analytics-summary-label">Total</div>
-          </div>
-          <div className="analytics-summary-sep" />
-          <div className="analytics-summary-item">
-            <div className="analytics-summary-value">{summary.pipelineCount}</div>
-            <div className="analytics-summary-label">En pipeline</div>
-          </div>
-          <div className="analytics-summary-sep" />
-          <div className="analytics-summary-item">
-            <div className="analytics-summary-value" style={{ fontSize: 17, fontFamily: 'var(--font-mono)' }}>
-              {summary.forecast > 0 ? FX?.formatUSD(summary.forecast) : '—'}
-            </div>
-            <div className="analytics-summary-label">Forecast</div>
-          </div>
-          <div className="analytics-summary-sep" />
-          <div className="analytics-summary-item">
-            <div className="analytics-summary-value" style={{ color: '#059669' }}>{summary.signed}</div>
-            <div className="analytics-summary-label">Firmadas</div>
-          </div>
-          <div className="analytics-summary-sep" />
-          <div className="analytics-summary-item">
-            <div className="analytics-summary-value" style={{ color: '#DC2626' }}>{summary.lost}</div>
-            <div className="analytics-summary-label">Perdidas</div>
-          </div>
-          <div className="analytics-summary-sep" />
-          <div className="analytics-summary-item">
-            <div className="analytics-summary-value">
-              {summary.winRate != null ? `${summary.winRate}%` : '—'}
-            </div>
-            <div className="analytics-summary-label">Win rate</div>
-          </div>
-          <div className="analytics-summary-sep" />
-          <div className="analytics-summary-item">
-            <div className="analytics-summary-value" style={{ fontSize: 17, fontFamily: 'var(--font-mono)' }}>
-              {FX?.formatUSD(summary.totalUSD) || '—'}
-            </div>
-            <div className="analytics-summary-label">Valor total</div>
-          </div>
+      {/* ── KPI strip ── */}
+      <div className="ac-kpi-strip">
+        <div className="ac-kpi">
+          <div className="ac-kpi-label">Total</div>
+          <div className="ac-kpi-value">{summary.total}</div>
+          <div className="ac-kpi-sub">propuestas</div>
         </div>
-        <div className="analytics-summary-period-label">Período: {periodLabel}</div>
+        <div className="ac-kpi-sep" />
+        <div className="ac-kpi">
+          <div className="ac-kpi-label">Pipeline</div>
+          <div className="ac-kpi-value ac-kpi-mono">{FX?.formatUSD(summary.totalUSD) || '—'}</div>
+          <div className="ac-kpi-sub">{summary.pipelineCount} activas</div>
+        </div>
+        <div className="ac-kpi-sep" />
+        <div className="ac-kpi">
+          <div className="ac-kpi-label">Forecast</div>
+          <div className="ac-kpi-value ac-kpi-mono">{FX?.formatUSD(summary.forecast) || '—'}</div>
+          <div className="ac-kpi-sub">ponderado</div>
+        </div>
+        <div className="ac-kpi-sep" />
+        <div className="ac-kpi">
+          <div className="ac-kpi-label">Win rate</div>
+          <div className={`ac-kpi-value ac-kpi-${winRateClass || 'neutral'}`}>
+            {summary.winRate != null ? `${summary.winRate}%` : '—'}
+          </div>
+          <div className="ac-kpi-sub">{summary.signed} firmadas</div>
+        </div>
+        <div className="ac-kpi-sep" />
+        <div className="ac-kpi">
+          <div className="ac-kpi-label">Deal promedio</div>
+          <div className="ac-kpi-value ac-kpi-mono">
+            {summary.avgDeal ? FX?.formatUSD(summary.avgDeal) : '—'}
+          </div>
+          <div className="ac-kpi-sub">firmadas</div>
+        </div>
+      </div>
+      <div className="ac-period-label">
+        Período: {periodOptions.find(o => o.value === period)?.label}
       </div>
 
-      {/* Empty state */}
-      {active.length === 0 ? (
-        <div className="analytics-empty-state">
-          <svg width="52" height="44" viewBox="0 0 52 44" fill="none" style={{ color: 'var(--niuro-warm-gray)' }}>
-            <rect x="2" y="30" width="10" height="12" rx="2" fill="currentColor" opacity="0.2"/>
-            <rect x="15" y="20" width="10" height="22" rx="2" fill="currentColor" opacity="0.2"/>
-            <rect x="28" y="8" width="10" height="34" rx="2" fill="currentColor" opacity="0.2"/>
-            <rect x="41" y="24" width="9" height="18" rx="2" fill="currentColor" opacity="0.2"/>
-          </svg>
-          <p>Sin propuestas en este período</p>
-          {period !== 'all' && (
-            <button className="btn btn-ghost" onClick={() => setPeriod('all')}>Ver todas las propuestas</button>
-          )}
+      {/* ── Grid principal: chart + funnel ── */}
+      <div className="ac-grid-main">
+
+        {/* Gráfico de volumen */}
+        <div className="ac-card">
+          <div className="ac-card-head">
+            <div className="ac-card-title">Volumen mensual</div>
+            <div className="ac-card-sub">{chartTitle} · USD</div>
+          </div>
+          <RevenueChart data={chartData} />
         </div>
-      ) : (
-        <div className="analytics-grid">
-          {/* Funnel + conversión */}
-          <div className="analytics-card analytics-card-funnel">
-            <div className="analytics-card-header">
-              <div className="analytics-card-title">Funnel de pipeline</div>
-              <div className="analytics-card-sub">{active.length} propuesta{active.length !== 1 ? 's' : ''} en período</div>
-            </div>
-            <FunnelWithConversion stages={funnelStages} />
-          </div>
 
-          {/* Revenue por período (responsivo) */}
-          <div className="analytics-card analytics-card-monthly">
-            <div className="analytics-card-header">
-              <div className="analytics-card-title">Valor creado</div>
-              <div className="analytics-card-sub">{chartTitle}</div>
-            </div>
-            <MonthlyBars data={buckets} height={100} />
+        {/* Funnel */}
+        <div className="ac-card">
+          <div className="ac-card-head">
+            <div className="ac-card-title">Embudo</div>
+            <div className="ac-card-sub">Pipeline activo · período</div>
           </div>
-
-          {/* Staff Aug vs Sprint */}
-          <div className="analytics-card analytics-card-mode">
-            <div className="analytics-card-header">
-              <div className="analytics-card-title">Staff Aug vs Sprint</div>
-              <div className="analytics-card-sub">Distribución del pipeline</div>
-            </div>
-            <ByModeCard proposals={active} FX={FX} />
-          </div>
-
-          {/* Distribución por estado — solo si hay > 1 estado distinto */}
-          {statusVariety && (
-            <div className="analytics-card analytics-card-dist">
-              <div className="analytics-card-header">
-                <div className="analytics-card-title">Por estado</div>
-                <div className="analytics-card-sub">{active.length} propuestas activas</div>
-              </div>
-              <StatusDistribution filtered={active} />
-            </div>
-          )}
-
-          {/* Por autor (full width) */}
-          <div className={`analytics-card analytics-card-authors${!statusVariety ? ' analytics-card-authors-wide' : ''}`}>
-            <div className="analytics-card-header">
-              <div className="analytics-card-title">Por autor</div>
-              <div className="analytics-card-sub">Rendimiento individual</div>
-            </div>
-            <ByAuthorTable proposals={proposals} FX={FX} period={period} />
-          </div>
+          <FunnelChart stages={funnelStages} />
         </div>
-      )}
+
+      </div>
+
+      {/* ── Grid inferior: modalidad + autores ── */}
+      <div className="ac-grid-bottom">
+
+        {/* Staff Aug vs Sprint */}
+        <div className="ac-card">
+          <div className="ac-card-head">
+            <div className="ac-card-title">Modalidad</div>
+            <div className="ac-card-sub">Staff Aug vs Sprint</div>
+          </div>
+          <ModeSplit proposals={active} FX={FX} />
+        </div>
+
+        {/* Por autor */}
+        <div className="ac-card ac-card-overflow">
+          <div className="ac-card-head">
+            <div className="ac-card-title">Por autor</div>
+            <div className="ac-card-sub">Rendimiento en el período</div>
+          </div>
+          <AuthorTable proposals={active} FX={FX} />
+        </div>
+
+      </div>
+
     </div>
   );
 }

@@ -253,7 +253,7 @@ function App() {
       ? <window.NiuroAnalytics proposals={proposals} setRoute={routedSetRoute} />
       : <div style={{ padding: 40, color: 'var(--niuro-warm-gray)' }}>Cargando analíticas…</div>;
   } else if (route.name === 'team') {
-    screen = <window.NiuroTeam proposals={proposals} />;
+    screen = <window.NiuroTeam proposals={proposals} setRoute={routedSetRoute} />;
   } else if (route.name === 'settings') {
     screen = <window.NiuroSettings />;
   } else if (route.name === 'builder' && draft) {

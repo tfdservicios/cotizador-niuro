@@ -292,79 +292,316 @@ function CssViewerModal({ mode, onClose }) {
 }
 
 // ============================================================
-// Team tab — derivado de propuestas reales
+// Team v3 — Diseño limpio al nivel Linear / Stripe
 // ============================================================
-function Team({ proposals }) {
-  const { Ico } = window.NiuroUI;
 
-  const members = useMemo(() => {
+const CLOSE_PROB_TEAM = { draft: 10, sent: 30, 'in-review': 50, negotiation: 70, signed: 100, lost: 0, archived: 0 };
+const STATUS_COLORS_TEAM = { draft: '#D97706', sent: '#2563EB', 'in-review': '#4338CA', negotiation: '#7C3AED', signed: '#059669', lost: '#DC2626' };
+const MEMBER_COLORS = ['#3B5FE5', '#0891B2', '#059669', '#7C3AED', '#B8870E', '#DC2626'];
+const PIPELINE_STATUSES = ['draft', 'sent', 'in-review', 'negotiation'];
+const TEAM_DAY = 86400000;
+
+function teamRelDate(iso) {
+  if (!iso) return '';
+  const diff = Date.now() - new Date(iso).getTime();
+  if (Number.isNaN(diff)) return '';
+  if (diff < 60000) return 'ahora';
+  if (diff < 3600000) return `hace ${Math.round(diff / 60000)} min`;
+  if (diff < 86400000) return `hace ${Math.round(diff / 3600000)} h`;
+  if (diff < 7 * 86400000) return `hace ${Math.round(diff / 86400000)} d`;
+  return new Date(iso).toLocaleDateString('es', { day: 'numeric', month: 'short' });
+}
+
+// ── MemberCard v3 ─────────────────────────────────────────────
+function MemberCard({ member: m, color, expanded, onToggle, FX, setRoute, totalPipeline }) {
+  const { StatusBadge } = window.NiuroUI;
+  const Labels = window.STATUS_LABELS || {};
+
+  const pipelinePct = totalPipeline > 0 ? Math.min((m.pipelineUSD / totalPipeline) * 100, 100) : 0;
+  const winColor = m.winRate === null ? 'var(--niuro-warm-gray)'
+    : m.winRate >= 0.6 ? '#059669'
+    : m.winRate >= 0.3 ? '#D97706'
+    : '#DC2626';
+
+  const activeStatusPills = Object.entries(Labels)
+    .filter(([k]) => k !== 'archived' && (m.byStatus[k] || 0) > 0);
+
+  return (
+    <div className="tm-card">
+      {/* ── Avatar + name + 3 stats en una sola fila ── */}
+      <div className="tm-main">
+        <div className="tm-avatar" style={{
+          background: color + '15',
+          color: color,
+          boxShadow: `inset 0 0 0 2px ${color}35`,
+        }}>
+          {m.name.charAt(0).toUpperCase()}
+        </div>
+
+        <div className="tm-identity">
+          <div className="tm-name">
+            {m.recentCount > 0 && <span className="tm-live-dot" />}
+            {m.name}
+          </div>
+          <div className="tm-meta-line">
+            {m.total} {m.total === 1 ? 'propuesta' : 'propuestas'}
+            {m.lastActivity ? ` · ${teamRelDate(m.lastActivity)}` : ''}
+          </div>
+        </div>
+
+        {/* Stats: 3 números alineados a la derecha, separados por líneas finas */}
+        <div className="tm-stats">
+          <div className="tm-stat">
+            <span className="tm-stat-val" style={{ color: m.pipelineUSD > 0 ? 'var(--niuro-cobalt)' : 'var(--niuro-warm-gray)' }}>
+              {m.pipelineUSD > 0 ? (FX?.formatUSD(m.pipelineUSD) || '$0') : '—'}
+            </span>
+            <span className="tm-stat-lbl">pipeline</span>
+          </div>
+          <div className="tm-stat-divider" />
+          <div className="tm-stat">
+            <span className="tm-stat-val" style={{ color: m.byStatus.signed > 0 ? '#059669' : 'var(--niuro-warm-gray)' }}>
+              {m.byStatus.signed}
+            </span>
+            <span className="tm-stat-lbl">firmadas</span>
+          </div>
+          <div className="tm-stat-divider" />
+          <div className="tm-stat">
+            <span className="tm-stat-val" style={{ color: winColor }}>
+              {m.winRate !== null ? `${Math.round(m.winRate * 100)}%` : '—'}
+            </span>
+            <span className="tm-stat-lbl">win rate</span>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Barra de contribución al pipeline (2px, sutil) ── */}
+      {totalPipeline > 0 && (
+        <div className="tm-bar-track">
+          <div className="tm-bar-fill" style={{ width: `${pipelinePct}%`, background: color }} />
+        </div>
+      )}
+
+      {/* ── Footer: pills de estado + botón expand ── */}
+      <div className="tm-footer">
+        <div className="tm-pills">
+          {activeStatusPills.length > 0 ? activeStatusPills.map(([k, v]) => (
+            <span key={k} className="tm-pill">
+              <span style={{
+                display: 'inline-block', width: 6, height: 6, borderRadius: '50%',
+                background: STATUS_COLORS_TEAM[k] || '#9CA3AF', marginRight: 5, flexShrink: 0,
+              }} />
+              {v} {m.byStatus[k]}
+            </span>
+          )) : (
+            <span style={{ fontSize: 12, color: 'var(--niuro-warm-gray)' }}>Sin actividad reciente</span>
+          )}
+        </div>
+        <button className="tm-expand-link" onClick={onToggle}>
+          {expanded ? 'Ocultar ▲' : `${m.total} propuesta${m.total !== 1 ? 's' : ''} ▾`}
+        </button>
+      </div>
+
+      {/* ── Lista de propuestas expandida ── */}
+      {expanded && (
+        <div className="tm-props">
+          {m.proposals.slice(0, 8).map((p) => (
+            <div key={p.id} className="tm-prop"
+              onClick={() => setRoute && setRoute({ name: 'builder', proposalId: p.id })}>
+              <StatusBadge status={p.status} />
+              <div className="tm-prop-info">
+                <span className="tm-prop-client">{p.client?.name || 'Sin cliente'}</span>
+                <span className="tm-prop-title">{p.title || p.role || '—'}</span>
+              </div>
+              <span className="tm-prop-val">{FX?.formatUSD(FX?.proposalToUSD(p)) || '—'}</span>
+              <span className="tm-prop-date">{teamRelDate(p.updatedAt || p.createdAt)}</span>
+            </div>
+          ))}
+          {m.proposals.length > 8 && (
+            <button className="tm-see-all" onClick={() => setRoute && setRoute({ name: 'dashboard' })}>
+              Ver todas en el dashboard →
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Team principal ─────────────────────────────────────────────
+function Team({ proposals, setRoute }) {
+  const { Ico } = window.NiuroUI;
+  const FX = window.NiuroFX;
+
+  const [sortBy, setSortBy] = useState('pipeline');
+  const [query, setQuery] = useState('');
+  const [expandedId, setExpandedId] = useState(null);
+
+  const { members, aggregate } = useMemo(() => {
     const map = new Map();
-    (proposals || []).forEach((p) => {
+    const all = proposals || [];
+
+    all.forEach((p) => {
       const name = (p.owner || 'Anónimo').trim();
       if (!map.has(name)) {
         map.set(name, {
-          name,
-          total: 0, open: 0, sent: 0, signed: 0, lost: 0,
-          pipelineUSD: 0, signedUSD: 0,
-          lastActivity: null,
+          name, total: 0,
+          byStatus: { draft: 0, sent: 0, 'in-review': 0, negotiation: 0, signed: 0, lost: 0 },
+          open: 0, pipelineUSD: 0, signedUSD: 0, mrrUSD: 0, forecast: 0,
+          winRate: null, avgTicket: 0, recentCount: 0,
+          lastActivity: null, proposals: [],
         });
       }
       const m = map.get(name);
       m.total += 1;
-      if (p.status === 'draft') m.open += 1;
-      else if (p.status === 'sent') { m.open += 1; m.sent += 1; }
-      else if (p.status === 'signed') m.signed += 1;
-      else if (p.status === 'lost') m.lost += 1;
-      const usd = window.NiuroFX?.proposalToUSD(p) || 0;
-      if (p.status === 'draft' || p.status === 'sent') m.pipelineUSD += usd;
+      m.proposals.push(p);
+      if (m.byStatus[p.status] !== undefined) m.byStatus[p.status] += 1;
+
+      const usd = FX?.proposalToUSD(p) || 0;
+      if (PIPELINE_STATUSES.includes(p.status)) {
+        m.open += 1;
+        m.pipelineUSD += usd;
+        m.forecast += usd * (CLOSE_PROB_TEAM[p.status] || 10) / 100;
+      }
       if (p.status === 'signed') m.signedUSD += usd;
+      if (p.mode === 'staff-aug' && !['lost', 'archived'].includes(p.status)) m.mrrUSD += usd / 12;
+
       const t = p.updatedAt || p.createdAt;
       if (t && (!m.lastActivity || t > m.lastActivity)) m.lastActivity = t;
+      if (t && (Date.now() - new Date(t).getTime()) < 7 * TEAM_DAY) m.recentCount += 1;
     });
-    const list = Array.from(map.values());
-    list.sort((a, b) => (b.lastActivity || '').localeCompare(a.lastActivity || ''));
-    return list;
-  }, [proposals]);
 
-  const colors = ['#FFD166', '#3B5FE5', '#16A34A', '#dc2626', '#8b5cf6', '#0891b2'];
+    const list = Array.from(map.values()).map((m) => {
+      const closed = m.byStatus.signed + m.byStatus.lost;
+      m.winRate = closed > 0 ? m.byStatus.signed / closed : null;
+      m.avgTicket = m.byStatus.signed > 0 ? m.signedUSD / m.byStatus.signed : 0;
+      m.proposals.sort((a, b) => (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || ''));
+      return m;
+    });
+
+    const filtered = query
+      ? list.filter(m => m.name.toLowerCase().includes(query.toLowerCase()))
+      : list;
+
+    filtered.sort((a, b) => {
+      if (sortBy === 'pipeline') return b.pipelineUSD - a.pipelineUSD;
+      if (sortBy === 'firmadas') return b.byStatus.signed - a.byStatus.signed;
+      if (sortBy === 'winrate') return (b.winRate ?? -1) - (a.winRate ?? -1);
+      return (b.lastActivity || '').localeCompare(a.lastActivity || '');
+    });
+
+    const aggregate = {
+      totalPipeline: list.reduce((s, m) => s + m.pipelineUSD, 0),
+      totalSigned: list.reduce((s, m) => s + m.signedUSD, 0),
+      totalMrr: list.reduce((s, m) => s + m.mrrUSD, 0),
+      totalFirmadas: list.reduce((s, m) => s + m.byStatus.signed, 0),
+      totalLost: list.reduce((s, m) => s + m.byStatus.lost, 0),
+    };
+    const totalClosed = aggregate.totalFirmadas + aggregate.totalLost;
+    aggregate.winRate = totalClosed > 0 ? aggregate.totalFirmadas / totalClosed : null;
+
+    return { members: filtered, aggregate };
+  }, [proposals, query, sortBy, FX]);
+
+  const sortTabs = [
+    { id: 'pipeline', label: 'Pipeline' },
+    { id: 'firmadas', label: 'Firmadas' },
+    { id: 'winrate', label: 'Win rate' },
+    { id: 'actividad', label: 'Actividad' },
+  ];
+
+  const wrColor = aggregate.winRate === null ? 'inherit'
+    : aggregate.winRate >= 0.6 ? '#059669'
+    : aggregate.winRate >= 0.3 ? '#D97706'
+    : '#DC2626';
 
   return (
-    <>
+    <div className="team-view">
+      {/* ── Topbar ── */}
       <div className="topbar">
         <div>
           <div className="crumb">workspace · equipo</div>
-          <h1>Equipo <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--niuro-warm-gray)', marginLeft: 10, fontWeight: 400 }}>{members.length} {members.length === 1 ? 'persona' : 'personas'} activas</span></h1>
+          <h1>Equipo</h1>
         </div>
       </div>
-      <div className="settings-section">
-        <div className="sub" style={{ marginBottom: 18 }}>
-          Esta lista se deriva automáticamente de quién ha creado propuestas en el cotizador. No se agrega gente manualmente: si querés aparecer, crea una propuesta con tu nombre desde el sidebar.
+
+      {/* ── Meta bar: aggregate one-liner + search + sort ── */}
+      <div className="tm-meta-bar">
+        <div className="tm-agg-line">
+          <strong>{FX?.formatUSD(aggregate.totalPipeline) || '$0'}</strong>{' '}en pipeline
+          <span className="tm-sep">·</span>
+          <strong>{aggregate.totalFirmadas}</strong>{' '}firmadas
+          <span className="tm-sep">·</span>
+          <strong style={{ color: wrColor }}>
+            {aggregate.winRate !== null ? `${Math.round(aggregate.winRate * 100)}%` : '—'}
+          </strong>{' '}win rate
+          {aggregate.totalMrr > 0 && <>
+            <span className="tm-sep">·</span>
+            <strong style={{ color: '#D97706' }}>{FX?.formatUSD(aggregate.totalMrr)}</strong>{' '}MRR
+          </>}
+          <span className="tm-sep">·</span>
+          <span style={{ color: 'var(--niuro-warm-gray)' }}>
+            {(proposals || []).length} propuesta{(proposals || []).length !== 1 ? 's' : ''} en total
+          </span>
         </div>
-        {members.length === 0 ? (
-          <div className="empty" style={{ background: 'var(--niuro-warm-white)', borderRadius: 12, padding: 32 }}>
-            <strong>Aún no hay propuestas en el equipo.</strong>
-            <p style={{ margin: '6px 0 0', fontSize: 13 }}>Cuando alguien cree la primera, aparecerá acá con sus stats reales.</p>
+        <div className="tm-toolbar-right">
+          <div className="toolbar-search">
+            <Ico.Search />
+            <input placeholder="Buscar…" value={query} onChange={(e) => setQuery(e.target.value)} />
+            {query && <button className="search-clear" onClick={() => setQuery('')}><Ico.X /></button>}
           </div>
-        ) : members.map((m, i) => (
-          <div className="settings-card team-card" key={m.name}>
-            <div className="avatar" style={{ background: colors[i % colors.length], color: '#050F41' }}>{m.name.charAt(0).toUpperCase()}</div>
-            <div className="body">
-              <strong>{m.name}</strong>
-              <span>
-                {m.total} {m.total === 1 ? 'propuesta' : 'propuestas'} ·
-                {m.lastActivity ? ` última actividad ${new Date(m.lastActivity).toLocaleDateString('es', { day: 'numeric', month: 'short' })}` : ' sin actividad reciente'}
-              </span>
-            </div>
-            <div className="team-stats">
-              <div><strong>{m.open}</strong><span>abiertas</span></div>
-              <div><strong style={{ color: 'var(--niuro-green, #0E9F6E)' }}>{m.signed}</strong><span>firmadas</span></div>
-              <div><strong>{window.NiuroFX?.formatUSD(m.pipelineUSD) || '$0'}</strong><span>pipeline</span></div>
-              <div><strong style={{ color: 'var(--niuro-green, #0E9F6E)' }}>{window.NiuroFX?.formatUSD(m.signedUSD) || '$0'}</strong><span>firmado</span></div>
-            </div>
+          <div className="team-sort-tabs">
+            {sortTabs.map((t) => (
+              <button key={t.id} className={`team-sort-tab ${sortBy === t.id ? 'active' : ''}`}
+                onClick={() => setSortBy(t.id)}>
+                {t.label}
+              </button>
+            ))}
           </div>
-        ))}
+        </div>
       </div>
-    </>
+
+      {/* ── Lista de cards ── */}
+      {members.length === 0 ? (
+        <div style={{ padding: '48px 40px' }}>
+          <div className="empty" style={{ background: 'var(--niuro-white)', borderRadius: 14, padding: 40, maxWidth: 460 }}>
+            <div><Ico.Users /></div>
+            {(proposals || []).length === 0 ? (
+              <>
+                <strong>Aún no hay propuestas en el equipo.</strong>
+                <p style={{ margin: '6px 0 14px', fontSize: 13 }}>Cuando alguien cree la primera, aparecerá acá con sus stats reales.</p>
+                <button className="btn btn-primary" onClick={() => setRoute && setRoute({ name: 'new' })}>
+                  <Ico.Plus /> Crear primera propuesta
+                </button>
+              </>
+            ) : (
+              <>
+                <strong>Sin resultados para "{query}"</strong>
+                <p style={{ margin: '6px 0 0', fontSize: 13 }}>Intenta con otro nombre de miembro.</p>
+              </>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="tm-list">
+          {members.map((m, i) => (
+            <MemberCard
+              key={m.name}
+              member={m}
+              color={MEMBER_COLORS[i % MEMBER_COLORS.length]}
+              expanded={expandedId === m.name}
+              onToggle={() => setExpandedId((prev) => (prev === m.name ? null : m.name))}
+              FX={FX}
+              setRoute={setRoute}
+              totalPipeline={aggregate.totalPipeline}
+            />
+          ))}
+        </div>
+      )}
+
+      <div className="tm-hint">
+        Aparece automáticamente quien crea propuestas. Para unirte, crea una propuesta con tu nombre.
+      </div>
+    </div>
   );
 }
 
