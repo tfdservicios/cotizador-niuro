@@ -80,6 +80,9 @@ function App() {
   const [clerkReady, setClerkReady] = useState(false);
   const [clerkUser, setClerkUser] = useState(null);
   const userButtonRef = useRef(null);
+  // Ref para montar el componente SignIn de Clerk directamente en el gate.
+  // mountSignIn() es más robusto que openSignIn() (no depende de z-index ni de modal API).
+  const signInMountRef = useRef(null);
 
   // Boot Clerk si está enabled. Setea un listener para cambios de sign-in state.
   useEffect(() => {
@@ -113,6 +116,30 @@ function App() {
     });
     return cleanup;
   }, [clerkUser]);
+
+  // Cuando no hay user y el gate es visible, montar el componente SignIn de Clerk
+  // directamente en el gate. Esto es más robusto que openSignIn() (modal API):
+  //   · No depende de z-index relativo entre el gate y el portal de Clerk.
+  //   · Compatible con todos los modos de Clerk (redirect, modal, embedded).
+  //   · Si el user cancela, el componente sigue montado sin re-trigger.
+  const showSignInGateComputed = clerkReady && clerkActive && !clerkUser;
+  useEffect(() => {
+    if (!showSignInGateComputed || !signInMountRef.current || !window.Clerk) return;
+    try {
+      window.Clerk.mountSignIn(signInMountRef.current);
+    } catch (e) {
+      (window.NiuroLog || console).warn('[app] mountSignIn falló:', e);
+    }
+    return () => {
+      if (signInMountRef.current && window.Clerk) {
+        try {
+          window.Clerk.unmountSignIn(signInMountRef.current);
+        } catch (_) {
+          /* ignore */
+        }
+      }
+    };
+  }, [showSignInGateComputed]);
 
   // Cargar FX overrides + health al boot (paralelo a propuestas).
   // F1.8: el polling se pausa cuando la tab está en background y dispara
@@ -359,9 +386,9 @@ function App() {
   }
 
   // F2.1: sign-in gate. Si Clerk está activo y no hay usuario logueado,
-  // bloqueamos toda la UI con un overlay y abrimos Clerk SignIn modal.
-  // Sin Clerk activo (placeholder pk), este check es falsy y la app corre normal.
-  const showSignInGate = clerkReady && clerkActive && !clerkUser;
+  // Gate: bloquea la UI mientras no hay sesión activa.
+  // Clerk monta su SignIn component via useEffect (mountSignIn) → sin problemas de z-index.
+  const showSignInGate = showSignInGateComputed;
 
   return (
     <div className="app">
@@ -394,37 +421,10 @@ function App() {
             justifyContent: 'center',
           }}
         >
-          <div
-            style={{
-              background: 'white',
-              borderRadius: 16,
-              padding: 40,
-              maxWidth: 440,
-              textAlign: 'center',
-              boxShadow: '0 25px 50px rgba(0,0,0,0.35)',
-            }}
-          >
-            <h2 style={{ marginTop: 0 }}>Cotizador Niuro</h2>
-            <p style={{ color: 'var(--niuro-warm-gray)', fontSize: 14 }}>
-              Iniciá sesión con tu cuenta de Niuro para acceder a las propuestas del equipo.
-            </p>
-            <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 24 }}>
-              <button
-                className="btn btn-navy"
-                onClick={() => window.NiuroClerk.openSignIn()}
-                style={{ minWidth: 140 }}
-              >
-                Iniciar sesión
-              </button>
-              <button
-                className="btn btn-ghost"
-                onClick={() => window.NiuroClerk.openSignUp()}
-                style={{ minWidth: 140 }}
-              >
-                Crear cuenta
-              </button>
-            </div>
-          </div>
+          {/* Clerk monta su componente SignIn aquí directamente.
+              mountSignIn() es más robusto que openSignIn(): no depende de z-index
+              ni de la modal API (que cambió entre versiones de clerk-js v5→v6). */}
+          <div ref={signInMountRef} />
         </div>
       )}
       <main className="main">
