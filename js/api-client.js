@@ -12,11 +12,8 @@
   async function request(method, path, body) {
     const headers = { 'Content-Type': 'application/json' };
 
-    // F2.1: si Clerk está activo y hay sesión, mandar Authorization: Bearer <jwt>.
-    // Si Clerk está deshabilitado (placeholder pk) o usuario no signed-in, el
-    // backend acepta requests sin auth header (modo legacy, controlado por
-    // CLERK_REQUIRED env var en Vercel). Cuando F2.11 elimine NamePrompt y
-    // CLERK_REQUIRED=true esté seteado, esto se vuelve obligatorio.
+    // F2.11: Clerk es required. Siempre se manda Authorization: Bearer <jwt> si hay sesión.
+    // El backend rechaza requests sin auth header cuando CLERK_REQUIRED=true (Vercel env).
     try {
       if (window.NiuroClerk && window.NiuroClerk.isEnabled()) {
         const token = await window.NiuroClerk.getToken();

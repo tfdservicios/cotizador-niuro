@@ -1,12 +1,9 @@
 /* global React */
 const { useState, useEffect, useMemo, useRef, useCallback } = React;
 
+// F2.11: Clerk-only, sin fallback a localStorage.
 function getUserName() {
-  try {
-    return localStorage.getItem('niuro_user_name') || '';
-  } catch {
-    return '';
-  }
+  return (window.NiuroClerk && window.NiuroClerk.getUserName()) || '';
 }
 
 const SORT_KEY = 'niuro_sort';
