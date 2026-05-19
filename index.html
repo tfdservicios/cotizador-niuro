@@ -67,7 +67,7 @@
        Hoy es PLACEHOLDER literal. Para activar:
          1. Crear app en https://dashboard.clerk.com.
          2. Copiar Publishable Key.
-         3. Reemplazar `__CLERK_PUBLISHABLE_KEY__` con el pk real (PR de 1 línea).
+         3. Reemplazar `pk_test_c3RpbGwtaWJleC0zNy5jbGVyay5hY2NvdW50cy5kZXYk` con el pk real (PR de 1 línea).
        Clerk-js decodifica el FAPI subdomain del propio publishable key, así que
        el script sirve para cualquier app — no hay que cambiar el src.
        Mientras el pk sea placeholder, app.jsx detecta el flag y cae al flujo
@@ -75,7 +75,7 @@
     <script
       defer
       crossorigin="anonymous"
-      data-clerk-publishable-key="__CLERK_PUBLISHABLE_KEY__"
+      data-clerk-publishable-key="pk_test_c3RpbGwtaWJleC0zNy5jbGVyay5hY2NvdW50cy5kZXYk"
       src="https://unpkg.com/@clerk/clerk-js@6/dist/clerk.browser.js"
       onerror="window.__CLERK_LOAD_ERROR__ = true"
     ></script>
