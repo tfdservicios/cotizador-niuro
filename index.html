@@ -105,9 +105,22 @@
     <script type="text/babel" src="js/settings.jsx"></script>
     <script type="text/babel" src="js/app.jsx"></script>
 
-    <!-- Vercel Web Analytics · activado desde el dashboard del proyecto.
-       Si Analytics no está habilitado, /_vercel/insights/script.js devuelve 404
-       y el browser ignora silenciosamente (no rompe la app). -->
+    <!-- Vercel Web Analytics · habilitado en el proyecto el 2026-05-19.
+       Endpoint público, sin keys. No requiere build/framework.
+       Trackea: page views, referrers, countries, devices. -->
+    <script>
+      // Queue function para llamadas a track() antes de que el script cargue.
+      window.va =
+        window.va ||
+        function () {
+          (window.vaq = window.vaq || []).push(arguments);
+        };
+    </script>
     <script defer src="/_vercel/insights/script.js"></script>
+
+    <!-- Vercel Speed Insights · habilitado en el proyecto el 2026-05-19.
+       Trackea Core Web Vitals reales (LCP, INP, CLS, FCP, TTFB).
+       Empieza a reportar tras ~1 min de uso real. -->
+    <script defer src="/_vercel/speed-insights/script.js"></script>
   </body>
 </html>
