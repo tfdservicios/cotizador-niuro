@@ -18,6 +18,10 @@ dist/
 .cache/
 .parcel-cache/
 
+# Test coverage output
+coverage/
+.nyc_output/
+
 # Vercel
 .vercel/
 

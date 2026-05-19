@@ -1,0 +1,60 @@
+name: PR Quality Checks
+
+# Corre en cada PR contra main + cada push a main (para que main queda verde).
+# F2.6 del roadmap: lint + format:check + tests. Vercel maneja deploy preview aparte.
+#
+# Cuando F2.1 (Clerk auth) llegue, agregar job de E2E con Playwright en un workflow
+# separado (corre en chrome headless, necesita secrets).
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Cancela runs viejos del mismo PR cuando se pushea más commits (ahorra minutos).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint + Format + Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        # NOTA: Vercel usa `npm install --omit=optional` en deploy. Acá NO podemos
+        # excluir optional deps porque vitest/vite/rollup necesitan binarios nativos
+        # (@rollup/rollup-linux-x64-gnu) que viven como optional deps.
+        # Bug conocido npm: https://github.com/npm/cli/issues/4828
+        # El drift Vercel↔CI es aceptable porque las deps faltantes en Vercel son
+        # dev-only (vitest, eslint, etc.) — no afectan runtime de producción.
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Tests
+        # Las env vars KV_REST_API_* + GROQ_API_KEY quedan vacías → kv.js usa
+        # fallback in-memory (testeable). Ningún test necesita servicios externos.
+        run: npm test
+
+      - name: Coverage report
+        # No-op si los tests del paso anterior fallaron. Sirve para verificar
+        # que coverage no degrada vs objetivo (lines: 30%, funcs: 30%).
+        run: npm run test:coverage
+        if: success()

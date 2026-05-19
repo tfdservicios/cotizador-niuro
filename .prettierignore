@@ -14,3 +14,7 @@ styles/proposal-template.css
 
 # Markdown que no queremos reformatear
 HANDOFF_MASTER.md
+
+# Test coverage output (generado)
+coverage/
+.nyc_output/

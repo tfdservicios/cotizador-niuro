@@ -12,6 +12,9 @@
     "format:check": "prettier --check \"**/*.{js,jsx,json,md,css,html}\" --ignore-path .prettierignore",
     "lint": "eslint \"js/**/*.{js,jsx}\" \"api/**/*.js\"",
     "lint:fix": "eslint --fix \"js/**/*.{js,jsx}\" \"api/**/*.js\"",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "prepare": "husky"
   },
   "dependencies": {
@@ -21,12 +24,14 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.15.0",
+    "@vitest/coverage-v8": "^2.1.9",
     "eslint": "^9.15.0",
     "eslint-config-prettier": "^9.1.0",
     "globals": "^15.12.0",
     "husky": "^9.1.7",
     "lint-staged": "^15.2.10",
-    "prettier": "^3.4.2"
+    "prettier": "^3.4.2",
+    "vitest": "^2.1.9"
   },
   "lint-staged": {
     "*.{js,jsx,json,md,css,html}": [
