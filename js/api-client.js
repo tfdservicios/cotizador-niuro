@@ -114,5 +114,32 @@
         return { ok: false, error: e.message };
       }
     },
+
+    // ===== Refine (AI partial edit) =====
+    async refine(proposal, instruction) {
+      return postJSON('/api/refine', { proposal, instruction });
+    },
+
+    // ===== Version Snapshots =====
+    async listSnapshots(proposalId) {
+      if (!proposalId) return [];
+      try {
+        const r = await request('GET', `/api/snapshots?id=${encodeURIComponent(proposalId)}`);
+        return r.snapshots || [];
+      } catch { return []; }
+    },
+
+    async getSnapshot(proposalId, snapshotKey) {
+      const r = await request('GET', `/api/snapshots?id=${encodeURIComponent(proposalId)}&key=${encodeURIComponent(snapshotKey)}`);
+      return r.data || null;
+    },
+
+    async saveSnapshot(proposalId, name, proposal) {
+      return postJSON(`/api/snapshots?id=${encodeURIComponent(proposalId)}`, { name, snapshot: proposal });
+    },
+
+    async deleteSnapshot(proposalId, snapshotKey) {
+      return request('DELETE', `/api/snapshots?id=${encodeURIComponent(proposalId)}&key=${encodeURIComponent(snapshotKey)}`);
+    },
   };
 })();

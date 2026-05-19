@@ -763,35 +763,35 @@
     const client = p.client || {};
     const pricing = p.pricing || {};
 
-    if (!client.name) items.push({ kind: 'pending', text: 'Falta el <strong>nombre del cliente</strong> — sin esto el título y badges quedan vacíos.' });
-    if (!client.industry) items.push({ kind: 'pending', text: 'Falta la <strong>industria</strong> — aparece en badges y contexto.' });
-    if (!client.country) items.push({ kind: 'pending', text: 'Falta el <strong>país</strong> del cliente.' });
-    if (!p.summary) items.push({ kind: 'pending', text: 'Resumen ejecutivo del blue-box <strong>sin generar</strong>.' });
-    if (!p.context || !p.context.paragraph) items.push({ kind: 'pending', text: 'Contexto del Cliente <strong>vacío</strong> — bloque clave de la página 1.' });
-    if (!p.context || !p.context.dataPoints || p.context.dataPoints.length < 4) items.push({ kind: 'review', text: 'Bullets de <strong>datos clave</strong>: revisa que cubran industria, stack, retos y stakeholders.' });
+    if (!client.name) items.push({ kind: 'pending', text: 'Falta el <strong>nombre del cliente</strong> — sin esto el título y badges quedan vacíos.', refineInstruction: 'El nombre del cliente falta. Si lo encontrás en el contexto, complétalo.' });
+    if (!client.industry) items.push({ kind: 'pending', text: 'Falta la <strong>industria</strong> — aparece en badges y contexto.', refineInstruction: 'La industria del cliente falta. Si podés inferirla del contexto, complétala en el contextParagraph y dataPoints.' });
+    if (!client.country) items.push({ kind: 'pending', text: 'Falta el <strong>país</strong> del cliente.', refineInstruction: 'El país del cliente falta. Si aparece en algún contexto, complétalo.' });
+    if (!p.summary) items.push({ kind: 'pending', text: 'Resumen ejecutivo del blue-box <strong>sin generar</strong>.', refineInstruction: 'El resumen ejecutivo está vacío. Escribe uno de 110-150 palabras con los datos disponibles del cliente.' });
+    if (!p.context || !p.context.paragraph) items.push({ kind: 'pending', text: 'Contexto del Cliente <strong>vacío</strong> — bloque clave de la página 1.', refineInstruction: 'El párrafo de contexto del cliente está vacío. Escribe uno de 40-55 palabras con los datos disponibles.' });
+    if (!p.context || !p.context.dataPoints || p.context.dataPoints.length < 4) items.push({ kind: 'review', text: 'Bullets de <strong>datos clave</strong>: revisa que cubran industria, stack, retos y stakeholders.', refineInstruction: 'Completa los bullets de datos clave para que cubran: industria, stack técnico, retos principales, urgencia y stakeholders.' });
 
     if (p.mode === 'staff-aug') {
-      if (!p.role) items.push({ kind: 'pending', text: 'Falta el <strong>rol/perfil</strong> a contratar.' });
-      if (!pricing.monthlyMin) items.push({ kind: 'pending', text: 'Falta el <strong>presupuesto mensual</strong> (costo empresa).' });
-      if (pricing.monthlyMin && !pricing.monthlyMax) items.push({ kind: 'review', text: 'Solo definiste el monto mínimo. ¿Quieres dar un <strong>rango</strong> (min–max) para ampliar pool de perfiles?' });
+      if (!p.role) items.push({ kind: 'pending', text: 'Falta el <strong>rol/perfil</strong> a contratar.', refineInstruction: 'El rol a contratar falta. Si hay información en el contexto o cards, infiere el rol y stack.' });
+      if (!pricing.monthlyMin) items.push({ kind: 'pending', text: 'Falta el <strong>presupuesto mensual</strong> (costo empresa).', refineInstruction: null });
+      if (pricing.monthlyMin && !pricing.monthlyMax) items.push({ kind: 'review', text: 'Solo definiste el monto mínimo. ¿Quieres dar un <strong>rango</strong> (min–max) para ampliar pool de perfiles?', refineInstruction: null });
       items.push({ kind: 'review', text: 'Cláusula de absorción: confirma con cliente que entiende los <strong>3-5 cuotas + 17%</strong>.' });
       items.push({ kind: 'review', text: 'Presencialidad: revisa que el esquema de oficina vs remoto esté claro o explícitamente pendiente.' });
     } else {
-      if (!pricing.total) items.push({ kind: 'pending', text: 'Falta el <strong>precio total</strong> del sprint.' });
-      if (!pricing.startDate) items.push({ kind: 'pending', text: 'Falta la <strong>fecha de inicio</strong> oficial del sprint.' });
+      if (!pricing.total) items.push({ kind: 'pending', text: 'Falta el <strong>precio total</strong> del sprint.', refineInstruction: null });
+      if (!pricing.startDate) items.push({ kind: 'pending', text: 'Falta la <strong>fecha de inicio</strong> oficial del sprint.', refineInstruction: null });
       if (!pricing.milestones || !pricing.milestones.some(m => m.date && m.amount)) {
-        items.push({ kind: 'pending', text: '<strong>Hitos de pago</strong> sin fechas o montos confirmados.' });
+        items.push({ kind: 'pending', text: '<strong>Hitos de pago</strong> sin fechas o montos confirmados.', refineInstruction: null });
       } else if (pricing.milestones.length < 3) {
         items.push({ kind: 'review', text: 'Solo hay ' + pricing.milestones.length + ' hito(s) de pago. El estándar es 4 (20% setup + 3 cuotas).' });
       }
-      if (!p.duration) items.push({ kind: 'pending', text: 'Falta la <strong>duración</strong> del sprint (en meses).' });
+      if (!p.duration) items.push({ kind: 'pending', text: 'Falta la <strong>duración</strong> del sprint (en meses).', refineInstruction: 'La duración del sprint falta. Si hay referencia en el contexto, complétala en los campos de roadmap.' });
       items.push({ kind: 'review', text: 'Confirma que el NDA con representante legal del cliente está coordinado <strong>antes del inicio</strong>.' });
       items.push({ kind: 'review', text: 'Razón social, RUT y representante legal del cliente: revisa que sean los oficiales.' });
     }
 
-    items.push({ kind: 'review', text: 'Voz Tomás: revisa que no aparezcan <strong>palabras prohibidas</strong> (robusto, transformador, potenciar, guion largo —).' });
-    items.push({ kind: 'review', text: 'Tono: la propuesta debe sentirse <strong>founder a founder</strong>, no consultora corporativa.' });
-    items.push({ kind: 'review', text: 'Cards: máximo <strong>35 palabras y 2 frases</strong> por descripción — recorta si exceden.' });
+    items.push({ kind: 'review', text: 'Voz Tomás: revisa que no aparezcan <strong>palabras prohibidas</strong> (robusto, transformador, potenciar, guion largo —).', refineInstruction: 'Revisa toda la propuesta y reemplaza cualquier palabra prohibida (robusto, transformador, potenciar, seamless, sinergias, crucial, leverage, empower, guion largo) por alternativas en voz Niuro.' });
+    items.push({ kind: 'review', text: 'Tono: la propuesta debe sentirse <strong>founder a founder</strong>, no consultora corporativa.', refineInstruction: 'Ajusta el tono de la propuesta para que sea más directo, cercano y founder a founder. Elimina cualquier lenguaje corporativo.' });
+    items.push({ kind: 'review', text: 'Cards: máximo <strong>35 palabras y 2 frases</strong> por descripción — recorta si exceden.', refineInstruction: 'Recorta las cards que excedan 35 palabras o 2 frases. Mantén la información clave pero compacta.' });
     items.push({ kind: 'ok', text: 'CSS de impresión OK — `break-inside: avoid` aplicado en tablas, blue-box, pricing-box.' });
     items.push({ kind: 'ok', text: 'Templates embebidos desde el design system — no dependes de adjuntos externos.' });
 
