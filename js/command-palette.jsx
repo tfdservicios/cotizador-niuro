@@ -5,7 +5,7 @@
  */
 const { useState, useEffect, useMemo, useRef } = React;
 
-function CommandPalette({ open, onClose, proposals, setRoute, openNewProposal, openNamePrompt }) {
+function CommandPalette({ open, onClose, proposals, setRoute, openNewProposal, openUserProfile }) {
   const [query, setQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
   const inputRef = useRef(null);
@@ -57,14 +57,14 @@ function CommandPalette({ open, onClose, proposals, setRoute, openNewProposal, o
         action: () => setRoute({ name: 'settings' }),
       },
       {
-        id: 'change-name',
-        label: 'Cambiar mi nombre',
+        id: 'user-profile',
+        label: 'Abrir mi perfil',
         hint: '',
         icon: '@',
-        action: () => openNamePrompt(),
+        action: () => openUserProfile?.(),
       },
     ],
-    [setRoute, openNewProposal, openNamePrompt]
+    [setRoute, openNewProposal, openUserProfile]
   );
 
   const results = useMemo(() => {

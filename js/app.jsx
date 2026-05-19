@@ -2,29 +2,12 @@
 const { useState, useMemo, useEffect, useRef } = React;
 
 // ============================================================
-// User identity (F2.1: Clerk-first con fallback a LocalStorage)
+// User identity (F2.11: Clerk-only, modo legacy borrado)
 // ============================================================
-// Cuando Clerk está activo y signed-in, getUserName() devuelve el nombre real.
-// Cuando Clerk está deshabilitado (placeholder pk) o usuario no signed-in,
-// fallback al niuro_user_name de localStorage (modo legacy, P2.11 lo borra).
-const USER_KEY = 'niuro_user_name';
+// getUserName() delega en NiuroClerk. El NamePrompt de localStorage
+// fue eliminado en F2.11 — Clerk es la única fuente de identidad.
 function getUserName() {
-  if (window.NiuroClerk && window.NiuroClerk.isEnabled() && window.NiuroClerk.isSignedIn()) {
-    const name = window.NiuroClerk.getUserName();
-    if (name) return name;
-  }
-  try {
-    return localStorage.getItem(USER_KEY) || '';
-  } catch {
-    return '';
-  }
-}
-function setUserName(name) {
-  try {
-    localStorage.setItem(USER_KEY, String(name || '').trim());
-  } catch {
-    /* localStorage deshabilitado */
-  }
+  return (window.NiuroClerk && window.NiuroClerk.getUserName()) || '';
 }
 
 // ============================================================
@@ -86,19 +69,14 @@ function App() {
   const [storageWarning, setStorageWarning] = useState(null);
   const [retryingStorage, setRetryingStorage] = useState(false);
   const [draft, setDraft] = useState(null);
-  // F2.1: NamePrompt solo aparece si Clerk NO está activo. Cuando Clerk maneja
-  // identidad (signed-in user via SSO), el NamePrompt queda dead code.
-  // F2.11 va a eliminarlo del todo cuando Clerk sea required.
+  // F2.11: Clerk es required. clerkActive = false solo si el pk es inválido/placeholder.
   const clerkActive = !!(window.NiuroClerk && window.NiuroClerk.isEnabled());
-  const [showNamePrompt, setShowNamePrompt] = useState(!clerkActive && !getUserName());
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [health, setHealth] = useState(null);
   // CSS is embedded as a JS string global (js/proposal-css.js) — no fetch needed.
   const proposalCss = window.NIURO_PROPOSAL_CSS || '';
-  // F2.1: Clerk state. `clerkReady` se vuelve true cuando ensureLoaded() resolvió
-  // (o cuando Clerk está deshabilitado por placeholder pk). `clerkUser` reflejá
-  // el sign-in state actual. Cuando Clerk no está activo, ambos quedan en modo
-  // pass-through y la app usa el flujo legacy (NamePrompt + localStorage).
+  // F2.11: Clerk state. `clerkReady` se vuelve true cuando ensureLoaded() resolvió.
+  // `clerkUser` refleja el sign-in state actual.
   const [clerkReady, setClerkReady] = useState(false);
   const [clerkUser, setClerkUser] = useState(null);
   const userButtonRef = useRef(null);
@@ -321,7 +299,7 @@ function App() {
       }),
       window.NiuroShortcuts.register('n', () => {
         // Solo si no hay modal/builder activo
-        if (showCommandPalette || showNamePrompt) return false;
+        if (showCommandPalette) return false;
         if (route.name === 'builder') return false;
         setShowModeSelector(true);
       }),
@@ -344,7 +322,7 @@ function App() {
       }),
     ];
     return () => unsubs.forEach((u) => u && u());
-  }, [showCommandPalette, showModeSelector, showNamePrompt, route.name]);
+  }, [showCommandPalette, showModeSelector, route.name]);
 
   let screen = null;
   if (route.name === 'dashboard') {
@@ -392,7 +370,7 @@ function App() {
         setRoute={setRoute}
         counts={counts}
         userName={getUserName()}
-        onChangeUserName={() => setShowNamePrompt(true)}
+        onChangeUserName={() => window.NiuroClerk?.openUserProfile?.()}
         onOpenCommandPalette={() => setShowCommandPalette(true)}
         health={health}
       />
@@ -501,17 +479,6 @@ function App() {
           onClose={() => setShowModeSelector(false)}
         />
       )}
-      {showNamePrompt && (
-        <NamePrompt
-          initial={getUserName()}
-          onSave={(name) => {
-            setUserName(name);
-            setShowNamePrompt(false);
-            /* fuerza re-render */ setRouteRaw((r) => ({ ...r }));
-          }}
-          onClose={() => setShowNamePrompt(false)}
-        />
-      )}
       {window.NiuroCommandPalette && (
         <window.NiuroCommandPalette
           open={showCommandPalette}
@@ -525,61 +492,9 @@ function App() {
               setShowModeSelector(true);
             }
           }}
-          openNamePrompt={() => setShowNamePrompt(true)}
+          openUserProfile={() => window.NiuroClerk?.openUserProfile?.()}
         />
       )}
-    </div>
-  );
-}
-
-// ============================================================
-// NamePrompt — modal para que cada user se identifique al primer load
-// ============================================================
-function NamePrompt({ initial, onSave, onClose }) {
-  const [name, setName] = useState(initial || '');
-  function submit(e) {
-    e?.preventDefault();
-    const clean = String(name || '').trim();
-    if (clean.length < 2) return;
-    onSave(clean);
-  }
-  return (
-    <div
-      className="name-prompt-overlay"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && initial) onClose();
-      }}
-    >
-      <form className="name-prompt-modal" onSubmit={submit}>
-        <div className="name-prompt-eyebrow">Identifícate</div>
-        <h2>¿Cómo te llamas?</h2>
-        <p className="name-prompt-lead">
-          Usamos tu nombre para marcar las propuestas que tú creas en el dashboard compartido del
-          equipo. Lo puedes cambiar después desde el sidebar.
-        </p>
-        <input
-          type="text"
-          className="name-prompt-input"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Tomás, Marco, Larissa…"
-          autoFocus
-        />
-        <div className="name-prompt-actions">
-          {initial && (
-            <button type="button" className="name-prompt-cancel" onClick={onClose}>
-              Cancelar
-            </button>
-          )}
-          <button
-            type="submit"
-            className="name-prompt-submit"
-            disabled={String(name).trim().length < 2}
-          >
-            Continuar
-          </button>
-        </div>
-      </form>
     </div>
   );
 }

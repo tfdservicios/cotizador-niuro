@@ -6,9 +6,7 @@
  * Comportamiento:
  *  - Si el publishable key sigue siendo el placeholder `__CLERK_PUBLISHABLE_KEY__`
  *    (no se reemplazó en el deploy), Clerk se considera "deshabilitado" y la app
- *    cae al flow legacy: NamePrompt + localStorage para identidad self-declared.
- *    Esto permite mergear el PR sin keys reales y activar Clerk después con un
- *    PR de 1 línea (reemplazar el placeholder en index.html).
+ *    muestra un error: Clerk es requerido desde F2.11.
  *  - Si el pk es válido, Clerk-js se carga desde unpkg, decodifica el FAPI URL
  *    del propio key, y se conecta. La app entonces requiere sign-in para usar.
  *
@@ -101,8 +99,7 @@
     return isEnabled() && !!getUser();
   }
 
-  // Abre el modal de SignIn. Si Clerk no está disponible, no hace nada
-  // (la UI debería caer al NamePrompt legacy en ese caso).
+  // Abre el modal de SignIn. Si Clerk no está disponible, no hace nada.
   function openSignIn(opts) {
     if (!isEnabled() || !window.Clerk) return;
     try {
@@ -124,6 +121,16 @@
   function signOut() {
     if (!isEnabled() || !window.Clerk) return Promise.resolve();
     return window.Clerk.signOut();
+  }
+
+  // Abre el modal de perfil de usuario (nombre, avatar, seguridad, etc.).
+  function openUserProfile(opts) {
+    if (!isEnabled() || !window.Clerk) return;
+    try {
+      window.Clerk.openUserProfile(opts || {});
+    } catch (e) {
+      (window.NiuroLog || console).warn('[clerk] openUserProfile falló:', e);
+    }
   }
 
   // Monta el UserButton en un elemento HTML (eg. sidebar). Devuelve cleanup fn.
@@ -161,6 +168,7 @@
     openSignIn,
     openSignUp,
     signOut,
+    openUserProfile,
     mountUserButton,
     onChange,
   };
