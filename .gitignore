@@ -25,6 +25,11 @@ coverage/
 # Agent skills (per-developer, instaladas via `npx skills add`)
 .agents/
 
+# Playwright artifacts (generated)
+playwright-report/
+test-results/
+.playwright-cache/
+
 # Vercel
 .vercel/
 

@@ -21,3 +21,7 @@ coverage/
 
 # Agent skills (instaladas via `npx skills add`, per-developer config)
 .agents/
+
+# Playwright reports
+playwright-report/
+test-results/
