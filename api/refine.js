@@ -6,10 +6,14 @@
 */
 
 import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_DEEP } from './_lib/llm.js';
+import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return errorResponse(res, 405, 'Method not allowed');
   try {
+    const limit = await checkLimit(req, 'ai');
+    if (!limit.success) return tooManyRequests(res, limit);
+
     const { proposal, instruction } = await readBody(req);
     if (!proposal || !instruction) {
       return errorResponse(res, 400, 'Faltan campos: proposal e instruction son requeridos.');

@@ -5,6 +5,7 @@
    3. Verificar que el logo existe (Clearbit devuelve imagen) antes de usar */
 
 import { jsonResponse, errorResponse, readBody } from './_lib/llm.js';
+import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
 
 const CLEARBIT_BASE = 'https://logo.clearbit.com';
 
@@ -40,6 +41,9 @@ async function probeLogo(domain) {
 export default async function handler(req, res) {
   if (req.method !== 'POST') return errorResponse(res, 405, 'Method not allowed');
   try {
+    const limit = await checkLimit(req, 'ai');
+    if (!limit.success) return tooManyRequests(res, limit);
+
     const { name, website, country } = await readBody(req);
     if (!name && !website) return errorResponse(res, 400, 'Falta name o website');
 

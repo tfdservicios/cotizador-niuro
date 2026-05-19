@@ -22,6 +22,33 @@
     integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y"
     crossorigin="anonymous"></script>
 
+  <!-- DOMPurify · sanitiza HTML antes de pasarlo a dangerouslySetInnerHTML (P0-5).
+       Bug class: prompt injection en transcripts AI puede devolver <img onerror=...>. -->
+  <script src="https://unpkg.com/dompurify@3.2.4/dist/purify.min.js"
+    integrity="sha384-eEu5CTj3qGvu9PdJuS+YlkNi7d2XxQROAFYOr59zgObtlcux1ae1Il3u7jvdCSWu"
+    crossorigin="anonymous"></script>
+
+  <!-- Sentry · observabilidad de errores (P0-10).
+       DSN se inyecta en window.__SENTRY_DSN__ por config o env var en index.html.
+       Sin DSN, el init se salta y no reporta nada (modo seguro). -->
+  <script src="https://browser.sentry-cdn.com/8.0.0/bundle.min.js"
+    integrity="sha384-KgfNZ/yPJH4C25ELk249/OmtPWiqwJxTf/Z5CMlCvdas3BGPSktVyCyXMGXg8vg5"
+    crossorigin="anonymous"></script>
+  <script>
+    // Reemplazar __SENTRY_DSN__ con el DSN real cuando se cree el proyecto en sentry.io.
+    // Mientras esté null, Sentry no inicializa y no reporta (no genera ruido en console).
+    window.__SENTRY_DSN__ = null;
+    if (window.__SENTRY_DSN__ && window.Sentry) {
+      Sentry.init({
+        dsn: window.__SENTRY_DSN__,
+        tracesSampleRate: 0.1,
+        environment: location.hostname.includes('localhost') ? 'development'
+                     : location.hostname.endsWith('vercel.app') ? 'production' : 'preview',
+        release: 'cotizador-niuro@3.1.0',
+      });
+    }
+  </script>
+
   <!-- Plain JS modules -->
   <script src="js/data.js"></script>
   <script src="js/proposal-css.js"></script>
@@ -41,5 +68,10 @@
   <script type="text/babel" src="js/builder.jsx"></script>
   <script type="text/babel" src="js/settings.jsx"></script>
   <script type="text/babel" src="js/app.jsx"></script>
+
+  <!-- Vercel Web Analytics · activado desde el dashboard del proyecto.
+       Si Analytics no está habilitado, /_vercel/insights/script.js devuelve 404
+       y el browser ignora silenciosamente (no rompe la app). -->
+  <script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

@@ -11,6 +11,7 @@
 
 import { jsonResponse, errorResponse, readBody } from './_lib/llm.js';
 import { getSetting, saveSettingTracked } from './_lib/kv.js';
+import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
 
 const MAX_SNAPSHOTS = 10;
 
@@ -23,6 +24,9 @@ async function getIndex(id) {
 
 export default async function handler(req, res) {
   try {
+    const limit = await checkLimit(req, 'crud');
+    if (!limit.success) return tooManyRequests(res, limit);
+
     const id = req.query?.id;
     if (!id) return errorResponse(res, 400, 'Falta el parámetro `id` de la propuesta.');
 

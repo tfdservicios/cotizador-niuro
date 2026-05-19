@@ -7,6 +7,7 @@
    dolor real. Cero generic slop. */
 
 import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_DEEP, MODEL_FAST } from './_lib/llm.js';
+import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
 
 // Estimación grosso de tokens: ~4 chars por token en español/inglés mezclado
 function estimateTokens(text) {
@@ -104,6 +105,9 @@ riskCard ejemplo (title sin "Riesgo de", body 25-40 palabras empezando con "Miti
 export default async function handler(req, res) {
   if (req.method !== 'POST') return errorResponse(res, 405, 'Method not allowed');
   try {
+    const limit = await checkLimit(req, 'ai');
+    if (!limit.success) return tooManyRequests(res, limit);
+
     const { transcript, notes, mode } = await readBody(req);
     if (!transcript || transcript.length < 80) {
       return errorResponse(res, 400, 'Falta la transcripción (mínimo 80 caracteres).');

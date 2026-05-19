@@ -1,4 +1,5 @@
 import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_FAST, MODEL_DEEP } from './_lib/llm.js';
+import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
 
 /* Prompts por step. Cada uno explica qué se espera, cómo manejar
    referencias a la transcripción ("está ahí", "ya lo dije") y nunca inventar. */
@@ -52,6 +53,9 @@ const TRANSCRIPT_REF_RE = /\b(transcrip(?:c?ion|t)|ah[ií]\s+(?:lo|est[áa])|ya\
 export default async function handler(req, res) {
   if (req.method !== 'POST') return errorResponse(res, 405, 'Method not allowed');
   try {
+    const limit = await checkLimit(req, 'ai');
+    if (!limit.success) return tooManyRequests(res, limit);
+
     const { step, input, context } = await readBody(req);
     if (!step || typeof input !== 'string') return errorResponse(res, 400, 'Faltan step o input');
 
