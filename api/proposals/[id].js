@@ -19,8 +19,11 @@ export default async function handler(req, res) {
     const id = req.query?.id || req.url?.split('/').filter(Boolean).pop();
     if (!id) return errorResponse(res, 400, 'Falta `id` en la URL.');
 
+    // F2.2: cada read/write pasa el orgId del user para que kv.js aplique el filtro
+    // cross-org. Si el user no tiene orgId (legacy o single-tenant), todo pasa libre.
+
     if (req.method === 'GET') {
-      const proposal = await getProposal(id);
+      const proposal = await getProposal(id, { orgId: auth.orgId });
       if (!proposal) return errorResponse(res, 404, 'Propuesta no encontrada.');
       return jsonResponse(res, 200, { ok: true, proposal });
     }
@@ -33,13 +36,27 @@ export default async function handler(req, res) {
       }
       // Forzar que el id de la URL gane sobre el del body (defensa contra mismatch)
       proposal.id = id;
-      const saved = await saveProposal(proposal);
-      return jsonResponse(res, 200, { ok: true, proposal: saved });
+      try {
+        const saved = await saveProposal(proposal, { orgId: auth.orgId });
+        return jsonResponse(res, 200, { ok: true, proposal: saved });
+      } catch (e) {
+        if (e?.code === 'forbidden_org') {
+          return errorResponse(res, 403, 'No podés modificar propuestas de otra organización.');
+        }
+        throw e;
+      }
     }
 
     if (req.method === 'DELETE') {
-      const ok = await deleteProposal(id);
-      return jsonResponse(res, 200, { ok, deletedId: id });
+      try {
+        const ok = await deleteProposal(id, { orgId: auth.orgId });
+        return jsonResponse(res, 200, { ok, deletedId: id });
+      } catch (e) {
+        if (e?.code === 'forbidden_org') {
+          return errorResponse(res, 403, 'No podés borrar propuestas de otra organización.');
+        }
+        throw e;
+      }
     }
 
     return errorResponse(res, 405, 'Method not allowed');

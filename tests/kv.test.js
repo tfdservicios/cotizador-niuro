@@ -144,6 +144,87 @@ describe('Proposals CRUD (fallback in-memory)', () => {
   });
 });
 
+describe('F2.2 Multitenant scaffold', () => {
+  it('saveProposal sin opts.orgId no setea orgId (modo legacy)', async () => {
+    const id = newId();
+    const saved = await saveProposal({ id, mode: 'staff-aug' });
+    expect(saved.orgId).toBeNull();
+  });
+
+  it('saveProposal con opts.orgId asigna orgId si la propuesta no lo tenía', async () => {
+    const id = newId();
+    const saved = await saveProposal({ id, mode: 'staff-aug' }, { orgId: 'org_abc' });
+    expect(saved.orgId).toBe('org_abc');
+  });
+
+  it('saveProposal con orgId distinto al del proposal lanza forbidden_org', async () => {
+    const id = newId();
+    await saveProposal({ id, mode: 'sprint', orgId: 'org_alpha' });
+    await expect(
+      saveProposal({ id, mode: 'sprint', orgId: 'org_alpha' }, { orgId: 'org_beta' })
+    ).rejects.toMatchObject({ code: 'forbidden_org' });
+  });
+
+  it('listProposals sin orgId devuelve todas (modo legacy)', async () => {
+    const idA = newId();
+    const idB = newId();
+    await saveProposal({ id: idA, mode: 'staff-aug', orgId: 'org_team1' });
+    await saveProposal({ id: idB, mode: 'sprint', orgId: 'org_team2' });
+    const all = await listProposals();
+    expect(all.some((p) => p.id === idA)).toBe(true);
+    expect(all.some((p) => p.id === idB)).toBe(true);
+  });
+
+  it('listProposals con orgId filtra solo esa org + legacy (sin orgId)', async () => {
+    const idA = newId();
+    const idB = newId();
+    const idLegacy = newId();
+    await saveProposal({ id: idA, mode: 'staff-aug', orgId: 'org_filterA' });
+    await saveProposal({ id: idB, mode: 'sprint', orgId: 'org_filterB' });
+    await saveProposal({ id: idLegacy, mode: 'staff-aug' }); // sin orgId
+    const onlyA = await listProposals({ orgId: 'org_filterA' });
+    expect(onlyA.some((p) => p.id === idA)).toBe(true);
+    expect(onlyA.some((p) => p.id === idB)).toBe(false); // distinta org → out
+    expect(onlyA.some((p) => p.id === idLegacy)).toBe(true); // legacy → visible
+  });
+
+  it('getProposal sin orgId devuelve la propuesta independiente del orgId interno', async () => {
+    const id = newId();
+    await saveProposal({ id, mode: 'sprint', orgId: 'org_xyz' });
+    const fetched = await getProposal(id);
+    expect(fetched?.id).toBe(id);
+  });
+
+  it('getProposal con orgId distinto al de la propuesta devuelve null (no info leak)', async () => {
+    const id = newId();
+    await saveProposal({ id, mode: 'sprint', orgId: 'org_owner' });
+    const fetched = await getProposal(id, { orgId: 'org_attacker' });
+    expect(fetched).toBeNull();
+  });
+
+  it('getProposal con orgId que matchea devuelve la propuesta', async () => {
+    const id = newId();
+    await saveProposal({ id, mode: 'sprint', orgId: 'org_owner' });
+    const fetched = await getProposal(id, { orgId: 'org_owner' });
+    expect(fetched?.id).toBe(id);
+  });
+
+  it('deleteProposal con orgId distinto lanza forbidden_org', async () => {
+    const id = newId();
+    await saveProposal({ id, mode: 'sprint', orgId: 'org_owner' });
+    await expect(deleteProposal(id, { orgId: 'org_attacker' })).rejects.toMatchObject({
+      code: 'forbidden_org',
+    });
+  });
+
+  it('deleteProposal con orgId que matchea, borra OK', async () => {
+    const id = newId();
+    await saveProposal({ id, mode: 'sprint', orgId: 'org_x' });
+    const removed = await deleteProposal(id, { orgId: 'org_x' });
+    expect(removed).toBe(true);
+  });
+});
+
 describe('Settings KV (fallback in-memory)', () => {
   it('saveSetting + getSetting roundtrip', async () => {
     await saveSetting('test-key-1', { foo: 'bar' });

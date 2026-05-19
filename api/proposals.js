@@ -1,9 +1,13 @@
-/* GET  /api/proposals       → lista todas las propuestas del equipo
- * POST /api/proposals       → crea una nueva propuesta (genera ID si no viene)
+/* GET  /api/proposals       → lista propuestas (scope por org si Clerk activo)
+ * POST /api/proposals       → crea/upsert una propuesta (auto-asigna orgId del user)
  *
- * No hay auth: link público compartido entre los founders. La identidad del
- * autor viaja en `proposal.owner` (self-declared desde el LocalStorage del
- * frontend, "niuro_user_name").
+ * F2.1: auth con Clerk JWT (requireAuth). Modo gradual — sin CLERK_SECRET_KEY
+ * permite todo (legacy).
+ *
+ * F2.2: multitenant scaffold. Si el usuario tiene `auth.orgId`:
+ *   - GET filtra propuestas por su org (más las legacy sin orgId).
+ *   - POST auto-asigna orgId al guardar.
+ * Sin orgId, comportamiento global (todas las propuestas visibles).
  */
 
 import { jsonResponse, errorResponse, readBody } from './_lib/llm.js';
@@ -20,7 +24,7 @@ export default async function handler(req, res) {
     if (!auth) return;
 
     if (req.method === 'GET') {
-      const items = await listProposals();
+      const items = await listProposals({ orgId: auth.orgId });
       return jsonResponse(res, 200, {
         ok: true,
         items,
@@ -37,8 +41,15 @@ export default async function handler(req, res) {
       }
       // Si no viene id, generar uno (creación). Si viene, es un upsert.
       if (!proposal.id) proposal.id = newId();
-      const saved = await saveProposal(proposal);
-      return jsonResponse(res, 200, { ok: true, proposal: saved });
+      try {
+        const saved = await saveProposal(proposal, { orgId: auth.orgId });
+        return jsonResponse(res, 200, { ok: true, proposal: saved });
+      } catch (e) {
+        if (e?.code === 'forbidden_org') {
+          return errorResponse(res, 403, 'No podés modificar propuestas de otra organización.');
+        }
+        throw e;
+      }
     }
 
     return errorResponse(res, 405, 'Method not allowed');
