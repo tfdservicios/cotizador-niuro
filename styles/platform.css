@@ -278,6 +278,13 @@ input, textarea, select { font-family: inherit; color: inherit; }
 }
 .sidebar-link .count.cobalt { color: #82A4FF; background: rgba(102, 148, 255, 0.12); }
 .sidebar-link .count.gold { color: var(--niuro-gold); background: rgba(255, 209, 102, 0.12); }
+.sidebar-link .link-shortcut {
+  font-size: 10px; font-family: var(--font-mono);
+  color: rgba(250,249,245,0.2); letter-spacing: 0;
+  opacity: 0; transition: opacity 0.2s;
+}
+.sidebar-link:hover .link-shortcut { opacity: 1; }
+.sidebar-link.active .link-shortcut { opacity: 0.45; }
 
 /* AI STATUS PILL */
 .sidebar-status {
@@ -3016,8 +3023,10 @@ input, textarea, select { font-family: inherit; color: inherit; }
 /* ── Status builder colors for new states ── */
 .status-opt-indigo .dot { background: #4338CA; }
 .status-opt-purple .dot { background: #7C3AED; }
-.topbar-status-btn.status-indigo { border-color: #4338CA; color: #4338CA; }
-.topbar-status-btn.status-purple { border-color: #7C3AED; color: #7C3AED; }
+.topbar-status-btn.status-indigo { background: rgba(67,56,202,0.12); color: #312E81; border-color: rgba(67,56,202,0.25); }
+.topbar-status-btn.status-indigo .dot { background: #4338CA; }
+.topbar-status-btn.status-purple { background: rgba(124,58,237,0.10); color: #4C1D95; border-color: rgba(124,58,237,0.25); }
+.topbar-status-btn.status-purple .dot { background: #7C3AED; }
 
 /* ── Filters v2 layout ── */
 .filters-v2 {

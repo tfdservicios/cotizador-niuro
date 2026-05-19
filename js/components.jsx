@@ -139,6 +139,7 @@ function Sidebar({ route, setRoute, counts, userName, onChangeUserName, onOpenCo
             <L.icon />
             <span className="link-label">{L.label}</span>
             {L.count != null && <span className="count">{L.count}</span>}
+            {L.shortcut && !L.count && <span className="link-shortcut">{L.shortcut}</span>}
           </button>
         ))}
       </nav>
