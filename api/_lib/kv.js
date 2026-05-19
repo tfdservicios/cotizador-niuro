@@ -1,14 +1,21 @@
 /* Helpers de Vercel KV para propuestas compartidas.
  *
- * Pattern:
- *  - key `proposal:${id}`  · JSON serializado de la propuesta
- *  - key `proposals:index` · array con todos los IDs (orden de creación inverso)
+ * Storage model:
+ *  - key `proposal:${id}`     · JSON serializado de la propuesta
+ *  - key `proposals:idx`      · SORTED SET con todos los IDs (score = updatedAt epoch ms)
+ *
+ * Antes de F1.5 usábamos un array global en `proposals:index` con Read-Modify-Write
+ * sin lock → race condition (P0-2). Dos saves simultáneos podían dejar una propuesta
+ * en KV pero fuera del índice (fantasma) o sobreescribir el orden.
+ *
+ * Sorted sets resuelven esto: ZADD es atómico, ZRANGE/ZREM son atómicos. No hay R-M-W.
+ *
+ * Migración: si el key legacy `proposals:index` (array string) existe y `proposals:idx`
+ * está vacío, hacemos migración lazy en la primera llamada a listProposals/saveProposal.
  *
  * Fallback en memoria: si las env vars de KV no están seteadas (dev local sin
- * `vercel dev` con linked project, o producción donde nadie aún provisionó KV),
- * usamos un Map en memoria que sobrevive solo en cold-start de la función.
- * Esto permite que la app no truene en preview deploys / runs locales.
- * En producción real con KV provisionado, este fallback nunca se activa.
+ * `vercel dev` con linked project, o preview deploy sin KV), usamos un Map en memoria
+ * que sobrevive solo durante el cold-start. Producción real con KV nunca lo activa.
  */
 
 import { randomUUID } from 'node:crypto';
@@ -26,27 +33,87 @@ if (HAS_KV) {
   }
 }
 
-// Fallback in-memory store (cold-start ephemeral)
+// Fallback in-memory store (cold-start ephemeral). _memIndex es Map<id, score>.
 const _mem = new Map();
-const _memIndex = [];
+const _memIndex = new Map();
 
-const INDEX_KEY = 'proposals:index';
+// Nuevos keys (sorted sets).
+const PROPOSALS_IDX = 'proposals:idx';
+const SETTINGS_IDX = 'settings:idx';
+
+// Keys legacy (array) — solo se leen para migración lazy.
+const LEGACY_PROPOSALS_INDEX = 'proposals:index';
+const LEGACY_SETTINGS_INDEX = 'settings:index';
+
 const proposalKey = (id) => `proposal:${id}`;
+const settingKey = (key) => `settings:${key}`;
 
 export function isKvConfigured() {
   return !!_kv;
 }
 
+// ============================================================
+// Migración lazy: array legacy → sorted set
+// ============================================================
+let _proposalsMigrated = false;
+let _settingsMigrated = false;
+
+async function migrateProposalsIndex() {
+  if (_proposalsMigrated || !_kv) return;
+  _proposalsMigrated = true; // optimistic — si falla, se reintenta en la siguiente cold start
+  try {
+    const exists = await _kv.zcard(PROPOSALS_IDX).catch(() => 0);
+    if (exists && exists > 0) return; // ya migrado o ya en uso
+    const legacy = await _kv.get(LEGACY_PROPOSALS_INDEX).catch(() => null);
+    if (!Array.isArray(legacy) || legacy.length === 0) return;
+    // Score = (now - posición) para preservar orden (el primero del array = más reciente)
+    const now = Date.now();
+    const ops = legacy.map((id, i) => _kv.zadd(PROPOSALS_IDX, { score: now - i, member: id }));
+    await Promise.all(ops);
+    // Borramos el legacy para liberar memoria y evitar lecturas confusas.
+    await _kv.del(LEGACY_PROPOSALS_INDEX).catch(() => {});
+    console.warn(`[kv] migración proposals:index → proposals:idx OK (${legacy.length} IDs)`);
+  } catch (e) {
+    _proposalsMigrated = false; // reintenta la próxima vez
+    console.warn('[kv] migración proposals falló:', e.message);
+  }
+}
+
+async function migrateSettingsIndex() {
+  if (_settingsMigrated || !_kv) return;
+  _settingsMigrated = true;
+  try {
+    const exists = await _kv.zcard(SETTINGS_IDX).catch(() => 0);
+    if (exists && exists > 0) return;
+    const legacy = await _kv.get(LEGACY_SETTINGS_INDEX).catch(() => null);
+    if (!Array.isArray(legacy) || legacy.length === 0) return;
+    const now = Date.now();
+    const ops = legacy.map((k, i) => _kv.zadd(SETTINGS_IDX, { score: now + i, member: k }));
+    await Promise.all(ops);
+    await _kv.del(LEGACY_SETTINGS_INDEX).catch(() => {});
+    console.warn(`[kv] migración settings:index → settings:idx OK (${legacy.length} keys)`);
+  } catch (e) {
+    _settingsMigrated = false;
+    console.warn('[kv] migración settings falló:', e.message);
+  }
+}
+
+// ============================================================
+// Proposals
+// ============================================================
 export async function listProposals() {
   if (_kv) {
-    const ids = (await _kv.get(INDEX_KEY)) || [];
-    if (!ids.length) return [];
-    // mget devuelve array en el mismo orden
+    await migrateProposalsIndex();
+    // zrange con rev=true → orden por score descendente (más nuevo primero)
+    const ids = await _kv.zrange(PROPOSALS_IDX, 0, -1, { rev: true });
+    if (!Array.isArray(ids) || !ids.length) return [];
     const rows = await _kv.mget(...ids.map(proposalKey));
     return rows.filter(Boolean);
   }
-  return _memIndex
-    .map((id) => _mem.get(id))
+  // Fallback _mem: orden por score desc
+  return [..._memIndex.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([id]) => _mem.get(id))
     .filter(Boolean);
 }
 
@@ -65,31 +132,32 @@ export async function saveProposal(proposal) {
     createdAt: proposal.createdAt || now,
   };
   if (_kv) {
-    await _kv.set(proposalKey(enriched.id), enriched);
-    const ids = (await _kv.get(INDEX_KEY)) || [];
-    if (!ids.includes(enriched.id)) {
-      ids.unshift(enriched.id);
-      await _kv.set(INDEX_KEY, ids);
-    }
+    await migrateProposalsIndex();
+    // Operaciones atómicas independientes: set + zadd. zadd con score = epoch ms.
+    // Si el id ya existe en el sorted set, zadd actualiza el score (re-ordena al tope).
+    await Promise.all([
+      _kv.set(proposalKey(enriched.id), enriched),
+      _kv.zadd(PROPOSALS_IDX, { score: Date.now(), member: enriched.id }),
+    ]);
     return enriched;
   }
   _mem.set(enriched.id, enriched);
-  if (!_memIndex.includes(enriched.id)) _memIndex.unshift(enriched.id);
+  _memIndex.set(enriched.id, Date.now());
   return enriched;
 }
 
 export async function deleteProposal(id) {
   if (!id) return false;
   if (_kv) {
-    await _kv.del(proposalKey(id));
-    const ids = (await _kv.get(INDEX_KEY)) || [];
-    const filtered = ids.filter((x) => x !== id);
-    if (filtered.length !== ids.length) await _kv.set(INDEX_KEY, filtered);
-    return true;
+    await migrateProposalsIndex();
+    const [, removed] = await Promise.all([
+      _kv.del(proposalKey(id)),
+      _kv.zrem(PROPOSALS_IDX, id),
+    ]);
+    return !!removed || true;
   }
   const had = _mem.delete(id);
-  const idx = _memIndex.indexOf(id);
-  if (idx >= 0) _memIndex.splice(idx, 1);
+  _memIndex.delete(id);
   return had;
 }
 
@@ -100,9 +168,8 @@ export function newId() {
 
 // ============================================================
 // Settings KV (key-value genérico, namespace `settings:`)
-// Para voz/tono, razones sociales, FX overrides, saved views
+// Para voz/tono, razones sociales, FX overrides, saved views, snapshots
 // ============================================================
-const settingKey = (key) => `settings:${key}`;
 
 export async function getSetting(key, defaultValue = null) {
   if (!key) return defaultValue;
@@ -124,12 +191,12 @@ export async function saveSetting(key, value) {
 }
 
 export async function getAllSettings(prefix = '') {
-  // Helper: lee todas las settings con prefijo opcional (ej. 'views:').
-  // En _mem es directo. En KV no hay SCAN simple desde @vercel/kv, así que
-  // mantenemos una key 'settings:index' con la lista de claves usadas.
   if (_kv) {
-    const idx = (await _kv.get('settings:index')) || [];
-    const filtered = idx.filter((k) => !prefix || k.startsWith(prefix));
+    await migrateSettingsIndex();
+    // Sorted set ahora es la fuente de verdad del índice.
+    const keys = await _kv.zrange(SETTINGS_IDX, 0, -1);
+    if (!Array.isArray(keys) || !keys.length) return {};
+    const filtered = keys.filter((k) => !prefix || k.startsWith(prefix));
     if (!filtered.length) return {};
     const values = await _kv.mget(...filtered.map(settingKey));
     const out = {};
@@ -145,16 +212,18 @@ export async function getAllSettings(prefix = '') {
   return out;
 }
 
-// Mantén el índice de settings al guardar (para getAllSettings en KV mode)
-const _origSaveSetting = saveSetting;
+// Guarda + agrega al sorted set settings:idx. Atómico-ish (2 ops independientes,
+// no Read-Modify-Write como antes).
 export async function saveSettingTracked(key, value) {
-  const saved = await _origSaveSetting(key, value);
+  if (!key) throw new Error('saveSettingTracked: key requerida');
   if (_kv) {
-    const idx = (await _kv.get('settings:index')) || [];
-    if (!idx.includes(key)) {
-      idx.push(key);
-      await _kv.set('settings:index', idx);
-    }
+    await migrateSettingsIndex();
+    await Promise.all([
+      _kv.set(settingKey(key), value),
+      _kv.zadd(SETTINGS_IDX, { score: Date.now(), member: key }),
+    ]);
+    return value;
   }
-  return saved;
+  _mem.set(settingKey(key), value);
+  return value;
 }

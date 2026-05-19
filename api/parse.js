@@ -1,4 +1,4 @@
-import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_FAST, MODEL_DEEP } from './_lib/llm.js';
+import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_FAST, MODEL_DEEP, getVoiceRules } from './_lib/llm.js';
 import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
 
 /* Prompts por step. Cada uno explica qué se espera, cómo manejar
@@ -72,7 +72,8 @@ export default async function handler(req, res) {
     // No mandes la transcripción siempre — solo cuando el user la referencia (ahorra tokens).
     if (!useDeepModel) delete ctxForLLM.transcript;
 
-    let system = `Eres el cotizador de Niuro recogiendo datos paso a paso. ${NIURO_VOICE}
+    const voiceRules = await getVoiceRules();
+    let system = `Eres el cotizador de Niuro recogiendo datos paso a paso. ${voiceRules}
 
 ${stepPrompt}
 

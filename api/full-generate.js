@@ -6,7 +6,7 @@
    summary 150-200 palabras, todo con stakeholders por nombre, stack específico,
    dolor real. Cero generic slop. */
 
-import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_DEEP, MODEL_FAST } from './_lib/llm.js';
+import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_DEEP, MODEL_FAST, getVoiceRules } from './_lib/llm.js';
 import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
 
 // Estimación grosso de tokens: ~4 chars por token en español/inglés mezclado
@@ -125,7 +125,8 @@ export default async function handler(req, res) {
       ? `"pricing": { "currency": "CLP|USD|MXN", "monthlyMin": <numero o null>, "monthlyMax": <numero o null>, "iva": <true|false> }`
       : `"pricing": { "currency": "CLP|USD|MXN", "total": <numero o null>, "iva": <true|false>, "startDate": "<YYYY-MM-DD o null>" }`;
 
-    const system = `Eres el cotizador de Niuro. Tu trabajo: leer una transcripción de reunión comercial + notas, y devolver una propuesta comercial COMPLETA y de CALIDAD EDITORIAL en JSON. ${NIURO_VOICE}
+    const voiceRules = await getVoiceRules();
+    const system = `Eres el cotizador de Niuro. Tu trabajo: leer una transcripción de reunión comercial + notas, y devolver una propuesta comercial COMPLETA y de CALIDAD EDITORIAL en JSON. ${voiceRules}
 
 Modo: ${isStaff ? 'Staff Augmentation (perfil mensual renovable)' : 'Project Sprint (consultoría con precio total cerrado y hitos de pago)'}.
 

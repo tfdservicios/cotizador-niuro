@@ -1,4 +1,4 @@
-import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_DEEP } from './_lib/llm.js';
+import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_DEEP, getVoiceRules } from './_lib/llm.js';
 import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
 
 export default async function handler(req, res) {
@@ -15,7 +15,8 @@ export default async function handler(req, res) {
       ? '4 cards de objetivo, 6 cards de scope (30/60/90 días), 4 cards de governance, 4 cards de roadmap (Semanas 1-2 / 3-4 / 5-8 / 9-12), 4 cards de riesgos.'
       : '4 cards de objetivo, 6 cards de entregables, 4 cards de governance, 4 cards de roadmap (por tramos del sprint), 4 cards de riesgos.';
 
-    const system = `Eres el cotizador de Niuro generando contenido editorial de una propuesta comercial. ${NIURO_VOICE}
+    const voiceRules = await getVoiceRules();
+    const system = `Eres el cotizador de Niuro generando contenido editorial de una propuesta comercial. ${voiceRules}
 
 Modo: ${isStaff ? 'Staff Augmentation (perfil mensual renovable)' : 'Project Sprint (consultoría con precio cerrado y hitos de pago)'}.
 

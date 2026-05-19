@@ -63,16 +63,31 @@ function App() {
   // CSS is embedded as a JS string global (js/proposal-css.js) — no fetch needed.
   const proposalCss = window.NIURO_PROPOSAL_CSS || '';
 
-  // Cargar FX overrides + health al boot (paralelo a propuestas)
+  // Cargar FX overrides + health al boot (paralelo a propuestas).
+  // F1.8: el polling se pausa cuando la tab está en background y dispara
+  // un refresh inmediato al volver al foreground. Antes hacía un poll cada
+  // 60s para siempre — con 5 founders × 3 tabs eran ~21,600 requests/día solo
+  // de health.
   useEffect(() => {
     if (!window.NiuroAPI || !window.NiuroAPI.isAvailable) return;
     window.NiuroAPI.getSetting('fx_overrides', null).then((fx) => {
       if (fx && window.NiuroFX) window.NiuroFX.setRates(fx);
     });
-    window.NiuroAPI.getHealth().then(setHealth);
-    // Refresh health cada 60s
-    const t = setInterval(() => window.NiuroAPI.getHealth().then(setHealth), 60_000);
-    return () => clearInterval(t);
+
+    let cancelled = false;
+    function poll() {
+      if (cancelled || (typeof document !== 'undefined' && document.hidden)) return;
+      window.NiuroAPI.getHealth().then((h) => { if (!cancelled) setHealth(h); });
+    }
+    poll(); // initial fetch
+    const t = setInterval(poll, 60_000);
+    const onVis = () => { if (!document.hidden) poll(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      cancelled = true;
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', onVis);
+    };
   }, []);
 
   // Cargar propuestas del backend al boot. Si el backend no está disponible o
@@ -99,7 +114,7 @@ function App() {
         }
       } catch (e) {
         if (cancelled) return;
-        console.warn('[app] listProposals falló, usando seeds locales:', e);
+        (window.NiuroLog || console).warn('[app] listProposals falló, usando seeds locales:', e);
         setProposals(fallback);
         setStorageWarning('No pude conectar con el storage. Trabajando en modo local: tus cambios no se guardarán hasta que se restablezca la conexión.');
       } finally {
@@ -174,7 +189,7 @@ function App() {
       setStorageWarning(null);
       return saved;
     } catch (e) {
-      console.warn('[app] saveProposal falló:', e);
+      (window.NiuroLog || console).warn('[app] saveProposal falló:', e);
       setStorageWarning('No pude guardar en el servidor. Tu propuesta sigue visible localmente, pero no estará disponible para el resto del equipo hasta que se restablezca la conexión.');
       return localPatch;
     }
@@ -189,7 +204,7 @@ function App() {
     try {
       await window.NiuroAPI.deleteProposal(id);
     } catch (e) {
-      console.warn('[app] deleteProposal falló:', e);
+      (window.NiuroLog || console).warn('[app] deleteProposal falló:', e);
       setProposals(snapshot); // revert
       setStorageWarning('No pude borrar la propuesta en el servidor.');
     }

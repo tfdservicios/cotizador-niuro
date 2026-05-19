@@ -5,7 +5,7 @@
    Response: { patch: { ... }, explanation: "..." }
 */
 
-import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_DEEP } from './_lib/llm.js';
+import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_DEEP, getVoiceRules } from './_lib/llm.js';
 import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
 
 export default async function handler(req, res) {
@@ -41,7 +41,8 @@ export default async function handler(req, res) {
       team: proposal.team,
     };
 
-    const system = `Eres el editor de propuestas de Niuro. ${NIURO_VOICE}
+    const voiceRules = await getVoiceRules();
+    const system = `Eres el editor de propuestas de Niuro. ${voiceRules}
 
 Tu tarea: dado el estado actual de una propuesta comercial y una instrucción del usuario, devuelves SOLO los campos que deben cambiar. Los campos que no cambian NO se incluyen en el patch.
 

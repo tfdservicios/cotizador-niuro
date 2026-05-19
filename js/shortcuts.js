@@ -56,7 +56,7 @@
           const result = fn(e);
           if (result !== false) used = true;
         } catch (err) {
-          console.error('[shortcuts]', combo, err);
+          (window.NiuroLog || console).error('[shortcuts] ' + combo, err);
         }
       }
       if (used) e.preventDefault();

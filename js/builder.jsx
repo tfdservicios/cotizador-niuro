@@ -619,7 +619,7 @@ function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
         setLastSavedAt(new Date());
         setSaveStatus('saved');
       } catch (e) {
-        console.warn('[builder] auto-save error:', e);
+        (window.NiuroLog || console).warn('[builder] auto-save error:', e);
         setSaveStatus('error');
       }
     }, 800);
@@ -898,7 +898,7 @@ function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
         parsed = await window.NiuroAPI.generate(proposal);
       }
     } catch (err) {
-      console.warn('AI generation failed:', err);
+      (window.NiuroLog || console).warn('AI generation failed:', err);
       pushBot(`Hubo un problema con la IA: **${err.message}**. ${err.status === 500 && String(err.details || '').includes('GROQ_API_KEY') ? 'Falta configurar **GROQ_API_KEY** en Vercel (Settings → Environment Variables → Add → Production). Free key en console.groq.com.' : 'Generando con fallback de templates.'}`);
     }
 
@@ -998,7 +998,7 @@ function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
 
     if (!parsed) {
       parsed = localFallback(currentStep, text);
-      if (apiError) console.warn('API parse falló, usando fallback local:', apiError.message);
+      if (apiError) (window.NiuroLog || console).warn('API parse falló, usando fallback local:', apiError.message);
     }
 
     setThinking(false);

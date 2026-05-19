@@ -50,7 +50,7 @@ function Settings() {
       setSavedAt(new Date());
       if (key === 'fx_overrides') window.NiuroFX?.setRates(value);
     } catch (e) {
-      console.warn('[settings] save error:', e);
+      (window.NiuroLog || console).warn('[settings] save error:', e);
     } finally {
       setSavingKey(null);
     }

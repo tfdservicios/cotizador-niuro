@@ -1,4 +1,4 @@
-import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_FAST } from './_lib/llm.js';
+import { callLLM, jsonResponse, errorResponse, readBody, NIURO_VOICE, MODEL_FAST, getVoiceRules } from './_lib/llm.js';
 import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
 
 function stripHtml(html) {
@@ -60,7 +60,8 @@ export default async function handler(req, res) {
       });
     }
 
-    const system = `Eres el cotizador de Niuro analizando una vacante laboral pegada como URL. ${NIURO_VOICE}
+    const voiceRules = await getVoiceRules();
+    const system = `Eres el cotizador de Niuro analizando una vacante laboral pegada como URL. ${voiceRules}
 
 Lee el contenido scraped de la página y extrae datos de la vacante. Si no es claramente una vacante (puede ser una página genérica), retorna ok:false.
 

@@ -9,7 +9,7 @@
  *  - views:{userName}: array de saved views custom
  */
 
-import { jsonResponse, errorResponse, readBody } from './_lib/llm.js';
+import { jsonResponse, errorResponse, readBody, invalidateVoiceCache } from './_lib/llm.js';
 import { getSetting, saveSettingTracked, getAllSettings } from './_lib/kv.js';
 import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
 
@@ -36,6 +36,9 @@ export default async function handler(req, res) {
         return errorResponse(res, 400, 'Falta `key` en el body.');
       }
       const saved = await saveSettingTracked(key, value);
+      // F1.7: si tocaron voice rules, tirar el cache para que la próxima call AI lo
+      // releea en lugar de servir el viejo.
+      if (key === 'voice') invalidateVoiceCache();
       return jsonResponse(res, 200, { ok: true, key, value: saved });
     }
 
