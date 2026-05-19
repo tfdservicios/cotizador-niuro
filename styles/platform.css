@@ -618,7 +618,7 @@ input, textarea, select { font-family: inherit; color: inherit; }
   background: var(--niuro-white);
   border: 1px solid var(--niuro-light-warm-gray);
   border-radius: 12px;
-  overflow: hidden;
+  overflow: visible; /* menus deben poder salir del contenedor */
 }
 .prop-row {
   display: grid;
@@ -641,6 +641,7 @@ input, textarea, select { font-family: inherit; color: inherit; }
   letter-spacing: 0.08em;
   color: var(--niuro-slate);
   padding: 10px 20px;
+  border-radius: 11px 11px 0 0; /* clip parchment bg en esquinas superiores */
 }
 .prop-row.header:hover { background: var(--niuro-parchment); }
 .prop-client { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -2202,8 +2203,8 @@ input, textarea, select { font-family: inherit; color: inherit; }
   border-radius: 10px;
   box-shadow: 0 12px 30px rgba(5, 15, 65, 0.15);
   padding: 6px;
-  min-width: 140px;
-  z-index: 50;
+  min-width: 160px;
+  z-index: 500;
 }
 .prop-menu-item {
   display: block;
