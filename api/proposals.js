@@ -14,6 +14,7 @@ import { jsonResponse, errorResponse, readBody } from './_lib/llm.js';
 import { listProposals, saveProposal, newId, isKvConfigured } from './_lib/kv.js';
 import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
 import { requireAuth } from './_lib/auth.js';
+import { logEvent } from './_lib/audit.js';
 
 export default async function handler(req, res) {
   try {
@@ -40,9 +41,26 @@ export default async function handler(req, res) {
         return errorResponse(res, 400, 'Falta el objeto `proposal` en el body.');
       }
       // Si no viene id, generar uno (creación). Si viene, es un upsert.
+      const isCreate = !proposal.id;
       if (!proposal.id) proposal.id = newId();
       try {
         const saved = await saveProposal(proposal, { orgId: auth.orgId });
+        // F2.3: audit log (fire-and-forget, errores van a console.warn)
+        logEvent(
+          {
+            userId: auth.userId,
+            orgId: auth.orgId,
+            action: isCreate ? 'create' : 'update',
+            entity: 'proposal',
+            entityId: saved.id,
+            details: {
+              client: saved.client?.name || null,
+              mode: saved.mode,
+              status: saved.status,
+            },
+          },
+          req
+        );
         return jsonResponse(res, 200, { ok: true, proposal: saved });
       } catch (e) {
         if (e?.code === 'forbidden_org') {

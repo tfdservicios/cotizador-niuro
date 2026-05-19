@@ -16,6 +16,7 @@ import {
 } from './_lib/llm.js';
 import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
 import { requireAuth } from './_lib/auth.js';
+import { logEvent } from './_lib/audit.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return errorResponse(res, 405, 'Method not allowed');
@@ -177,6 +178,22 @@ Devuelve el patch con SOLO los campos que cambian, respetando los límites de lo
     if (patch.summary) patch.summary = trimWords(patch.summary, 160);
     if (patch.contextParagraph) patch.contextParagraph = trimWords(patch.contextParagraph, 65);
     if (Array.isArray(patch.dataPoints)) patch.dataPoints = patch.dataPoints.slice(0, 5);
+
+    // F2.3: audit log de refinamiento AI
+    logEvent(
+      {
+        userId: auth.userId,
+        orgId: auth.orgId,
+        action: 'refine',
+        entity: 'proposal',
+        entityId: proposal.id || null,
+        details: {
+          instruction: instruction?.slice(0, 200) || null,
+          fieldsChanged: Object.keys(patch),
+        },
+      },
+      req
+    );
 
     return jsonResponse(res, 200, {
       patch,

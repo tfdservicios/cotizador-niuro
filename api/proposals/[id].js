@@ -7,6 +7,7 @@ import { jsonResponse, errorResponse, readBody } from '../_lib/llm.js';
 import { getProposal, saveProposal, deleteProposal } from '../_lib/kv.js';
 import { checkLimit, tooManyRequests } from '../_lib/ratelimit.js';
 import { requireAuth } from '../_lib/auth.js';
+import { logEvent } from '../_lib/audit.js';
 
 export default async function handler(req, res) {
   try {
@@ -38,6 +39,17 @@ export default async function handler(req, res) {
       proposal.id = id;
       try {
         const saved = await saveProposal(proposal, { orgId: auth.orgId });
+        logEvent(
+          {
+            userId: auth.userId,
+            orgId: auth.orgId,
+            action: 'update',
+            entity: 'proposal',
+            entityId: saved.id,
+            details: { status: saved.status },
+          },
+          req
+        );
         return jsonResponse(res, 200, { ok: true, proposal: saved });
       } catch (e) {
         if (e?.code === 'forbidden_org') {
@@ -50,6 +62,16 @@ export default async function handler(req, res) {
     if (req.method === 'DELETE') {
       try {
         const ok = await deleteProposal(id, { orgId: auth.orgId });
+        logEvent(
+          {
+            userId: auth.userId,
+            orgId: auth.orgId,
+            action: 'delete',
+            entity: 'proposal',
+            entityId: id,
+          },
+          req
+        );
         return jsonResponse(res, 200, { ok, deletedId: id });
       } catch (e) {
         if (e?.code === 'forbidden_org') {

@@ -18,6 +18,7 @@ import {
 } from './_lib/llm.js';
 import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
 import { requireAuth } from './_lib/auth.js';
+import { logEvent } from './_lib/audit.js';
 
 // Estimación grosso de tokens: ~4 chars por token en español/inglés mezclado
 function estimateTokens(text) {
@@ -398,6 +399,23 @@ ${finalNotes && finalNotes.length > 5 ? 'NOTAS / CONCLUSIONES POST-REUNIÓN:\n�
       return obj;
     }
     const cleaned = cleanObject(result);
+
+    // F2.3: audit log de generación AI exitosa
+    logEvent(
+      {
+        userId: auth.userId,
+        orgId: auth.orgId,
+        action: 'generate',
+        entity: 'proposal',
+        entityId: null, // full-generate no asocia a proposal específica (frontend la crea después)
+        details: {
+          mode,
+          clientName: cleaned.client?.name || null,
+          transcriptLen: transcript?.length || 0,
+        },
+      },
+      req
+    );
 
     return jsonResponse(res, 200, cleaned);
   } catch (e) {
