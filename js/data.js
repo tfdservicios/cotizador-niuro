@@ -22,7 +22,7 @@ window.NIURO_PROPOSALS = [
     date: 'Mayo 2026',
     createdAt: '2026-05-08',
     updatedAt: '2026-05-11',
-    owner: 'Tomás Ffrench-Davis',
+    owner: 'Niuro · Ejemplo',
     pricing: {
       currency: 'CLP',
       monthlyMin: 4200000,
@@ -47,7 +47,7 @@ window.NIURO_PROPOSALS = [
     date: 'Abril 2026',
     createdAt: '2026-04-02',
     updatedAt: '2026-04-12',
-    owner: 'Tomás Ffrench-Davis',
+    owner: 'Niuro · Ejemplo',
     pricing: {
       currency: 'USD',
       total: 13500,
@@ -78,7 +78,7 @@ window.NIURO_PROPOSALS = [
     date: 'Marzo 2026',
     createdAt: '2026-03-14',
     updatedAt: '2026-03-21',
-    owner: 'Tomás Ffrench-Davis',
+    owner: 'Niuro · Ejemplo',
     pricing: { currency: 'USD', monthlyMin: 6500, monthlyMax: 7200, iva: false },
     displayValue: 'USD $6,500–7,200 / mes',
     summary: 'Senior backend para el core de pagos en LATAM. Stack Node + Postgres + AWS.',
@@ -98,7 +98,7 @@ window.NIURO_PROPOSALS = [
     date: 'Marzo 2026',
     createdAt: '2026-03-20',
     updatedAt: '2026-03-26',
-    owner: 'Tomás Ffrench-Davis',
+    owner: 'Niuro · Ejemplo',
     pricing: {
       currency: 'USD',
       total: 22000,
@@ -129,7 +129,7 @@ window.NIURO_PROPOSALS = [
     date: 'Febrero 2026',
     createdAt: '2026-02-04',
     updatedAt: '2026-02-22',
-    owner: 'Tomás Ffrench-Davis',
+    owner: 'Niuro · Ejemplo',
     pricing: { currency: 'MXN', monthlyMin: 145000, monthlyMax: 165000, iva: true },
     displayValue: 'MXN 145K–165K / mes',
     summary: 'Tech Lead frontend. Cliente cerró ronda y decidió contratar interno.',
@@ -149,7 +149,7 @@ window.NIURO_PROPOSALS = [
     date: 'Enero 2026',
     createdAt: '2026-01-12',
     updatedAt: '2026-01-19',
-    owner: 'Tomás Ffrench-Davis',
+    owner: 'Niuro · Ejemplo',
     pricing: {
       currency: 'USD',
       total: 38000,

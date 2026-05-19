@@ -79,6 +79,44 @@ Abre `http://localhost:5173`. Listo.
 
 ---
 
+## Para el equipo (founders/MDs)
+
+Si alguien del equipo te pasó este link, así funciona:
+
+1. **Abre la URL** que Tomás compartió (es pública, sin login).
+2. **Identifícate**: al primer load aparece un modal "¿Cómo te llamas?". Tu nombre se queda guardado en tu navegador (no es auth real, solo sirve para marcar tus propuestas en el dashboard).
+3. **Dashboard compartido**: todas las propuestas que crea cualquier founder aparecen acá. Filtrá por modo, autor, estado.
+4. **Nueva propuesta** (botón arriba a la derecha o shortcut `N`): elige Staff Aug o Sprint.
+5. **Modo turbo**: pega la transcripción de Granola/Fireflies/Otter + opcional sube el logo del cliente → la IA arma toda la propuesta en 10-30s.
+6. **Auto-save**: cada cambio que hagas se guarda solo. Mira el indicador "Guardado · hace 2s" en el topbar.
+7. **Descargar PDF**: botón arriba a la derecha. Abre print dialog, elige "Guardar como PDF".
+
+**Importante**:
+- Todas las propuestas son visibles para todos los founders. No es privado.
+- Si vas a borrar algo, asegúrate. No hay undo.
+- El link es público: no lo compartas fuera del equipo.
+
+---
+
+## Setup inicial (Tomás, una sola vez)
+
+Antes de que el equipo pueda usar esto, hay que:
+
+### 1. Desactivar Deployment Protection en Vercel
+Ir a https://vercel.com/niuro-mexicos-projects/cotizador-niuro/settings/deployment-protection y disable "Vercel Authentication". Esto convierte la URL en pública.
+
+### 2. Provisionar Vercel KV (storage compartido)
+- Vercel dashboard → cotizador-niuro → Storage → Create → KV
+- Plan free (30k commands/mes — sobra para 5 founders)
+- Vercel inyecta automáticamente `KV_REST_API_URL` + `KV_REST_API_TOKEN`
+- Sin esto, la app sigue funcionando pero cada usuario solo ve sus propuestas en memoria (no compartido)
+
+### 3. Compartir el link
+- La URL es la del proyecto Vercel: `https://cotizador-niuro-niuro-mexicos-projects.vercel.app`
+- O configura un custom domain (`cotizador.niuro.io`) en Vercel → Domains
+
+---
+
 ## Deploy
 
 ### Producción (Vercel)

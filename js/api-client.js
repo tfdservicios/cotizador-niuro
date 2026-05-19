@@ -1,5 +1,7 @@
 /* Cliente API para hablar con los endpoints serverless del cotizador.
-   Expone: window.NiuroAPI = { parse, scrape, generate, isAvailable } */
+   Expone: window.NiuroAPI = { parse, scrape, generate, fullGenerate,
+                               clientLogo, listProposals, saveProposal,
+                               deleteProposal, isAvailable } */
 (function () {
   // En local sin backend (file://, python http.server) no hay /api/.
   // En Vercel sí hay. Detectamos por URL.
@@ -7,12 +9,13 @@
   const HAS_API = /^https?:/.test(ORIGIN) && !ORIGIN.includes('file://');
   const URL_RE = /https?:\/\/\S+/i;
 
-  async function postJSON(path, body) {
-    const resp = await fetch(ORIGIN + path, {
-      method: 'POST',
+  async function request(method, path, body) {
+    const init = {
+      method,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body || {}),
-    });
+    };
+    if (body !== undefined && body !== null) init.body = JSON.stringify(body);
+    const resp = await fetch(ORIGIN + path, init);
     const text = await resp.text();
     let data;
     try { data = JSON.parse(text); } catch { data = { error: text }; }
@@ -24,6 +27,8 @@
     }
     return data;
   }
+
+  const postJSON = (path, body) => request('POST', path, body);
 
   function looksLikeUrl(text) {
     return URL_RE.test(String(text).trim());
@@ -57,6 +62,28 @@
 
     async clientLogo({ name, website, country }) {
       return postJSON('/api/client-logo', { name, website, country });
+    },
+
+    // ===== CRUD propuestas (KV storage compartido) =====
+    async listProposals() {
+      const r = await request('GET', '/api/proposals');
+      return r.items || [];
+    },
+
+    async saveProposal(proposal) {
+      // POST si no hay id (crea + asigna id), PUT si hay id (upsert)
+      if (proposal && proposal.id) {
+        const r = await request('PUT', `/api/proposals/${encodeURIComponent(proposal.id)}`, { proposal });
+        return r.proposal;
+      }
+      const r = await request('POST', '/api/proposals', { proposal });
+      return r.proposal;
+    },
+
+    async deleteProposal(id) {
+      if (!id) return false;
+      const r = await request('DELETE', `/api/proposals/${encodeURIComponent(id)}`);
+      return !!r.ok;
     },
   };
 })();

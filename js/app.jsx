@@ -1,5 +1,17 @@
 /* global React, ReactDOM */
-const { useState, useMemo } = React;
+const { useState, useMemo, useEffect } = React;
+
+// ============================================================
+// User identity (self-declared, persiste en LocalStorage)
+// No es auth real — solo permite atribuir propuestas a un nombre.
+// ============================================================
+const USER_KEY = 'niuro_user_name';
+function getUserName() {
+  try { return localStorage.getItem(USER_KEY) || ''; } catch { return ''; }
+}
+function setUserName(name) {
+  try { localStorage.setItem(USER_KEY, String(name || '').trim()); } catch {}
+}
 
 // ============================================================
 // Empty proposal factory
@@ -15,7 +27,7 @@ function emptyProposal(mode) {
     date,
     createdAt: today.toISOString().slice(0, 10),
     updatedAt: today.toISOString().slice(0, 10),
-    owner: 'Tomás Ffrench-Davis',
+    owner: getUserName() || 'Anónimo',
     client: { name: '', industry: '', country: '', initial: '', logoColor: '#3B5FE5' },
     role: '',
     duration: mode === 'sprint' ? '3 meses' : '',
@@ -41,10 +53,48 @@ function emptyProposal(mode) {
 function App() {
   const [route, setRouteRaw] = useState({ name: 'dashboard' });
   const [showModeSelector, setShowModeSelector] = useState(false);
-  const [proposals, setProposals] = useState(window.NIURO_PROPOSALS);
+  const [proposals, setProposals] = useState([]);
+  const [loadingProposals, setLoadingProposals] = useState(true);
+  const [storageWarning, setStorageWarning] = useState(null);
   const [draft, setDraft] = useState(null);
+  const [showNamePrompt, setShowNamePrompt] = useState(!getUserName());
   // CSS is embedded as a JS string global (js/proposal-css.js) — no fetch needed.
   const proposalCss = window.NIURO_PROPOSAL_CSS || '';
+
+  // Cargar propuestas del backend al boot. Si el backend no está disponible o
+  // KV no está configurado, fallback a los seeds locales (modo demo).
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      const fallback = window.NIURO_PROPOSALS || [];
+      if (!window.NiuroAPI || !window.NiuroAPI.isAvailable) {
+        if (!cancelled) {
+          setProposals(fallback);
+          setLoadingProposals(false);
+        }
+        return;
+      }
+      try {
+        const items = await window.NiuroAPI.listProposals();
+        if (cancelled) return;
+        if (items && items.length) {
+          setProposals(items);
+        } else {
+          // Backend vacío → mostrar seeds locales como ejemplos (no persistidos)
+          setProposals(fallback);
+        }
+      } catch (e) {
+        if (cancelled) return;
+        console.warn('[app] listProposals falló, usando seeds locales:', e);
+        setProposals(fallback);
+        setStorageWarning('No pude conectar con el storage. Trabajando en modo local: tus cambios no se guardarán hasta que se restablezca la conexión.');
+      } finally {
+        if (!cancelled) setLoadingProposals(false);
+      }
+    }
+    load();
+    return () => { cancelled = true; };
+  }, []);
 
   const setRoute = (r) => {
     if (r.name === 'new') {
@@ -77,14 +127,51 @@ function App() {
     setRouteRaw({ name: 'builder', proposalId: id });
   }
 
-  function handleSave(updated) {
-    if (!updated) return;
-    if (!updated.id) {
-      const id = 'p-' + Date.now();
-      const withId = { ...updated, id };
-      setProposals(prev => [withId, ...prev]);
-    } else {
-      setProposals(prev => prev.map(p => p.id === updated.id ? updated : p));
+  // Persiste una propuesta (crea si !id, upsert si id). Optimistic update
+  // en el estado local; si la API falla, mantenemos lo local y mostramos warning.
+  async function handleSave(updated) {
+    if (!updated) return null;
+    const isNew = !updated.id;
+    const localId = updated.id || 'p-pending-' + Date.now();
+    const localPatch = { ...updated, id: localId };
+    setProposals(prev => {
+      if (isNew) return [localPatch, ...prev];
+      return prev.map(p => p.id === updated.id ? localPatch : p);
+    });
+
+    if (!window.NiuroAPI || !window.NiuroAPI.isAvailable) {
+      return localPatch; // sin backend, queda solo en memoria
+    }
+    try {
+      const saved = await window.NiuroAPI.saveProposal(isNew ? { ...updated } : updated);
+      // Reemplazar el patch local con la versión persistida (id real + timestamps)
+      setProposals(prev => {
+        const exists = prev.some(p => p.id === saved.id);
+        if (exists) return prev.map(p => (p.id === saved.id || p.id === localId) ? saved : p);
+        // Reemplazar el placeholder con el saved
+        return prev.map(p => p.id === localId ? saved : p);
+      });
+      setStorageWarning(null);
+      return saved;
+    } catch (e) {
+      console.warn('[app] saveProposal falló:', e);
+      setStorageWarning('No pude guardar en el servidor. Tu propuesta sigue visible localmente, pero no estará disponible para el resto del equipo hasta que se restablezca la conexión.');
+      return localPatch;
+    }
+  }
+
+  async function handleDelete(id) {
+    if (!id) return;
+    if (!confirm('¿Borrar esta propuesta? Esta acción no se puede deshacer.')) return;
+    const snapshot = proposals;
+    setProposals(prev => prev.filter(p => p.id !== id));
+    if (!window.NiuroAPI || !window.NiuroAPI.isAvailable) return;
+    try {
+      await window.NiuroAPI.deleteProposal(id);
+    } catch (e) {
+      console.warn('[app] deleteProposal falló:', e);
+      setProposals(snapshot); // revert
+      setStorageWarning('No pude borrar la propuesta en el servidor.');
     }
   }
 
@@ -99,7 +186,13 @@ function App() {
 
   let screen = null;
   if (route.name === 'dashboard') {
-    screen = <window.NiuroDashboard proposals={proposals} setRoute={routedSetRoute} initialFilter={route.filter} />;
+    screen = <window.NiuroDashboard
+      proposals={proposals}
+      setRoute={routedSetRoute}
+      initialFilter={route.filter}
+      loading={loadingProposals}
+      onDelete={handleDelete}
+    />;
   } else if (route.name === 'team') {
     screen = <window.NiuroTeam />;
   } else if (route.name === 'settings') {
@@ -110,13 +203,63 @@ function App() {
 
   return (
     <div className="app">
-      <window.NiuroUI.Sidebar route={route} setRoute={setRoute} counts={counts} />
+      <window.NiuroUI.Sidebar route={route} setRoute={setRoute} counts={counts} userName={getUserName()} onChangeUserName={() => setShowNamePrompt(true)} />
       <main className="main">
+        {storageWarning && (
+          <div className="storage-warning">
+            <span className="storage-warning-icon">!</span>
+            <span>{storageWarning}</span>
+            <button onClick={() => setStorageWarning(null)} aria-label="Cerrar">×</button>
+          </div>
+        )}
         {screen}
       </main>
       {showModeSelector && (
         <window.NiuroModeSelector onPick={handlePickMode} onClose={() => setShowModeSelector(false)} />
       )}
+      {showNamePrompt && (
+        <NamePrompt
+          initial={getUserName()}
+          onSave={(name) => { setUserName(name); setShowNamePrompt(false); /* fuerza re-render */ setRouteRaw(r => ({ ...r })); }}
+          onClose={() => setShowNamePrompt(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+// ============================================================
+// NamePrompt — modal para que cada user se identifique al primer load
+// ============================================================
+function NamePrompt({ initial, onSave, onClose }) {
+  const [name, setName] = useState(initial || '');
+  function submit(e) {
+    e?.preventDefault();
+    const clean = String(name || '').trim();
+    if (clean.length < 2) return;
+    onSave(clean);
+  }
+  return (
+    <div className="name-prompt-overlay" onClick={(e) => { if (e.target === e.currentTarget && initial) onClose(); }}>
+      <form className="name-prompt-modal" onSubmit={submit}>
+        <div className="name-prompt-eyebrow">Identifícate</div>
+        <h2>¿Cómo te llamas?</h2>
+        <p className="name-prompt-lead">
+          Usamos tu nombre para marcar las propuestas que tú creas en el dashboard compartido del equipo. Lo puedes cambiar después desde el sidebar.
+        </p>
+        <input
+          type="text"
+          className="name-prompt-input"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Tomás, Marco, Larissa…"
+          autoFocus
+        />
+        <div className="name-prompt-actions">
+          {initial && <button type="button" className="name-prompt-cancel" onClick={onClose}>Cancelar</button>}
+          <button type="submit" className="name-prompt-submit" disabled={String(name).trim().length < 2}>Continuar</button>
+        </div>
+      </form>
     </div>
   );
 }

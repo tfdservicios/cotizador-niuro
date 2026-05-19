@@ -58,7 +58,7 @@ function NiuroMark({ size = 28 }) {
   );
 }
 
-function Sidebar({ route, setRoute, counts }) {
+function Sidebar({ route, setRoute, counts, userName, onChangeUserName }) {
   const [searchFocused, setSearchFocused] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState('');
   const [userMenuOpen, setUserMenuOpen] = React.useState(false);
@@ -163,16 +163,16 @@ function Sidebar({ route, setRoute, counts }) {
       </div>
 
       {/* USER FOOTER */}
-      <div className="sidebar-footer" onClick={() => setUserMenuOpen(s => !s)}>
+      <div className="sidebar-footer" onClick={() => onChangeUserName && onChangeUserName()} title="Cambiar nombre">
         <div className="avatar-wrap">
-          <div className="avatar">T</div>
+          <div className="avatar">{(userName || '?').charAt(0).toUpperCase()}</div>
           <span className="presence-dot"></span>
         </div>
         <div className="who">
-          <strong>Tomás Ffrench-Davis</strong>
-          <span>tomas@niuro.io</span>
+          <strong>{userName || 'Sin nombre'}</strong>
+          <span>{userName ? 'Click para cambiar' : 'Click para identificarte'}</span>
         </div>
-        <button className="user-menu-trigger" title="Abrir menú">
+        <button className="user-menu-trigger" title="Cambiar nombre" onClick={(e) => { e.stopPropagation(); onChangeUserName && onChangeUserName(); }}>
           <Ico.More />
         </button>
       </div>

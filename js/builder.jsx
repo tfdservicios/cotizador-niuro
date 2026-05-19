@@ -162,6 +162,13 @@ function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
   const [turboLoading, setTurboLoading] = useState(false);
   const [turboError, setTurboError] = useState(null);
 
+  // Auto-save state ('idle' | 'saving' | 'saved' | 'error')
+  const [saveStatus, setSaveStatus] = useState('idle');
+  const [lastSavedAt, setLastSavedAt] = useState(null);
+  const saveTimerRef = useRef(null);
+  const dirtyRef = useRef(false);
+  const skipFirstSaveRef = useRef(true);
+
   async function runTurboGenerate() {
     if (turboLoading) return;
     setTurboError(null);
@@ -257,6 +264,55 @@ function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
       previewStageRef.current.scrollLeft = 0;
     }
   }, [proposal.summary, proposal.client.name, proposal.role, proposal.generated]);
+
+  // ============================================================
+  // Auto-save debounced (800ms tras la última edición del proposal)
+  // Marca dirty en cada cambio; el timer resetea hasta que pare el typing.
+  // ============================================================
+  useEffect(() => {
+    // El primer render no debe disparar save (es solo hydrate).
+    if (skipFirstSaveRef.current) { skipFirstSaveRef.current = false; return; }
+    if (!onSave) return;
+    dirtyRef.current = true;
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(async () => {
+      if (!dirtyRef.current) return;
+      dirtyRef.current = false;
+      setSaveStatus('saving');
+      try {
+        const saved = await onSave(proposal);
+        if (saved && saved.id && saved.id !== proposal.id) {
+          // Backend asignó un id; sync local sin re-disparar save (skip refresh tick)
+          skipFirstSaveRef.current = true;
+          setProposal(prev => ({ ...prev, id: saved.id }));
+        }
+        setLastSavedAt(new Date());
+        setSaveStatus('saved');
+      } catch (e) {
+        console.warn('[builder] auto-save error:', e);
+        setSaveStatus('error');
+      }
+    }, 800);
+    return () => { if (saveTimerRef.current) clearTimeout(saveTimerRef.current); };
+  }, [proposal, onSave]);
+
+  // Tick para refrescar "hace Xs" en el indicador (cada 15s)
+  const [, setTickRefresh] = useState(0);
+  useEffect(() => {
+    if (saveStatus !== 'saved') return;
+    const t = setInterval(() => setTickRefresh(n => n + 1), 15000);
+    return () => clearInterval(t);
+  }, [saveStatus, lastSavedAt]);
+
+  function savedAgoLabel() {
+    if (!lastSavedAt) return 'ahora';
+    const s = Math.round((Date.now() - lastSavedAt.getTime()) / 1000);
+    if (s < 5) return 'ahora';
+    if (s < 60) return `hace ${s}s`;
+    const m = Math.round(s / 60);
+    if (m < 60) return `hace ${m} min`;
+    return lastSavedAt.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+  }
 
   // Keyboard shortcuts when turbo modal is open
   useEffect(() => {
@@ -847,6 +903,12 @@ Después del JSON, en una línea, explica brevemente qué cambiaste (máximo 1 f
             {proposal.client.name || 'Nueva propuesta'}
             <span className={`topbar-status ${proposal.generated ? '' : 'draft'}`}>
               <span className="dot"></span>{proposal.generated ? 'Generada' : 'Borrador'}
+            </span>
+            <span className={`topbar-save ${saveStatus}`} title={lastSavedAt ? `Última vez: ${lastSavedAt.toLocaleTimeString('es')}` : ''}>
+              {saveStatus === 'saving' && <><span className="save-dot saving"></span>Guardando…</>}
+              {saveStatus === 'saved' && <><span className="save-dot ok"></span>Guardado · {savedAgoLabel()}</>}
+              {saveStatus === 'error' && <><span className="save-dot err"></span>Error al guardar</>}
+              {saveStatus === 'idle' && <><span className="save-dot idle"></span>Sin cambios</>}
             </span>
           </h1>
         </div>
