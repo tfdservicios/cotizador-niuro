@@ -170,8 +170,11 @@ window.NIURO_PROPOSALS = [
 window.STATUS_LABELS = {
   draft: 'Borrador',
   sent: 'Enviada',
+  'in-review': 'En revisión',
+  negotiation: 'Negociación',
   signed: 'Firmada',
   lost: 'Perdida',
+  archived: 'Archivada',
 };
 
 window.MODE_LABELS = {

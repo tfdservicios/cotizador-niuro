@@ -119,8 +119,14 @@ function relativeDate(iso) {
   return new Date(iso).toLocaleDateString('es-CL', { day: '2-digit', month: 'short' });
 }
 
-const STATUS_LABELS = { draft: 'Borrador', sent: 'Enviada', signed: 'Firmada', lost: 'Perdida', archived: 'Archivada' };
-const STATUS_COLORS = { draft: 'amber', sent: 'blue', signed: 'green', lost: 'red', archived: 'gray' };
+const STATUS_LABELS = {
+  draft: 'Borrador', sent: 'Enviada', 'in-review': 'En revisión',
+  negotiation: 'Negociación', signed: 'Firmada', lost: 'Perdida', archived: 'Archivada'
+};
+const STATUS_COLORS = {
+  draft: 'amber', sent: 'blue', 'in-review': 'indigo',
+  negotiation: 'purple', signed: 'green', lost: 'red', archived: 'gray'
+};
 
 // ============================================================
 // PRICING EDITOR MODAL
