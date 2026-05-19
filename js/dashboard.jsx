@@ -1,19 +1,38 @@
 /* global React */
-const { useState, useEffect, useMemo, useRef } = React;
+const { useState, useEffect, useMemo, useRef, useCallback } = React;
 
 function getUserName() {
   try { return localStorage.getItem('niuro_user_name') || ''; } catch { return ''; }
 }
 
 const SORT_KEY = 'niuro_sort';
+const COLS_KEY = 'niuro_cols';
 function loadSort() {
   try { return JSON.parse(localStorage.getItem(SORT_KEY) || 'null'); } catch { return null; }
 }
 function saveSort(s) {
   try { localStorage.setItem(SORT_KEY, JSON.stringify(s)); } catch {}
 }
+function loadCols() {
+  try { return JSON.parse(localStorage.getItem(COLS_KEY) || 'null'); } catch { return null; }
+}
+function saveCols(c) {
+  try { localStorage.setItem(COLS_KEY, JSON.stringify(c)); } catch {}
+}
 
 const DAY = 86400000;
+
+// Probabilidad de cierre por estado
+const CLOSE_PROB = {
+  draft: 10, sent: 30, 'in-review': 50,
+  negotiation: 70, signed: 100, lost: 0, archived: 0
+};
+
+// Colores para estados en filtros
+const STATUS_COLORS_FILTER = {
+  draft: '#D97706', sent: '#2563EB', 'in-review': '#4338CA',
+  negotiation: '#7C3AED', signed: '#059669', lost: '#DC2626', archived: '#6B7280'
+};
 
 function relDate(iso) {
   if (!iso) return '';
@@ -56,7 +75,231 @@ function eightWeekBuckets(proposals, predicate) {
   return buckets;
 }
 
-function Dashboard({ proposals, setRoute, initialFilter, loading, onDelete, onArchive }) {
+// Trend: compara últimas 4 semanas vs 4 anteriores
+function trendArrow(buckets) {
+  if (!buckets || buckets.length < 8) return null;
+  const recent = buckets.slice(4).reduce((a, b) => a + b, 0);
+  const prev = buckets.slice(0, 4).reduce((a, b) => a + b, 0);
+  if (prev === 0 && recent === 0) return null;
+  if (prev === 0) return { dir: 'up', label: '↑ nuevo' };
+  const pct = Math.round(((recent - prev) / prev) * 100);
+  if (Math.abs(pct) < 5) return null;
+  return { dir: pct > 0 ? 'up' : 'down', label: `${pct > 0 ? '↑' : '↓'} ${Math.abs(pct)}%` };
+}
+
+// Dot de prioridad
+function PriorityDot({ priority }) {
+  const colors = { high: '#DC2626', medium: '#D97706', low: '#9CA3AF' };
+  const labels = { high: 'Alta', medium: 'Media', low: 'Baja' };
+  if (!priority || priority === 'none') return null;
+  return (
+    <span className="priority-dot" style={{ color: colors[priority] || '#9CA3AF' }} title={`Prioridad: ${labels[priority] || priority}`}>●</span>
+  );
+}
+
+// ============================================================
+// FILTER DRAWER
+// ============================================================
+function FilterDrawer({ open, onClose, filters, setFilters, proposals }) {
+  const { Ico } = window.NiuroUI;
+  const statuses = Object.entries(window.STATUS_LABELS || {}).filter(([k]) => k !== 'archived');
+  const authors = useMemo(() => [...new Set((proposals || []).map(p => p.owner).filter(Boolean))].sort(), [proposals]);
+  const countries = useMemo(() => [...new Set((proposals || []).map(p => p.client?.country).filter(Boolean))].sort(), [proposals]);
+
+  function toggleSet(key, val) {
+    setFilters(prev => {
+      const next = new Set(prev[key]);
+      if (next.has(val)) next.delete(val); else next.add(val);
+      return { ...prev, [key]: next };
+    });
+  }
+
+  function clearAll() {
+    setFilters({ statuses: new Set(), modes: new Set(), authors: new Set(), countries: new Set(), priorities: new Set() });
+  }
+
+  if (!open) return null;
+
+  return (
+    <>
+      <div className="filter-drawer-overlay" onClick={onClose} />
+      <div className="filter-drawer">
+        <div className="filter-drawer-header">
+          <span className="filter-drawer-title">Filtros</span>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button className="btn btn-ghost" style={{ fontSize: 12, padding: '4px 10px' }} onClick={clearAll}>Limpiar todo</button>
+            <button className="icon-btn" onClick={onClose} title="Cerrar"><Ico.X /></button>
+          </div>
+        </div>
+
+        {/* Estados */}
+        <div className="filter-section">
+          <div className="filter-section-label">Estado del pipeline</div>
+          <div className="filter-check-group">
+            {statuses.map(([k, v]) => (
+              <label key={k} className={`filter-check-item ${filters.statuses.has(k) ? 'checked' : ''}`}>
+                <input type="checkbox" checked={filters.statuses.has(k)} onChange={() => toggleSet('statuses', k)} />
+                <span className="filter-status-dot" style={{ background: STATUS_COLORS_FILTER[k] || '#9CA3AF' }} />
+                {v}
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {/* Modo */}
+        <div className="filter-section">
+          <div className="filter-section-label">Tipo de propuesta</div>
+          <div className="filter-check-group">
+            {[['staff-aug', 'Staff Augmentation'], ['sprint', 'Project Sprint']].map(([k, v]) => (
+              <label key={k} className={`filter-check-item ${filters.modes.has(k) ? 'checked' : ''}`}>
+                <input type="checkbox" checked={filters.modes.has(k)} onChange={() => toggleSet('modes', k)} />
+                {v}
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {/* Prioridad */}
+        <div className="filter-section">
+          <div className="filter-section-label">Prioridad</div>
+          <div className="filter-check-group">
+            {[['high', '● Alta', '#DC2626'], ['medium', '● Media', '#D97706'], ['low', '● Baja', '#9CA3AF'], ['none', 'Sin asignar', '#9CA3AF']].map(([k, v, c]) => (
+              <label key={k} className={`filter-check-item ${filters.priorities.has(k) ? 'checked' : ''}`}>
+                <input type="checkbox" checked={filters.priorities.has(k)} onChange={() => toggleSet('priorities', k)} />
+                <span style={{ color: c, fontWeight: k !== 'none' ? 600 : 400, fontSize: k !== 'none' ? 11 : 13 }}>{v}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {/* Autor */}
+        {authors.length > 0 && (
+          <div className="filter-section">
+            <div className="filter-section-label">Autor</div>
+            <div className="filter-check-group">
+              {authors.map(a => (
+                <label key={a} className={`filter-check-item ${filters.authors.has(a) ? 'checked' : ''}`}>
+                  <input type="checkbox" checked={filters.authors.has(a)} onChange={() => toggleSet('authors', a)} />
+                  {a}
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* País */}
+        {countries.length > 0 && (
+          <div className="filter-section">
+            <div className="filter-section-label">País</div>
+            <div className="filter-check-group">
+              {countries.map(c => (
+                <label key={c} className={`filter-check-item ${filters.countries.has(c) ? 'checked' : ''}`}>
+                  <input type="checkbox" checked={filters.countries.has(c)} onChange={() => toggleSet('countries', c)} />
+                  {c}
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+// ============================================================
+// COLUMN TOGGLE POPOVER
+// ============================================================
+function ColToggle({ visibleCols, setVisibleCols }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function handler(e) { if (ref.current && !ref.current.contains(e.target)) setOpen(false); }
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+
+  const cols = [
+    { key: 'probability', label: 'Probabilidad' },
+    { key: 'country', label: 'País' },
+    { key: 'priority', label: 'Prioridad' },
+  ];
+
+  return (
+    <div className="col-toggle-wrap" ref={ref}>
+      <button className="btn btn-ghost" style={{ fontSize: 12, gap: 6 }} onClick={() => setOpen(o => !o)}>
+        Columnas <span style={{ opacity: 0.5 }}>▾</span>
+      </button>
+      {open && (
+        <div className="col-toggle-popover">
+          {cols.map(c => (
+            <label key={c.key} className="col-toggle-item">
+              <input type="checkbox" checked={!!visibleCols[c.key]}
+                onChange={() => {
+                  const next = { ...visibleCols, [c.key]: !visibleCols[c.key] };
+                  setVisibleCols(next);
+                  saveCols(next);
+                }}
+              />
+              {c.label}
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ============================================================
+// STATUS SUBMENU en row actions
+// ============================================================
+function RowMenu({ p, onOpen, onStatusChange, onPriorityChange, onArchive, onDelete }) {
+  const [sub, setSub] = useState(null); // 'status' | 'priority' | null
+  const Labels = window.STATUS_LABELS || {};
+
+  return (
+    <div className="prop-menu" onClick={e => e.stopPropagation()}>
+      <button className="prop-menu-item" onClick={() => { onOpen(); setSub(null); }}>Abrir</button>
+      <div className="prop-menu-item has-sub" onMouseEnter={() => setSub('status')} onMouseLeave={() => setSub(null)}>
+        Cambiar estado ›
+        {sub === 'status' && (
+          <div className="prop-submenu">
+            {Object.entries(Labels).filter(([k]) => k !== 'archived').map(([k, v]) => (
+              <button key={k} className={`prop-menu-item ${p.status === k ? 'active' : ''}`}
+                onClick={(e) => { e.stopPropagation(); onStatusChange(k); }}>
+                <span className="submenu-dot" style={{ background: STATUS_COLORS_FILTER[k] || '#9CA3AF' }} />
+                {v}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="prop-menu-item has-sub" onMouseEnter={() => setSub('priority')} onMouseLeave={() => setSub(null)}>
+        Prioridad ›
+        {sub === 'priority' && (
+          <div className="prop-submenu">
+            {[['high', '● Alta', '#DC2626'], ['medium', '● Media', '#D97706'], ['low', '● Baja', '#9CA3AF']].map(([k, v, c]) => (
+              <button key={k} className={`prop-menu-item ${p.priority === k ? 'active' : ''}`}
+                onClick={(e) => { e.stopPropagation(); onPriorityChange(k); }}>
+                <span style={{ color: c, marginRight: 6, fontWeight: 600 }}>{v}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      {p.status !== 'archived' && onArchive && (
+        <button className="prop-menu-item" onClick={(e) => { e.stopPropagation(); onArchive(); }}>Archivar</button>
+      )}
+      <button className="prop-menu-item danger" onClick={(e) => { e.stopPropagation(); onDelete(); }}>Borrar</button>
+    </div>
+  );
+}
+
+// ============================================================
+// DASHBOARD PRINCIPAL
+// ============================================================
+function Dashboard({ proposals, setRoute, initialFilter, loading, onDelete, onArchive, onSave }) {
   const { Ico, StatusBadge, ModePill } = window.NiuroUI;
   const FX = window.NiuroFX;
   const Views = window.NiuroSavedViews;
@@ -71,27 +314,52 @@ function Dashboard({ proposals, setRoute, initialFilter, loading, onDelete, onAr
   const [openMenuId, setOpenMenuId] = useState(null);
   const [selected, setSelected] = useState(new Set());
   const [activityOpen, setActivityOpen] = useState(false);
-  const [activeStat, setActiveStat] = useState(null); // drill-down
+  const [activeStat, setActiveStat] = useState(null);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [filters, setFilters] = useState({
+    statuses: new Set(), modes: new Set(), authors: new Set(),
+    countries: new Set(), priorities: new Set(),
+  });
+  const [visibleCols, setVisibleCols] = useState(loadCols() || { probability: true, country: true, priority: false });
   const tableRef = useRef(null);
+
+  // Cerrar menús al hacer click fuera
+  useEffect(() => {
+    function handler() { setOpenMenuId(null); }
+    document.addEventListener('click', handler);
+    return () => document.removeEventListener('click', handler);
+  }, []);
+
+  // ============================================================
+  // Conteo de filtros activos
+  // ============================================================
+  const activeFilterCount = [filters.statuses, filters.modes, filters.authors, filters.countries, filters.priorities]
+    .filter(s => s.size > 0).length;
 
   // ============================================================
   // Filtros + sort
   // ============================================================
   const filtered = useMemo(() => {
-    // Excluir archivadas a menos que statusFilter === 'archived'
     let base = proposals;
-    if (statusFilter !== 'archived') base = base.filter((p) => p.status !== 'archived');
+    // Excluir archivadas a menos que statusFilter === 'archived' o filtro activo
+    if (statusFilter !== 'archived' && !filters.statuses.has('archived')) {
+      base = base.filter((p) => p.status !== 'archived');
+    }
 
-    // Aplicar saved view
+    // Saved view
     const viewDef = (Views?.BUILTIN || []).find((v) => v.id === view);
     if (viewDef) base = Views.apply(viewDef, base, { userName });
 
-    // Drill-down stat overrides
-    if (activeStat === 'pipeline') base = base.filter((p) => p.status === 'draft' || p.status === 'sent');
+    // Drill-down stat
+    if (activeStat === 'pipeline') base = base.filter((p) => p.status === 'draft' || p.status === 'sent' || p.status === 'in-review' || p.status === 'negotiation');
     else if (activeStat === 'signed') base = base.filter((p) => p.status === 'signed');
     else if (activeStat === 'week') {
       const cutoff = Date.now() - 7 * DAY;
       base = base.filter((p) => new Date(p.updatedAt || p.createdAt || 0).getTime() > cutoff);
+    } else if (activeStat === 'mrr') {
+      base = base.filter((p) => p.mode === 'staff-aug' && p.status !== 'lost' && p.status !== 'archived');
+    } else if (activeStat === 'winloss') {
+      base = base.filter((p) => p.status === 'signed' || p.status === 'lost');
     }
 
     let result = base.filter((p) => {
@@ -99,9 +367,15 @@ function Dashboard({ proposals, setRoute, initialFilter, loading, onDelete, onAr
       if (statusFilter !== 'all' && p.status !== statusFilter) return false;
       if (query) {
         const q = query.toLowerCase();
-        const hay = [p.client?.name, p.client?.industry, p.title, p.role, p.owner].filter(Boolean).join(' ').toLowerCase();
+        const hay = [p.client?.name, p.client?.industry, p.client?.country, p.title, p.role, p.owner].filter(Boolean).join(' ').toLowerCase();
         if (!hay.includes(q)) return false;
       }
+      // Filtros avanzados
+      if (filters.statuses.size > 0 && !filters.statuses.has(p.status)) return false;
+      if (filters.modes.size > 0 && !filters.modes.has(p.mode)) return false;
+      if (filters.authors.size > 0 && !filters.authors.has(p.owner)) return false;
+      if (filters.countries.size > 0 && !filters.countries.has(p.client?.country)) return false;
+      if (filters.priorities.size > 0 && !filters.priorities.has(p.priority || 'none')) return false;
       return true;
     });
 
@@ -113,25 +387,34 @@ function Dashboard({ proposals, setRoute, initialFilter, loading, onDelete, onAr
       if (col === 'cliente') { av = a.client?.name || ''; bv = b.client?.name || ''; return av.localeCompare(bv) * mult; }
       if (col === 'autor') { av = a.owner || ''; bv = b.owner || ''; return av.localeCompare(bv) * mult; }
       if (col === 'valor') { av = FX?.proposalToUSD(a) || 0; bv = FX?.proposalToUSD(b) || 0; return (av - bv) * mult; }
+      if (col === 'prob') { av = CLOSE_PROB[a.status] || 0; bv = CLOSE_PROB[b.status] || 0; return (av - bv) * mult; }
+      if (col === 'priority') {
+        const ord = { high: 3, medium: 2, low: 1 };
+        av = ord[a.priority] || 0; bv = ord[b.priority] || 0; return (av - bv) * mult;
+      }
       if (col === 'updated') { av = a.updatedAt || a.createdAt || ''; bv = b.updatedAt || b.createdAt || ''; return av.localeCompare(bv) * mult; }
       return 0;
     });
     return result;
-  }, [proposals, modeFilter, statusFilter, view, query, sort, activeStat, userName, Views, FX]);
+  }, [proposals, modeFilter, statusFilter, view, query, sort, activeStat, filters, userName, Views, FX]);
 
   // ============================================================
-  // Stats reales con drill-down
+  // Stats reales — 6 KPIs
   // ============================================================
   const stats = useMemo(() => {
     const active = proposals.filter((p) => p.status !== 'archived');
-    const pipeline = active.filter((p) => p.status === 'draft' || p.status === 'sent');
+    const pipeline = active.filter((p) => ['draft', 'sent', 'in-review', 'negotiation'].includes(p.status));
     const signed = active.filter((p) => p.status === 'signed');
+    const lost = active.filter((p) => p.status === 'lost');
     const sent90 = active.filter((p) => {
       const t = new Date(p.updatedAt || p.createdAt || 0).getTime();
       if (!t) return false;
-      return Date.now() - t < 90 * DAY && (p.status === 'sent' || p.status === 'signed');
+      return Date.now() - t < 90 * DAY && ['sent', 'in-review', 'negotiation', 'signed'].includes(p.status);
     });
-    const signed90 = sent90.filter((p) => p.status === 'signed');
+    const signed90 = active.filter((p) => {
+      const t = new Date(p.updatedAt || p.createdAt || 0).getTime();
+      return t && Date.now() - t < 90 * DAY && p.status === 'signed';
+    });
     const weekCount = active.filter((p) => {
       const t = new Date(p.updatedAt || p.createdAt || 0).getTime();
       return t && (Date.now() - t < 7 * DAY);
@@ -140,14 +423,34 @@ function Dashboard({ proposals, setRoute, initialFilter, loading, onDelete, onAr
     const signedUSD = signed.reduce((acc, p) => acc + (FX?.proposalToUSD(p) || 0), 0);
     const avgTicket = signed.length ? signedUSD / signed.length : 0;
     const conv = sent90.length >= 3 ? (signed90.length / sent90.length) : null;
+
+    // MRR activo (staff-aug activas, valor mensual = anual / 12)
+    const mrrActive = active.filter(p => p.mode === 'staff-aug' && !['lost', 'archived'].includes(p.status));
+    const mrrUSD = mrrActive.reduce((acc, p) => acc + (FX?.proposalToUSD(p) || 0) / 12, 0);
+
+    // Win/Loss ratio
+    const closedCount = signed.length + lost.length;
+    const winRate = closedCount > 0 ? signed.length / closedCount : null;
+
+    // Forecast ponderado
+    const forecast = pipeline.reduce((acc, p) => {
+      return acc + (FX?.proposalToUSD(p) || 0) * (CLOSE_PROB[p.status] || 10) / 100;
+    }, 0);
+
+    // Sparklines
+    const sparkPipeline = eightWeekBuckets(active, (p) => ['draft', 'sent', 'in-review', 'negotiation'].includes(p.status));
+    const sparkSigned = eightWeekBuckets(active, (p) => p.status === 'signed');
+    const sparkWeek = eightWeekBuckets(active, () => true);
+    const sparkMrr = eightWeekBuckets(active, (p) => p.mode === 'staff-aug' && !['lost', 'archived'].includes(p.status));
+    const sparkWin = eightWeekBuckets(active, (p) => p.status === 'signed' || p.status === 'lost');
+
     return {
       pipelineUSD, pipelineCount: pipeline.length,
-      signedUSD, signedCount: signed.length, avgTicket,
+      signedUSD, signedCount: signed.length, lostCount: lost.length, avgTicket,
       conv, sent90Count: sent90.length,
-      weekCount,
-      sparkPipeline: eightWeekBuckets(active, (p) => p.status === 'draft' || p.status === 'sent'),
-      sparkSigned: eightWeekBuckets(active, (p) => p.status === 'signed'),
-      sparkWeek: eightWeekBuckets(active, () => true),
+      weekCount, mrrUSD, mrrCount: mrrActive.length,
+      winRate, closedCount, forecast,
+      sparkPipeline, sparkSigned, sparkWeek, sparkMrr, sparkWin,
     };
   }, [proposals, FX]);
 
@@ -183,7 +486,7 @@ function Dashboard({ proposals, setRoute, initialFilter, loading, onDelete, onAr
     setTimeout(() => tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
   }
 
-  // Bulk select helpers
+  // Bulk select
   const visibleIds = filtered.map((p) => p.id);
   const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selected.has(id));
   function toggleSelectAll() {
@@ -213,6 +516,18 @@ function Dashboard({ proposals, setRoute, initialFilter, loading, onDelete, onAr
     setSelected(new Set());
   }
 
+  // Quick status change from row menu (without opening builder)
+  async function handleStatusChange(p, newStatus) {
+    setOpenMenuId(null);
+    if (onSave) await onSave({ ...p, status: newStatus, updatedAt: new Date().toISOString() });
+  }
+
+  // Quick priority change from row menu
+  async function handlePriorityChange(p, newPriority) {
+    setOpenMenuId(null);
+    if (onSave) await onSave({ ...p, priority: newPriority, updatedAt: new Date().toISOString() });
+  }
+
   const activityCount = ActivityFeed ? ActivityFeed.countLastDay(proposals) : 0;
 
   return (
@@ -221,7 +536,7 @@ function Dashboard({ proposals, setRoute, initialFilter, loading, onDelete, onAr
         <div>
           <div className="eyebrow-line">workspace compartido</div>
           <h1 className="greeting">{g1}, <em>{g2}</em></h1>
-          <p className="lead">Acá vive cada propuesta que el equipo arma. Cada número es real: pipeline en USD, conversión últimos 90d, actividad por persona.</p>
+          <p className="lead">Acá vive cada propuesta que el equipo arma. Pipeline en USD, conversión últimos 90d, MRR activo — todos los números son reales.</p>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
           {ActivityFeed && (
@@ -229,6 +544,9 @@ function Dashboard({ proposals, setRoute, initialFilter, loading, onDelete, onAr
               <Ico.More /> Actividad{activityCount > 0 ? <span className="activity-badge">{activityCount}</span> : null}
             </button>
           )}
+          <button className="btn btn-ghost" onClick={() => setRoute({ name: 'analytics' })}>
+            <Ico.BarChart /> Analíticas
+          </button>
           <button className="btn btn-ghost" onClick={() => setRoute({ name: 'settings' })}>
             <Ico.Cog /> Ajustes
           </button>
@@ -238,22 +556,36 @@ function Dashboard({ proposals, setRoute, initialFilter, loading, onDelete, onAr
         </div>
       </div>
 
-      {/* ============== STATS reales con drill-down + sparkline ============== */}
-      <div className="dash-stats">
+      {/* ============== STATS — 6 KPIs con sparklines ============== */}
+      <div className="dash-stats dash-stats-6">
+        {/* 1. Pipeline activo */}
         <button className={`stat clickable ${activeStat === 'pipeline' ? 'active' : ''}`} onClick={() => clickStat('pipeline')} title="Click para filtrar la tabla">
-          <div className="stat-label">Pipeline activo (USD)</div>
+          <div className="stat-label">Pipeline activo</div>
           <div className="stat-value">{FX?.formatUSD(stats.pipelineUSD) || '$0'}</div>
           <Sparkline data={stats.sparkPipeline} color="var(--niuro-cobalt)" />
-          <div className="stat-foot">{stats.pipelineCount} {stats.pipelineCount === 1 ? 'propuesta' : 'propuestas'} en juego</div>
+          <div className="stat-foot">
+            {stats.pipelineCount} {stats.pipelineCount === 1 ? 'propuesta' : 'propuestas'}
+            {stats.forecast > 0 && <span className="stat-foot-sub"> · forecast {FX?.formatUSD(stats.forecast)}</span>}
+          </div>
         </button>
 
+        {/* 2. Conversion rate */}
         <button className={`stat clickable ${activeStat === 'conv' ? 'active' : ''}`} disabled={stats.sent90Count === 0} title="Últimos 90 días">
           <div className="stat-label">Conversion rate</div>
           <div className="stat-value">{stats.conv == null ? '—' : `${Math.round(stats.conv * 100)}%`}</div>
           <Sparkline data={stats.sparkSigned} color="var(--niuro-green, #0E9F6E)" />
-          <div className="stat-foot">{stats.sent90Count >= 3 ? 'Últimos 90 días' : 'Muestra insuficiente (<3)'}</div>
+          <div className="stat-foot">{stats.sent90Count >= 3 ? `${stats.sent90Count} propuestas 90d` : 'Muestra insuficiente (<3)'}</div>
         </button>
 
+        {/* 3. MRR activo (staff-aug) */}
+        <button className={`stat clickable ${activeStat === 'mrr' ? 'active' : ''}`} onClick={() => clickStat('mrr')} title="MRR de contratos staff-aug activos">
+          <div className="stat-label">MRR activo</div>
+          <div className="stat-value">{stats.mrrCount > 0 ? FX?.formatUSD(stats.mrrUSD) : '—'}</div>
+          <Sparkline data={stats.sparkMrr} color="var(--niuro-gold)" />
+          <div className="stat-foot">{stats.mrrCount > 0 ? `${stats.mrrCount} staff-aug activo${stats.mrrCount !== 1 ? 's' : ''}` : 'Sin staff-aug activo'}</div>
+        </button>
+
+        {/* 4. Avg ticket firmado */}
         <button className={`stat clickable ${activeStat === 'signed' ? 'active' : ''}`} onClick={() => clickStat('signed')} disabled={stats.signedCount === 0}>
           <div className="stat-label">Avg ticket firmado</div>
           <div className="stat-value">{stats.signedCount > 0 ? FX?.formatUSD(stats.avgTicket) : '—'}</div>
@@ -261,18 +593,35 @@ function Dashboard({ proposals, setRoute, initialFilter, loading, onDelete, onAr
           <div className="stat-foot">{stats.signedCount} {stats.signedCount === 1 ? 'firmada' : 'firmadas'}</div>
         </button>
 
+        {/* 5. Win/Loss ratio */}
+        <button className={`stat clickable ${activeStat === 'winloss' ? 'active' : ''}`} onClick={() => stats.closedCount > 0 && clickStat('winloss')} disabled={stats.closedCount === 0} title="Propuestas firmadas sobre total cerradas">
+          <div className="stat-label">Win rate</div>
+          <div className="stat-value">{stats.winRate == null ? '—' : `${Math.round(stats.winRate * 100)}%`}</div>
+          <Sparkline data={stats.sparkWin} color="#059669" />
+          <div className="stat-foot">
+            {stats.closedCount > 0 ? `${stats.signedCount}↑ · ${stats.lostCount}↓ cerradas` : 'Sin propuestas cerradas'}
+          </div>
+        </button>
+
+        {/* 6. Esta semana */}
         <button className={`stat clickable ${activeStat === 'week' ? 'active' : ''}`} onClick={() => clickStat('week')}>
           <div className="stat-label">Esta semana</div>
           <div className="stat-value">{stats.weekCount}</div>
           <Sparkline data={stats.sparkWeek} color="var(--niuro-warm-gray)" />
-          <div className="stat-foot">Propuestas tocadas últimos 7d</div>
+          <div className="stat-foot">Tocadas últimos 7d</div>
         </button>
       </div>
 
       {/* ============== Active stat banner ============== */}
       {activeStat && (
         <div className="drill-banner">
-          <span>Filtrando: <strong>{activeStat === 'pipeline' ? 'pipeline activo' : activeStat === 'signed' ? 'firmadas' : 'última semana'}</strong></span>
+          <span>Filtrando: <strong>{
+            activeStat === 'pipeline' ? 'pipeline activo' :
+            activeStat === 'signed' ? 'firmadas' :
+            activeStat === 'week' ? 'última semana' :
+            activeStat === 'mrr' ? 'staff-aug activas (MRR)' :
+            activeStat === 'winloss' ? 'propuestas cerradas' : activeStat
+          }</strong></span>
           <button onClick={() => setActiveStat(null)}>Limpiar</button>
         </div>
       )}
@@ -284,49 +633,88 @@ function Dashboard({ proposals, setRoute, initialFilter, loading, onDelete, onAr
         ))}
       </div>
 
-      {/* ============== Filtros (mode/status) + buscador ============== */}
-      <div className="filters">
+      {/* ============== Filtros v2 ============== */}
+      <div className="filters filters-v2">
         <div className="search">
           <Ico.Search />
-          <input placeholder="Buscar por cliente, industria, perfil, autor…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input placeholder="Buscar por cliente, industria, país, perfil, autor…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          {query && <button className="search-clear" onClick={() => setQuery('')} title="Limpiar"><Ico.X /></button>}
         </div>
-        <div className="chip-group">
-          <button className={`chip ${modeFilter === 'all' ? 'active' : ''}`} onClick={() => setModeFilter('all')}>Todas</button>
-          <button className={`chip ${modeFilter === 'staff-aug' ? 'active' : ''}`} onClick={() => setModeFilter('staff-aug')}>Staff Aug</button>
-          <button className={`chip ${modeFilter === 'sprint' ? 'active' : ''}`} onClick={() => setModeFilter('sprint')}>Sprint</button>
-        </div>
-        <div style={{ width: 1, height: 22, background: 'var(--niuro-light-warm-gray)' }} />
-        <div className="chip-group">
-          <button className={`chip ${statusFilter === 'all' ? 'active' : ''}`} onClick={() => setStatusFilter('all')}>Todos</button>
-          <button className={`chip ${statusFilter === 'draft' ? 'active' : ''}`} onClick={() => setStatusFilter('draft')}>Borrador</button>
-          <button className={`chip ${statusFilter === 'sent' ? 'active' : ''}`} onClick={() => setStatusFilter('sent')}>Enviada</button>
-          <button className={`chip ${statusFilter === 'signed' ? 'active' : ''}`} onClick={() => setStatusFilter('signed')}>Firmada</button>
-          <button className={`chip ${statusFilter === 'archived' ? 'active' : ''}`} onClick={() => setStatusFilter('archived')} title="Ver archivadas">Archivadas</button>
+
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          {/* Filtros avanzados */}
+          <button
+            className={`btn btn-ghost ${activeFilterCount > 0 ? 'active' : ''}`}
+            style={{ fontSize: 12, gap: 6, position: 'relative' }}
+            onClick={() => setFilterOpen(o => !o)}
+          >
+            <Ico.Filter /> Filtros
+            {activeFilterCount > 0 && <span className="filter-count-badge">+{activeFilterCount}</span>}
+          </button>
+
+          {/* Column toggle */}
+          <ColToggle visibleCols={visibleCols} setVisibleCols={setVisibleCols} />
+
+          <div style={{ width: 1, height: 22, background: 'var(--niuro-light-warm-gray)' }} />
+
+          {/* Mode chips */}
+          <div className="chip-group">
+            <button className={`chip ${modeFilter === 'all' ? 'active' : ''}`} onClick={() => setModeFilter('all')}>Todas</button>
+            <button className={`chip ${modeFilter === 'staff-aug' ? 'active' : ''}`} onClick={() => setModeFilter('staff-aug')}>Staff Aug</button>
+            <button className={`chip ${modeFilter === 'sprint' ? 'active' : ''}`} onClick={() => setModeFilter('sprint')}>Sprint</button>
+          </div>
+
+          <div style={{ width: 1, height: 22, background: 'var(--niuro-light-warm-gray)' }} />
+
+          {/* Status chips — pipeline ampliado */}
+          <div className="chip-group chip-group-status">
+            <button className={`chip ${statusFilter === 'all' ? 'active' : ''}`} onClick={() => setStatusFilter('all')}>Todos</button>
+            <button className={`chip ${statusFilter === 'draft' ? 'active' : ''}`} onClick={() => setStatusFilter('draft')}>Borrador</button>
+            <button className={`chip ${statusFilter === 'sent' ? 'active' : ''}`} onClick={() => setStatusFilter('sent')}>Enviada</button>
+            <button className={`chip ${statusFilter === 'in-review' ? 'active' : ''}`} onClick={() => setStatusFilter('in-review')}>En revisión</button>
+            <button className={`chip ${statusFilter === 'negotiation' ? 'active' : ''}`} onClick={() => setStatusFilter('negotiation')}>Negociación</button>
+            <button className={`chip ${statusFilter === 'signed' ? 'active' : ''}`} onClick={() => setStatusFilter('signed')}>Firmada</button>
+            <button className={`chip ${statusFilter === 'lost' ? 'active' : ''}`} onClick={() => setStatusFilter('lost')}>Perdida</button>
+            <button className={`chip ${statusFilter === 'archived' ? 'active' : ''}`} onClick={() => setStatusFilter('archived')} title="Ver archivadas">Archivadas</button>
+          </div>
         </div>
       </div>
 
-      {/* ============== Tabla ============== */}
+      {/* Filter drawer */}
+      <FilterDrawer
+        open={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        filters={filters}
+        setFilters={setFilters}
+        proposals={proposals}
+      />
+
+      {/* ============== Tabla mejorada ============== */}
       <div className="prop-table" ref={tableRef}>
         <div className="prop-row header">
-          <div>
+          <div className="col-client">
             <input type="checkbox" checked={allSelected} onChange={toggleSelectAll} title="Seleccionar todas" />
             <button className="col-sort" onClick={() => toggleSort('cliente')} style={{ marginLeft: 8 }}>Cliente / Propuesta {sortIndicator('cliente')}</button>
           </div>
           <div>Modo</div>
-          <div>Estado</div>
+          <div>
+            <button className="col-sort" onClick={() => toggleSort('status')}>Estado</button>
+            {visibleCols.probability && <span className="col-sub-header">· Prob.</span>}
+          </div>
           <div style={{ textAlign: 'right' }}><button className="col-sort" onClick={() => toggleSort('valor')}>Valor {sortIndicator('valor')}</button></div>
+          {visibleCols.priority && <div><button className="col-sort" onClick={() => toggleSort('priority')}>Prior. {sortIndicator('priority')}</button></div>}
           <div><button className="col-sort" onClick={() => toggleSort('autor')}>Autor</button> · <button className="col-sort" onClick={() => toggleSort('updated')}>Fecha {sortIndicator('updated')}</button></div>
           <div></div>
         </div>
 
         {loading ? (
-          // Loading skeletons
           [0, 1, 2].map((i) => (
             <div key={i} className="prop-row skeleton">
               <div><div className="sk sk-circle" /><div className="sk sk-line" style={{ width: '60%' }} /></div>
               <div><div className="sk sk-pill" /></div>
               <div><div className="sk sk-pill" /></div>
               <div style={{ textAlign: 'right' }}><div className="sk sk-line" style={{ width: 60, marginLeft: 'auto' }} /></div>
+              {visibleCols.priority && <div><div className="sk sk-pill" style={{ width: 40 }} /></div>}
               <div><div className="sk sk-line" style={{ width: '80%' }} /></div>
               <div></div>
             </div>
@@ -344,39 +732,74 @@ function Dashboard({ proposals, setRoute, initialFilter, loading, onDelete, onAr
               <>
                 <strong>No hay propuestas con esos filtros.</strong>
                 <p style={{ margin: '6px 0 0', fontSize: 13 }}>Cambia los filtros, la vista guardada o la búsqueda arriba.</p>
+                {activeFilterCount > 0 && (
+                  <button className="btn btn-ghost" style={{ marginTop: 10 }} onClick={() => setFilters({ statuses: new Set(), modes: new Set(), authors: new Set(), countries: new Set(), priorities: new Set() })}>
+                    Limpiar {activeFilterCount} filtro{activeFilterCount !== 1 ? 's' : ''}
+                  </button>
+                )}
               </>
             )}
           </div>
         ) : filtered.map((p) => (
           <div key={p.id} className={`prop-row ${selected.has(p.id) ? 'selected' : ''}`} onClick={() => setRoute({ name: 'builder', proposalId: p.id })}>
-            <div className="prop-client">
+            {/* Cliente */}
+            <div className="prop-client col-client">
               <input type="checkbox" checked={selected.has(p.id)} onChange={() => toggleSelect(p.id)} onClick={(e) => e.stopPropagation()} />
               <div className="prop-logo" style={{ background: (p.client?.logoColor || '#3B5FE5') + '22', color: p.client?.logoColor || '#3B5FE5' }}>{p.client?.initial || (p.client?.name || '?').charAt(0).toUpperCase()}</div>
               <div className="prop-info">
                 <div className="prop-name">{p.client?.name || 'Sin cliente'}</div>
-                <div className="prop-meta">{p.title || p.role || 'Sin título'}{p.client?.industry ? ` · ${p.client.industry}` : ''}</div>
+                <div className="prop-meta">
+                  {p.title || p.role || 'Sin título'}
+                  {p.client?.industry ? ` · ${p.client.industry}` : ''}
+                  {visibleCols.country && p.client?.country ? <span className="prop-country"> · {p.client.country}</span> : null}
+                </div>
               </div>
             </div>
+
+            {/* Modo */}
             <div><ModePill mode={p.mode} dense /></div>
-            <div><StatusBadge status={p.status} /></div>
+
+            {/* Estado + probabilidad */}
+            <div className="col-status">
+              <StatusBadge status={p.status} />
+              {visibleCols.probability && (
+                <span className="prob-badge" title={`Probabilidad de cierre: ${CLOSE_PROB[p.status] || 0}%`}>
+                  {CLOSE_PROB[p.status] || 0}%
+                </span>
+              )}
+            </div>
+
+            {/* Valor */}
             <div className="prop-value">
               {FX?.formatUSD(FX.proposalToUSD(p)) || '—'}
               <small>{p.mode === 'sprint' ? 'total · USD' : '× 12 · USD'}</small>
             </div>
+
+            {/* Prioridad (columna opcional) */}
+            {visibleCols.priority && (
+              <div className="col-priority">
+                <PriorityDot priority={p.priority} />
+              </div>
+            )}
+
+            {/* Autor y fecha */}
             <div className="prop-date">
               <div className="prop-author">{p.owner || 'Anónimo'}</div>
               <small title={p.updatedAt}>{relDate(p.updatedAt || p.createdAt)}</small>
             </div>
-            <div style={{ position: 'relative' }}>
+
+            {/* Acciones */}
+            <div style={{ position: 'relative' }} onClick={e => e.stopPropagation()}>
               <button className="icon-btn" onClick={(e) => { e.stopPropagation(); setOpenMenuId(openMenuId === p.id ? null : p.id); }}><Ico.More /></button>
               {openMenuId === p.id && (
-                <div className="prop-menu" onClick={(e) => e.stopPropagation()}>
-                  <button className="prop-menu-item" onClick={(e) => { e.stopPropagation(); setOpenMenuId(null); setRoute({ name: 'builder', proposalId: p.id }); }}>Abrir</button>
-                  {p.status !== 'archived' && onArchive && (
-                    <button className="prop-menu-item" onClick={(e) => { e.stopPropagation(); setOpenMenuId(null); onArchive({ ...p, status: 'archived' }); }}>Archivar</button>
-                  )}
-                  <button className="prop-menu-item danger" onClick={(e) => { e.stopPropagation(); setOpenMenuId(null); onDelete && onDelete(p.id); }}>Borrar</button>
-                </div>
+                <RowMenu
+                  p={p}
+                  onOpen={() => { setOpenMenuId(null); setRoute({ name: 'builder', proposalId: p.id }); }}
+                  onStatusChange={(s) => handleStatusChange(p, s)}
+                  onPriorityChange={(pr) => handlePriorityChange(p, pr)}
+                  onArchive={() => { setOpenMenuId(null); onArchive && onArchive({ ...p, status: 'archived' }); }}
+                  onDelete={() => { setOpenMenuId(null); onDelete && onDelete(p.id); }}
+                />
               )}
             </div>
           </div>

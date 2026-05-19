@@ -224,6 +224,7 @@ function App() {
       }),
       window.NiuroShortcuts.register('mod+1', () => setRouteRaw({ name: 'dashboard' })),
       window.NiuroShortcuts.register('mod+2', () => setRouteRaw({ name: 'team' })),
+      window.NiuroShortcuts.register('mod+3', () => setRouteRaw({ name: 'analytics' })),
       window.NiuroShortcuts.register('mod+,', () => setRouteRaw({ name: 'settings' })),
       window.NiuroShortcuts.register('/', () => {
         if (window.__niuroFocusSearch) window.__niuroFocusSearch();
@@ -245,7 +246,12 @@ function App() {
       loading={loadingProposals}
       onDelete={handleDelete}
       onArchive={handleArchive}
+      onSave={handleSave}
     />;
+  } else if (route.name === 'analytics') {
+    screen = window.NiuroAnalytics
+      ? <window.NiuroAnalytics proposals={proposals} setRoute={routedSetRoute} />
+      : <div style={{ padding: 40, color: 'var(--niuro-warm-gray)' }}>Cargando analíticas…</div>;
   } else if (route.name === 'team') {
     screen = <window.NiuroTeam proposals={proposals} />;
   } else if (route.name === 'settings') {
