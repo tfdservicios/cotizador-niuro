@@ -8,6 +8,7 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@upstash/ratelimit": "^2.0.5",
     "@vercel/kv": "^3.0.0",
     "openai": "^4.77.0"
   }

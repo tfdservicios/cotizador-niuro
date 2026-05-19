@@ -8,9 +8,13 @@
 
 import { jsonResponse, errorResponse, readBody } from './_lib/llm.js';
 import { listProposals, saveProposal, newId, isKvConfigured } from './_lib/kv.js';
+import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
 
 export default async function handler(req, res) {
   try {
+    const limit = await checkLimit(req, 'crud');
+    if (!limit.success) return tooManyRequests(res, limit);
+
     if (req.method === 'GET') {
       const items = await listProposals();
       return jsonResponse(res, 200, {

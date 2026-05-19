@@ -1424,7 +1424,7 @@ function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
                 <div key={i} className={`msg ${m.role}`}>
                   <div className="av"></div>
                   <div className={`msg-bubble ${m.kind === 'transcript' ? 'transcript-pill' : ''}`}
-                    dangerouslySetInnerHTML={{ __html: renderInline(m.text) }} />
+                    dangerouslySetInnerHTML={{ __html: sanitizeInline(renderInline(m.text)) }} />
                 </div>
               ))}
               {(thinking || refining) && (
@@ -1558,7 +1558,7 @@ function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
                         <span className={`kind ${c.kind}`}>
                           {c.kind === 'pending' ? 'pendiente' : c.kind === 'review' ? 'revisar' : 'ok'}
                         </span>
-                        <span dangerouslySetInnerHTML={{ __html: c.text }} />
+                        <span dangerouslySetInnerHTML={{ __html: sanitizeInline(c.text) }} />
                       </div>
                       {c.refineInstruction && proposal.generated && c.kind !== 'ok' && checklistAutoFix[i] !== 'done' && (
                         <button
@@ -1730,6 +1730,20 @@ function renderInline(text) {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\n/g, '<br>');
+}
+
+// Sanitiza HTML antes de usarlo con dangerouslySetInnerHTML.
+// Defensa contra prompt injection en transcripts AI que devuelvan eg <img onerror=...>.
+// Whitelist estricta: solo tags inline + class. DOMPurify se carga en index.html.
+const DOMPURIFY_CONFIG = {
+  ALLOWED_TAGS: ['strong', 'b', 'em', 'i', 'span', 'br', 'p', 'a'],
+  ALLOWED_ATTR: ['class', 'href', 'target', 'rel'],
+  ALLOWED_URI_REGEXP: /^(?:https?:|mailto:|tel:|#|\/)/i,
+};
+function sanitizeInline(html) {
+  if (html == null) return '';
+  if (typeof window === 'undefined' || !window.DOMPurify) return String(html);
+  return window.DOMPurify.sanitize(String(html), DOMPURIFY_CONFIG);
 }
 
 window.NiuroBuilder = Builder;
