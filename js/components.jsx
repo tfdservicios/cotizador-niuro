@@ -58,16 +58,28 @@ function NiuroMark({ size = 28 }) {
   );
 }
 
-function Sidebar({ route, setRoute, counts, userName, onChangeUserName }) {
+function Sidebar({ route, setRoute, counts, userName, onChangeUserName, onOpenCommandPalette, health }) {
   const [searchFocused, setSearchFocused] = React.useState(false);
-  const [searchQuery, setSearchQuery] = React.useState('');
-  const [userMenuOpen, setUserMenuOpen] = React.useState(false);
+  const searchRef = React.useRef(null);
+
+  // Expose para que shortcuts globales hagan focus()
+  React.useEffect(() => {
+    window.__niuroFocusSearch = () => { searchRef.current?.focus(); };
+    return () => { delete window.__niuroFocusSearch; };
+  }, []);
 
   const links = [
     { id: 'dashboard', label: 'Propuestas', icon: Ico.Grid, count: counts.all, shortcut: '⌘1' },
-    { id: 'team', label: 'Equipo', icon: Ico.Users, count: 4, shortcut: '⌘2' },
+    { id: 'team', label: 'Equipo', icon: Ico.Users, count: counts.team || 0, shortcut: '⌘2' },
     { id: 'settings', label: 'Ajustes', icon: Ico.Cog, shortcut: '⌘,' },
   ];
+
+  // Health-derived status
+  const aiOk = health?.checks?.groq;
+  const kvOk = health?.checks?.kv;
+  const allOk = aiOk && kvOk;
+  const statusLabel = !health ? 'Conectando…' : allOk ? 'Backend OK' : !aiOk ? 'IA caída' : !kvOk ? 'Sin storage' : 'Degradado';
+  const statusMeta = !health ? '...' : aiOk ? 'Llama 3.3' : 'sin IA';
 
   // Mini stats para footer
   const activeProposals = counts.all || 0;
@@ -93,19 +105,20 @@ function Sidebar({ route, setRoute, counts, userName, onChangeUserName }) {
         <span className="cta-shortcut">N</span>
       </button>
 
-      {/* SEARCH */}
-      <div className={`sidebar-search ${searchFocused ? 'focused' : ''}`}>
+      {/* SEARCH → abre command palette */}
+      <button
+        type="button"
+        className={`sidebar-search as-button ${searchFocused ? 'focused' : ''}`}
+        onClick={() => onOpenCommandPalette && onOpenCommandPalette()}
+        onFocus={() => setSearchFocused(true)}
+        onBlur={() => setSearchFocused(false)}
+        ref={searchRef}
+        title="Buscar (⌘K)"
+      >
         <Ico.Search />
-        <input
-          type="text"
-          placeholder="Buscar cliente, propuesta…"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          onFocus={() => setSearchFocused(true)}
-          onBlur={() => setSearchFocused(false)}
-        />
+        <span className="sidebar-search-placeholder">Buscar propuestas o comandos…</span>
         <span className="search-shortcut">⌘K</span>
-      </div>
+      </button>
 
       {/* WORKSPACE NAV */}
       <div className="sidebar-section">
@@ -155,11 +168,11 @@ function Sidebar({ route, setRoute, counts, userName, onChangeUserName }) {
       {/* SPACER */}
       <div style={{ flex: 1 }}></div>
 
-      {/* AI STATUS */}
-      <div className="sidebar-status">
+      {/* BACKEND HEALTH STATUS */}
+      <div className={`sidebar-status ${allOk ? 'ok' : aiOk || kvOk ? 'warn' : 'down'}`} title={health ? `Groq: ${aiOk ? 'OK' : 'sin key'} · KV: ${kvOk ? `${health.checks.kvLatencyMs}ms` : 'no configurado'}` : 'Cargando health…'}>
         <span className="status-dot"></span>
-        <span className="status-text">IA conectada</span>
-        <span className="status-meta">Llama 3.3</span>
+        <span className="status-text">{statusLabel}</span>
+        <span className="status-meta">{statusMeta}</span>
       </div>
 
       {/* USER FOOTER */}

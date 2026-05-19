@@ -58,8 +58,22 @@ function App() {
   const [storageWarning, setStorageWarning] = useState(null);
   const [draft, setDraft] = useState(null);
   const [showNamePrompt, setShowNamePrompt] = useState(!getUserName());
+  const [showCommandPalette, setShowCommandPalette] = useState(false);
+  const [health, setHealth] = useState(null);
   // CSS is embedded as a JS string global (js/proposal-css.js) — no fetch needed.
   const proposalCss = window.NIURO_PROPOSAL_CSS || '';
+
+  // Cargar FX overrides + health al boot (paralelo a propuestas)
+  useEffect(() => {
+    if (!window.NiuroAPI || !window.NiuroAPI.isAvailable) return;
+    window.NiuroAPI.getSetting('fx_overrides', null).then((fx) => {
+      if (fx && window.NiuroFX) window.NiuroFX.setRates(fx);
+    });
+    window.NiuroAPI.getHealth().then(setHealth);
+    // Refresh health cada 60s
+    const t = setInterval(() => window.NiuroAPI.getHealth().then(setHealth), 60_000);
+    return () => clearInterval(t);
+  }, []);
 
   // Cargar propuestas del backend al boot. Si el backend no está disponible o
   // KV no está configurado, fallback a los seeds locales (modo demo).
@@ -104,11 +118,17 @@ function App() {
     setRouteRaw(r);
   };
 
-  const counts = useMemo(() => ({
-    all: proposals.length,
-    staff: proposals.filter(p => p.mode === 'staff-aug').length,
-    sprint: proposals.filter(p => p.mode === 'sprint').length,
-  }), [proposals]);
+  const counts = useMemo(() => {
+    const active = proposals.filter(p => p.status !== 'archived');
+    const owners = new Set();
+    proposals.forEach(p => { if (p.owner) owners.add(p.owner.trim()); });
+    return {
+      all: active.length,
+      staff: active.filter(p => p.mode === 'staff-aug').length,
+      sprint: active.filter(p => p.mode === 'sprint').length,
+      team: owners.size,
+    };
+  }, [proposals]);
 
   function handlePickMode(mode) {
     const fresh = emptyProposal(mode);
@@ -160,9 +180,9 @@ function App() {
     }
   }
 
-  async function handleDelete(id) {
+  async function handleDelete(id, skipConfirm) {
     if (!id) return;
-    if (!confirm('¿Borrar esta propuesta? Esta acción no se puede deshacer.')) return;
+    if (!skipConfirm && !confirm('¿Borrar esta propuesta? Esta acción no se puede deshacer.')) return;
     const snapshot = proposals;
     setProposals(prev => prev.filter(p => p.id !== id));
     if (!window.NiuroAPI || !window.NiuroAPI.isAvailable) return;
@@ -175,6 +195,11 @@ function App() {
     }
   }
 
+  // Archive = save con status=archived (no es delete físico)
+  async function handleArchive(proposal) {
+    return handleSave(proposal);
+  }
+
   // Wire openExisting into dashboard's setRoute
   const routedSetRoute = (r) => {
     if (r.name === 'builder' && r.proposalId) {
@@ -184,6 +209,33 @@ function App() {
     }
   };
 
+  // ============================================================
+  // Shortcuts globales (depende de window.NiuroShortcuts)
+  // ============================================================
+  useEffect(() => {
+    if (!window.NiuroShortcuts) return;
+    const unsubs = [
+      window.NiuroShortcuts.register('mod+k', () => { setShowCommandPalette((s) => !s); }),
+      window.NiuroShortcuts.register('n', () => {
+        // Solo si no hay modal/builder activo
+        if (showCommandPalette || showNamePrompt) return false;
+        if (route.name === 'builder') return false;
+        setShowModeSelector(true);
+      }),
+      window.NiuroShortcuts.register('mod+1', () => setRouteRaw({ name: 'dashboard' })),
+      window.NiuroShortcuts.register('mod+2', () => setRouteRaw({ name: 'team' })),
+      window.NiuroShortcuts.register('mod+,', () => setRouteRaw({ name: 'settings' })),
+      window.NiuroShortcuts.register('/', () => {
+        if (window.__niuroFocusSearch) window.__niuroFocusSearch();
+      }),
+      window.NiuroShortcuts.register('escape', () => {
+        if (showCommandPalette) { setShowCommandPalette(false); return; }
+        if (showModeSelector) { setShowModeSelector(false); return; }
+      }),
+    ];
+    return () => unsubs.forEach((u) => u && u());
+  }, [showCommandPalette, showModeSelector, showNamePrompt, route.name]);
+
   let screen = null;
   if (route.name === 'dashboard') {
     screen = <window.NiuroDashboard
@@ -192,9 +244,10 @@ function App() {
       initialFilter={route.filter}
       loading={loadingProposals}
       onDelete={handleDelete}
+      onArchive={handleArchive}
     />;
   } else if (route.name === 'team') {
-    screen = <window.NiuroTeam />;
+    screen = <window.NiuroTeam proposals={proposals} />;
   } else if (route.name === 'settings') {
     screen = <window.NiuroSettings />;
   } else if (route.name === 'builder' && draft) {
@@ -203,7 +256,15 @@ function App() {
 
   return (
     <div className="app">
-      <window.NiuroUI.Sidebar route={route} setRoute={setRoute} counts={counts} userName={getUserName()} onChangeUserName={() => setShowNamePrompt(true)} />
+      <window.NiuroUI.Sidebar
+        route={route}
+        setRoute={setRoute}
+        counts={counts}
+        userName={getUserName()}
+        onChangeUserName={() => setShowNamePrompt(true)}
+        onOpenCommandPalette={() => setShowCommandPalette(true)}
+        health={health}
+      />
       <main className="main">
         {storageWarning && (
           <div className="storage-warning">
@@ -222,6 +283,16 @@ function App() {
           initial={getUserName()}
           onSave={(name) => { setUserName(name); setShowNamePrompt(false); /* fuerza re-render */ setRouteRaw(r => ({ ...r })); }}
           onClose={() => setShowNamePrompt(false)}
+        />
+      )}
+      {window.NiuroCommandPalette && (
+        <window.NiuroCommandPalette
+          open={showCommandPalette}
+          onClose={() => setShowCommandPalette(false)}
+          proposals={proposals}
+          setRoute={routedSetRoute}
+          openNewProposal={(mode) => { if (mode) { handlePickMode(mode); } else { setShowModeSelector(true); } }}
+          openNamePrompt={() => setShowNamePrompt(true)}
         />
       )}
     </div>

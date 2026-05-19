@@ -95,3 +95,64 @@ export async function deleteProposal(id) {
 export function newId() {
   return 'p-' + Math.random().toString(36).slice(2, 10) + '-' + Date.now().toString(36);
 }
+
+// ============================================================
+// Settings KV (key-value genérico, namespace `settings:`)
+// Para voz/tono, razones sociales, FX overrides, saved views
+// ============================================================
+const settingKey = (key) => `settings:${key}`;
+
+export async function getSetting(key, defaultValue = null) {
+  if (!key) return defaultValue;
+  if (_kv) {
+    const v = await _kv.get(settingKey(key));
+    return v == null ? defaultValue : v;
+  }
+  return _mem.has(settingKey(key)) ? _mem.get(settingKey(key)) : defaultValue;
+}
+
+export async function saveSetting(key, value) {
+  if (!key) throw new Error('saveSetting: key requerida');
+  if (_kv) {
+    await _kv.set(settingKey(key), value);
+    return value;
+  }
+  _mem.set(settingKey(key), value);
+  return value;
+}
+
+export async function getAllSettings(prefix = '') {
+  // Helper: lee todas las settings con prefijo opcional (ej. 'views:').
+  // En _mem es directo. En KV no hay SCAN simple desde @vercel/kv, así que
+  // mantenemos una key 'settings:index' con la lista de claves usadas.
+  if (_kv) {
+    const idx = (await _kv.get('settings:index')) || [];
+    const filtered = idx.filter((k) => !prefix || k.startsWith(prefix));
+    if (!filtered.length) return {};
+    const values = await _kv.mget(...filtered.map(settingKey));
+    const out = {};
+    filtered.forEach((k, i) => { if (values[i] != null) out[k] = values[i]; });
+    return out;
+  }
+  const out = {};
+  for (const [k, v] of _mem.entries()) {
+    if (!k.startsWith('settings:')) continue;
+    const stripped = k.replace('settings:', '');
+    if (!prefix || stripped.startsWith(prefix)) out[stripped] = v;
+  }
+  return out;
+}
+
+// Mantén el índice de settings al guardar (para getAllSettings en KV mode)
+const _origSaveSetting = saveSetting;
+export async function saveSettingTracked(key, value) {
+  const saved = await _origSaveSetting(key, value);
+  if (_kv) {
+    const idx = (await _kv.get('settings:index')) || [];
+    if (!idx.includes(key)) {
+      idx.push(key);
+      await _kv.set('settings:index', idx);
+    }
+  }
+  return saved;
+}

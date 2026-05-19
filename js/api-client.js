@@ -85,5 +85,34 @@
       const r = await request('DELETE', `/api/proposals/${encodeURIComponent(id)}`);
       return !!r.ok;
     },
+
+    // ===== Settings KV (voice, entities, fx_overrides, views:*) =====
+    async getSetting(key, fallback = null) {
+      try {
+        const r = await request('GET', `/api/settings?key=${encodeURIComponent(key)}`);
+        return r.value != null ? r.value : fallback;
+      } catch { return fallback; }
+    },
+
+    async getAllSettings(prefix = '') {
+      try {
+        const r = await request('GET', `/api/settings${prefix ? `?prefix=${encodeURIComponent(prefix)}` : ''}`);
+        return r.settings || {};
+      } catch { return {}; }
+    },
+
+    async saveSetting(key, value) {
+      const r = await request('PUT', '/api/settings', { key, value });
+      return r.value;
+    },
+
+    // ===== Health (KV + Groq status) =====
+    async getHealth() {
+      try {
+        return await request('GET', '/api/health');
+      } catch (e) {
+        return { ok: false, error: e.message };
+      }
+    },
   };
 })();
