@@ -1,15 +1,11 @@
 /* Playwright config · F2.5 del roadmap.
  *
- * Smoke E2E en modo legacy (sin Clerk activo). Tests verifican que la app:
+ * Smoke E2E del happy path. Tests verifican que la app:
  *   - Carga el HTML + scripts sin errores de SRI/CSP
  *   - Muestra el sidebar con secciones
  *   - El dashboard renderiza con seeds locales
  *   - NamePrompt aparece para usuarios nuevos
  *   - Tabs de settings funcionan
- *
- * Cuando F2.1 active Clerk en prod, agregaremos un workflow E2E separado
- * (clerk-auth.spec.ts) que usa Clerk test mode keys. Por ahora, mockeamos
- * Clerk como deshabilitado (data-clerk-publishable-key = placeholder).
  *
  * Run local: npm run test:e2e
  * Run en CI: GitHub Actions corre `npm run test:e2e:ci` con previewURL.

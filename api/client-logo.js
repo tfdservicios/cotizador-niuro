@@ -6,7 +6,6 @@
 
 import { jsonResponse, errorResponse, readBody } from './_lib/llm.js';
 import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
-import { requireAuth } from './_lib/auth.js';
 
 const CLEARBIT_BASE = 'https://logo.clearbit.com';
 
@@ -45,9 +44,6 @@ export default async function handler(req, res) {
   try {
     const limit = await checkLimit(req, 'ai');
     if (!limit.success) return tooManyRequests(res, limit);
-
-    const auth = await requireAuth(req, res);
-    if (!auth) return;
 
     const { name, website, country } = await readBody(req);
     if (!name && !website) return errorResponse(res, 400, 'Falta name o website');

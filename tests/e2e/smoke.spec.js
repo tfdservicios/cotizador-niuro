@@ -1,25 +1,9 @@
 /* Smoke E2E · F2.5 del roadmap.
  *
- * Verifica que la app carga y funciones básicas operan en modo legacy (Clerk
- * deshabilitado por placeholder pk).
- *
- * NOTA: el script @clerk/clerk-js desde unpkg falla al inicializar con un
- * placeholder pk (no es base64 válido), lo cual puede tirar errores en console
- * que ensucian los asserts. En estos tests interceptamos la request al script
- * de Clerk y respondemos 404 — la app cae al modo legacy sin ruido, simulando
- * el comportamiento real cuando Clerk no está configurado en Vercel.
- *
- * Tests con Clerk activo (cuando F2.1 esté en prod): otro spec separado con
- * Clerk test mode keys y stub del frontend API.
+ * Verifica que la app carga y funciones básicas operan correctamente.
+ * Identidad: self-declared via NamePrompt → localStorage (no hay auth real).
  */
 import { test, expect } from '@playwright/test';
-
-// Bloquea el script de Clerk-js en todos los tests para evitar errores de
-// init con placeholder pk. La app es tolerante: `onerror` setea
-// __CLERK_LOAD_ERROR__ y NiuroClerk.isEnabled() devuelve false.
-test.beforeEach(async ({ page }) => {
-  await page.route('**/@clerk/clerk-js**', (route) => route.abort());
-});
 
 async function bootApp(page) {
   await page.goto('/');
@@ -51,18 +35,6 @@ test.describe('Smoke · app boot', () => {
     await bootApp(page);
     expect(loaded.react).toBe(true);
     expect(loaded.log).toBe(true);
-  });
-
-  test('NiuroClerk wrapper expuesto con isEnabled=false (placeholder + script bloqueado)', async ({
-    page,
-  }) => {
-    await bootApp(page);
-    const state = await page.evaluate(() => ({
-      hasWrapper: !!window.NiuroClerk,
-      isEnabled: window.NiuroClerk?.isEnabled?.() ?? null,
-    }));
-    expect(state.hasWrapper).toBe(true);
-    expect(state.isEnabled).toBe(false);
   });
 
   test('NiuroLog wrapper expuesto', async ({ page }) => {

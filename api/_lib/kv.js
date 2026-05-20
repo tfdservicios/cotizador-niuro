@@ -103,92 +103,49 @@ async function migrateSettingsIndex() {
 // ============================================================
 
 /**
- * Lista propuestas. F2.2 multitenant scaffold:
- * - Si `opts.orgId` está seteado, filtra solo las que tienen `proposal.orgId === orgId`
- *   o que NO tienen orgId (legacy data del tenant default).
- * - Sin orgId (modo Clerk-disabled o usuario sin org), devuelve TODAS — comportamiento
- *   pre-F2.2 que el frontend espera mientras Clerk no esté activo.
+ * Lista todas las propuestas, ordenadas por updatedAt desc.
  *
- * Cuando F2.11 active CLERK_REQUIRED y todas las propuestas tengan orgId asignado,
- * podemos endurecer este filtro para excluir las legacy también.
- *
- * @param {object} [opts]
- * @param {string} [opts.orgId] - Filtrar propuestas por organización.
  * @returns {Promise<Proposal[]>}
  */
-export async function listProposals(opts = {}) {
-  const { orgId } = opts;
-  let rows;
+export async function listProposals() {
   if (_kv) {
     await migrateProposalsIndex();
     // zrange con rev=true → orden por score descendente (más nuevo primero)
     const ids = await _kv.zrange(PROPOSALS_IDX, 0, -1, { rev: true });
     if (!Array.isArray(ids) || !ids.length) return [];
-    rows = (await _kv.mget(...ids.map(proposalKey))).filter(Boolean);
-  } else {
-    // Fallback _mem: orden por score desc
-    rows = [..._memIndex.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .map(([id]) => _mem.get(id))
-      .filter(Boolean);
+    return (await _kv.mget(...ids.map(proposalKey))).filter(Boolean);
   }
-  if (!orgId) return rows;
-  // Multitenant filter: solo orgId match o legacy (sin orgId asignado)
-  return rows.filter((p) => !p.orgId || p.orgId === orgId);
+  // Fallback _mem: orden por score desc
+  return [..._memIndex.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([id]) => _mem.get(id))
+    .filter(Boolean);
 }
 
 /**
- * Lee una propuesta. F2.2 multitenant:
- * - Si `opts.orgId` está seteado y la propuesta tiene orgId distinto, devuelve null
- *   (cross-org read se trata como "no existe", no como 403 — evita info leak).
+ * Lee una propuesta por ID.
  *
  * @param {string} id
- * @param {object} [opts]
- * @param {string} [opts.orgId]
  */
-export async function getProposal(id, opts = {}) {
+export async function getProposal(id) {
   if (!id) return null;
-  const { orgId } = opts;
-  let proposal;
   if (_kv) {
-    proposal = (await _kv.get(proposalKey(id))) || null;
-  } else {
-    proposal = _mem.get(id) || null;
+    return (await _kv.get(proposalKey(id))) || null;
   }
-  if (!proposal) return null;
-  // Cross-org guard: si user tiene orgId y la propuesta tiene orgId distinto, no la ve.
-  // Propuestas legacy (sin orgId) son visibles para todos.
-  if (orgId && proposal.orgId && proposal.orgId !== orgId) return null;
-  return proposal;
+  return _mem.get(id) || null;
 }
 
 /**
- * Guarda una propuesta. F2.2 multitenant:
- * - Si `opts.orgId` está seteado y la propuesta no tiene `orgId`, lo asigna.
- * - Si la propuesta ya tiene `orgId` distinto al de `opts.orgId`, lanza
- *   `ForbiddenOrgError` (caller decide responder 403). Evita que un user de
- *   orgA sobreescriba data de orgB pasando el id en el body.
+ * Guarda una propuesta (crea o upsert).
  *
  * @param {Proposal} proposal
- * @param {object} [opts]
- * @param {string} [opts.orgId] - Org del usuario autenticado.
  */
-export async function saveProposal(proposal, opts = {}) {
+export async function saveProposal(proposal) {
   if (!proposal || !proposal.id) throw new Error('saveProposal: proposal.id es requerido');
-  const { orgId } = opts;
-
-  // F2.2: enforce org boundary cuando existe.
-  if (orgId && proposal.orgId && proposal.orgId !== orgId) {
-    const err = new Error('Cross-org write rejected');
-    err.code = 'forbidden_org';
-    throw err;
-  }
 
   const now = new Date().toISOString();
   const enriched = {
     ...proposal,
-    // Asigna orgId si user es de una org y la propuesta no la tenía (claim del tenant).
-    orgId: proposal.orgId || orgId || null,
     updatedAt: now,
     createdAt: proposal.createdAt || now,
   };
@@ -208,26 +165,12 @@ export async function saveProposal(proposal, opts = {}) {
 }
 
 /**
- * Borra una propuesta. F2.2 multitenant:
- * - Si `opts.orgId` está seteado, verifica que la propuesta pertenezca a esa org
- *   (o sea legacy sin orgId). Si pertenece a otra, lanza ForbiddenOrgError.
+ * Borra una propuesta por ID.
  *
  * @param {string} id
- * @param {object} [opts]
- * @param {string} [opts.orgId]
  */
-export async function deleteProposal(id, opts = {}) {
+export async function deleteProposal(id) {
   if (!id) return false;
-  const { orgId } = opts;
-  if (orgId) {
-    // Cargar primero para verificar org boundary
-    const existing = await getProposal(id);
-    if (existing && existing.orgId && existing.orgId !== orgId) {
-      const err = new Error('Cross-org delete rejected');
-      err.code = 'forbidden_org';
-      throw err;
-    }
-  }
   if (_kv) {
     await migrateProposalsIndex();
     const [, removed] = await Promise.all([_kv.del(proposalKey(id)), _kv.zrem(PROPOSALS_IDX, id)]);

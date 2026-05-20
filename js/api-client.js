@@ -11,18 +11,6 @@
 
   async function request(method, path, body) {
     const headers = { 'Content-Type': 'application/json' };
-
-    // F2.11: Clerk es required. Siempre se manda Authorization: Bearer <jwt> si hay sesión.
-    // El backend rechaza requests sin auth header cuando CLERK_REQUIRED=true (Vercel env).
-    try {
-      if (window.NiuroClerk && window.NiuroClerk.isEnabled()) {
-        const token = await window.NiuroClerk.getToken();
-        if (token) headers.Authorization = `Bearer ${token}`;
-      }
-    } catch (e) {
-      (window.NiuroLog || console).warn('[api] getToken falló, sigo sin auth header:', e);
-    }
-
     const init = { method, headers };
     if (body !== undefined && body !== null) init.body = JSON.stringify(body);
     const resp = await fetch(ORIGIN + path, init);

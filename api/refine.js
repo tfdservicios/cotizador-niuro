@@ -15,7 +15,6 @@ import {
   getVoiceRules,
 } from './_lib/llm.js';
 import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
-import { requireAuth } from './_lib/auth.js';
 import { logEvent } from './_lib/audit.js';
 
 export default async function handler(req, res) {
@@ -23,9 +22,6 @@ export default async function handler(req, res) {
   try {
     const limit = await checkLimit(req, 'ai');
     if (!limit.success) return tooManyRequests(res, limit);
-
-    const auth = await requireAuth(req, res);
-    if (!auth) return;
 
     const { proposal, instruction } = await readBody(req);
     if (!proposal || !instruction) {
@@ -179,11 +175,9 @@ Devuelve el patch con SOLO los campos que cambian, respetando los límites de lo
     if (patch.contextParagraph) patch.contextParagraph = trimWords(patch.contextParagraph, 65);
     if (Array.isArray(patch.dataPoints)) patch.dataPoints = patch.dataPoints.slice(0, 5);
 
-    // F2.3: audit log de refinamiento AI
+    // audit log de refinamiento AI
     logEvent(
       {
-        userId: auth.userId,
-        orgId: auth.orgId,
         action: 'refine',
         entity: 'proposal',
         entityId: proposal.id || null,

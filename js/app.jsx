@@ -1,13 +1,24 @@
 /* global React, ReactDOM */
-const { useState, useMemo, useEffect, useRef } = React;
+const { useState, useMemo, useEffect } = React;
 
 // ============================================================
-// User identity (F2.11: Clerk-only, modo legacy borrado)
+// User identity (self-declared, persiste en LocalStorage).
+// No es auth real — solo permite atribuir propuestas a un nombre.
 // ============================================================
-// getUserName() delega en NiuroClerk. El NamePrompt de localStorage
-// fue eliminado en F2.11 — Clerk es la única fuente de identidad.
+const USER_KEY = 'niuro_user_name';
 function getUserName() {
-  return (window.NiuroClerk && window.NiuroClerk.getUserName()) || '';
+  try {
+    return localStorage.getItem(USER_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+function setUserName(name) {
+  try {
+    localStorage.setItem(USER_KEY, String(name || '').trim());
+  } catch {
+    /* ignore */
+  }
 }
 
 // ============================================================
@@ -69,50 +80,11 @@ function App() {
   const [storageWarning, setStorageWarning] = useState(null);
   const [retryingStorage, setRetryingStorage] = useState(false);
   const [draft, setDraft] = useState(null);
-  // F2.11: Clerk es required. clerkActive = false solo si el pk es inválido/placeholder.
-  const clerkActive = !!(window.NiuroClerk && window.NiuroClerk.isEnabled());
+  const [showNamePrompt, setShowNamePrompt] = useState(!getUserName());
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [health, setHealth] = useState(null);
   // CSS is embedded as a JS string global (js/proposal-css.js) — no fetch needed.
   const proposalCss = window.NIURO_PROPOSAL_CSS || '';
-  // F2.11: Clerk state. `clerkReady` se vuelve true cuando ensureLoaded() resolvió.
-  // `clerkUser` refleja el sign-in state actual.
-  const [clerkReady, setClerkReady] = useState(false);
-  const [clerkUser, setClerkUser] = useState(null);
-  const userButtonRef = useRef(null);
-
-  // Boot Clerk si está enabled. Setea un listener para cambios de sign-in state.
-  useEffect(() => {
-    if (!window.NiuroClerk || !window.NiuroClerk.isEnabled()) {
-      // Clerk deshabilitado → modo legacy, marcamos ready inmediatamente
-      setClerkReady(true);
-      return;
-    }
-    let cancelled = false;
-    window.NiuroClerk.ensureLoaded().then((clerk) => {
-      if (cancelled) return;
-      setClerkReady(true);
-      setClerkUser(clerk ? clerk.user : null);
-    });
-    const unsub = window.NiuroClerk.onChange((clerk) => {
-      if (cancelled) return;
-      setClerkUser(clerk ? clerk.user : null);
-    });
-    return () => {
-      cancelled = true;
-      if (typeof unsub === 'function') unsub();
-    };
-  }, []);
-
-  // Cuando hay user, montar el UserButton en el elemento ref.
-  // Cuando se hace sign-out, el listener actualiza clerkUser → re-render.
-  useEffect(() => {
-    if (!clerkUser || !userButtonRef.current) return;
-    const cleanup = window.NiuroClerk.mountUserButton(userButtonRef.current, {
-      afterSignOutUrl: '/',
-    });
-    return cleanup;
-  }, [clerkUser]);
 
   // Cargar FX overrides + health al boot (paralelo a propuestas).
   // F1.8: el polling se pausa cuando la tab está en background y dispara
@@ -299,7 +271,7 @@ function App() {
       }),
       window.NiuroShortcuts.register('n', () => {
         // Solo si no hay modal/builder activo
-        if (showCommandPalette) return false;
+        if (showCommandPalette || showNamePrompt) return false;
         if (route.name === 'builder') return false;
         setShowModeSelector(true);
       }),
@@ -322,7 +294,7 @@ function App() {
       }),
     ];
     return () => unsubs.forEach((u) => u && u());
-  }, [showCommandPalette, showModeSelector, route.name]);
+  }, [showCommandPalette, showModeSelector, showNamePrompt, route.name]);
 
   let screen = null;
   if (route.name === 'dashboard') {
@@ -358,11 +330,6 @@ function App() {
     );
   }
 
-  // F2.1: sign-in gate. Si Clerk está activo y no hay usuario logueado,
-  // bloqueamos toda la UI con un overlay y abrimos Clerk SignIn modal.
-  // Sin Clerk activo (placeholder pk), este check es falsy y la app corre normal.
-  const showSignInGate = clerkReady && clerkActive && !clerkUser;
-
   return (
     <div className="app">
       <window.NiuroUI.Sidebar
@@ -370,63 +337,10 @@ function App() {
         setRoute={setRoute}
         counts={counts}
         userName={getUserName()}
-        onChangeUserName={() => window.NiuroClerk?.openUserProfile?.()}
+        onChangeUserName={() => setShowNamePrompt(true)}
         onOpenCommandPalette={() => setShowCommandPalette(true)}
         health={health}
       />
-      {clerkActive && clerkUser && (
-        <div
-          ref={userButtonRef}
-          className="clerk-user-button-mount"
-          style={{ position: 'fixed', top: 16, right: 16, zIndex: 100 }}
-        />
-      )}
-      {showSignInGate && (
-        <div
-          className="clerk-signin-gate"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.92)',
-            zIndex: 200,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <div
-            style={{
-              background: 'white',
-              borderRadius: 16,
-              padding: 40,
-              maxWidth: 440,
-              textAlign: 'center',
-              boxShadow: '0 25px 50px rgba(0,0,0,0.35)',
-            }}
-          >
-            <h2 style={{ marginTop: 0 }}>Cotizador Niuro</h2>
-            <p style={{ color: 'var(--niuro-warm-gray)', fontSize: 14 }}>
-              Iniciá sesión con tu cuenta de Niuro para acceder a las propuestas del equipo.
-            </p>
-            <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 24 }}>
-              <button
-                className="btn btn-navy"
-                onClick={() => window.NiuroClerk.openSignIn()}
-                style={{ minWidth: 140 }}
-              >
-                Iniciar sesión
-              </button>
-              <button
-                className="btn btn-ghost"
-                onClick={() => window.NiuroClerk.openSignUp()}
-                style={{ minWidth: 140 }}
-              >
-                Crear cuenta
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
       <main className="main">
         {storageWarning && (
           <div className="storage-warning">
@@ -479,6 +393,18 @@ function App() {
           onClose={() => setShowModeSelector(false)}
         />
       )}
+      {showNamePrompt && (
+        <NamePrompt
+          initial={getUserName()}
+          onSave={(name) => {
+            setUserName(name);
+            setShowNamePrompt(false);
+            // fuerza re-render
+            setRouteRaw((r) => ({ ...r }));
+          }}
+          onClose={() => setShowNamePrompt(false)}
+        />
+      )}
       {window.NiuroCommandPalette && (
         <window.NiuroCommandPalette
           open={showCommandPalette}
@@ -492,9 +418,61 @@ function App() {
               setShowModeSelector(true);
             }
           }}
-          openUserProfile={() => window.NiuroClerk?.openUserProfile?.()}
+          openNamePrompt={() => setShowNamePrompt(true)}
         />
       )}
+    </div>
+  );
+}
+
+// ============================================================
+// NamePrompt — modal para que cada user se identifique al primer load
+// ============================================================
+function NamePrompt({ initial, onSave, onClose }) {
+  const [name, setName] = useState(initial || '');
+  function submit(e) {
+    e?.preventDefault();
+    const clean = String(name || '').trim();
+    if (clean.length < 2) return;
+    onSave(clean);
+  }
+  return (
+    <div
+      className="name-prompt-overlay"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && initial) onClose();
+      }}
+    >
+      <form className="name-prompt-modal" onSubmit={submit}>
+        <div className="name-prompt-eyebrow">Identifícate</div>
+        <h2>¿Cómo te llamas?</h2>
+        <p className="name-prompt-lead">
+          Usamos tu nombre para marcar las propuestas que tú creas en el dashboard compartido del
+          equipo. Lo puedes cambiar después desde el sidebar.
+        </p>
+        <input
+          type="text"
+          className="name-prompt-input"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Tomás, Marco, Larissa…"
+          autoFocus
+        />
+        <div className="name-prompt-actions">
+          {initial && (
+            <button type="button" className="name-prompt-cancel" onClick={onClose}>
+              Cancelar
+            </button>
+          )}
+          <button
+            type="submit"
+            className="name-prompt-submit"
+            disabled={String(name).trim().length < 2}
+          >
+            Continuar
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

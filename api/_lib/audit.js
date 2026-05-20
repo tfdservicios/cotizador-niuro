@@ -1,17 +1,17 @@
 /* Audit log · F2.3 del roadmap.
  *
  * Registra eventos de mutación (create/update/delete/generate/refine) para
- * disponer de trail de quién hizo qué cuándo. Útil para:
- *   - Debug post-incidente ("¿quién borró esta propuesta?")
+ * disponer de trail de qué pasó cuándo. Útil para:
+ *   - Debug post-incidente ("¿cuándo se borró esta propuesta?")
  *   - Compliance SOC2 (F5.1)
  *   - Dashboard de actividad real (F4.5, reemplaza el derivado de timestamps)
  *
- * Storage en KV: sorted set por org (o "global" si Clerk no activo).
- *   Key:     `audit:{orgId|global}`
+ * Storage en KV: sorted set, bucket por partición opcional (default "global").
+ *   Key:     `audit:{partition|global}`
  *   Score:   timestamp epoch ms (orden cronológico desc)
  *   Member:  JSON stringified del evento
  *
- * Cap a 1000 eventos por org (configurable via AUDIT_MAX). Cuando se llena,
+ * Cap a 1000 eventos por bucket (configurable via AUDIT_MAX). Cuando se llena,
  * recorta los más viejos. Para retention real long-term, F4.5 va a mover esto
  * a Postgres + cold storage.
  *
@@ -53,9 +53,9 @@ function auditKey(orgId) {
  * y se sigue normalmente.
  *
  * @param {object} event
- * @param {string|null} event.userId    - User ID de Clerk (sub claim) o null si sin auth
- * @param {string|null} event.orgId     - Org ID de Clerk (org_id claim) o null
- * @param {string} event.action         - 'create'|'update'|'delete'|'generate'|'refine'|'sign-in' etc
+ * @param {string|null} [event.userId]  - Identificador opcional del autor (no usado hoy)
+ * @param {string|null} [event.orgId]   - Partición opcional (default 'global')
+ * @param {string} event.action         - 'create'|'update'|'delete'|'generate'|'refine' etc
  * @param {string} event.entity         - 'proposal'|'settings'|'snapshot' etc
  * @param {string|null} [event.entityId] - ID del recurso afectado
  * @param {object} [event.details]      - payload adicional (status change, fields modificados, etc)

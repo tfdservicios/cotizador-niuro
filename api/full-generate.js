@@ -17,7 +17,6 @@ import {
   getVoiceRules,
 } from './_lib/llm.js';
 import { checkLimit, tooManyRequests } from './_lib/ratelimit.js';
-import { requireAuth } from './_lib/auth.js';
 import { logEvent } from './_lib/audit.js';
 
 // Estimación grosso de tokens: ~4 chars por token en español/inglés mezclado
@@ -118,9 +117,6 @@ export default async function handler(req, res) {
   try {
     const limit = await checkLimit(req, 'ai');
     if (!limit.success) return tooManyRequests(res, limit);
-
-    const auth = await requireAuth(req, res);
-    if (!auth) return;
 
     const { transcript, notes, mode } = await readBody(req);
     if (!transcript || transcript.length < 80) {
@@ -400,11 +396,9 @@ ${finalNotes && finalNotes.length > 5 ? 'NOTAS / CONCLUSIONES POST-REUNIÓN:\n�
     }
     const cleaned = cleanObject(result);
 
-    // F2.3: audit log de generación AI exitosa
+    // audit log de generación AI exitosa
     logEvent(
       {
-        userId: auth.userId,
-        orgId: auth.orgId,
         action: 'generate',
         entity: 'proposal',
         entityId: null, // full-generate no asocia a proposal específica (frontend la crea después)
