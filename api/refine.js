@@ -118,6 +118,7 @@ Devuelve el patch con SOLO los campos que cambian, respetando los límites de lo
       );
     }
 
+    // Mismo set canónico que api/full-generate.js (Carlos Waech, 19 May 2026)
     const replacements = {
       potenciar: 'mejorar',
       potenciamos: 'mejoramos',
@@ -131,6 +132,8 @@ Devuelve el patch con SOLO los campos que cambian, respetando los límites de lo
       empower: 'habilitar',
       empoderar: 'habilitar',
       crucial: 'clave',
+      fundamental: 'clave',
+      panorama: 'contexto',
       holístico: 'integral',
       holistico: 'integral',
       'soluciones innovadoras': 'soluciones concretas',
@@ -138,6 +141,10 @@ Devuelve el patch con SOLO los campos que cambian, respetando los límites de lo
       profundamente: 'mucho',
       seamless: 'fluido',
       adicionalmente: 'además',
+      outsourcing: 'ingeniería',
+      reclutamiento: 'selección',
+      reclutador: 'evaluador',
+      reclutadores: 'evaluadores',
     };
 
     function cleanVoice(text) {

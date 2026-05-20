@@ -128,12 +128,80 @@ export default async function handler(req, res) {
 
     const isStaff = mode === 'staff-aug';
     const cardCounts = isStaff
-      ? '4 cards de objetivo, 6 cards de scope (30/60/90 días), 4 cards de governance, 4 cards de roadmap (Semanas 1-2 / 3-4 / 5-8 / 9-12), 4 cards de riesgos.'
+      ? '4 cards de "Por qué Niuro" (NO usar título "objetivo"), 6 cards de "Alcance del perfil" (actividades concretas), 4 cards de "Cómo trabajamos" (governance sin tramos de tiempo), 4 cards de roadmap (tramos sin números de días: Arranque / Primeras entregas / Integración plena / Autonomía), 4 cards de riesgos.'
       : '4 cards de objetivo, 6 cards de entregables, 4 cards de governance, 4 cards de roadmap (por tramos del sprint), 4 cards de riesgos.';
 
     const pricingSchema = isStaff
       ? `"pricing": { "currency": "CLP|USD|MXN", "monthlyMin": <numero o null>, "monthlyMax": <numero o null>, "iva": <true|false> }`
       : `"pricing": { "currency": "CLP|USD|MXN", "total": <numero o null>, "iva": <true|false>, "startDate": "<YYYY-MM-DD o null>" }`;
+
+    // REGLAS DE NIURO STAFF AUGMENTATION (Carlos Waech, 19 May 2026)
+    // Solo aplican cuando mode === 'staff-aug'. Sprint usa las reglas viejas.
+    const STAFF_AUG_RULES = `
+REGLAS DE NIURO — STAFF AUGMENTATION (no negociables, Carlos Waech aprobó):
+
+POSICIONAMIENTO CORRECTO:
+- Niuro es una plataforma de ingeniería de alta exigencia, no una empresa de outsourcing
+  ni de reclutamiento tradicional. Nunca usar "outsourcing", "reclutamiento", "reclutador".
+- Evitar la frase "staff augmentation" como concepto de apertura. Si se menciona,
+  hacerlo como descriptor técnico al fondo, no como promesa de valor.
+- El mensaje central es: ingeniero validado que entra rápido, genera valor rápido,
+  sin onboarding largo. El cliente no gestiona búsqueda — recibe un perfil que ya
+  pasó el filtro.
+- Concepto rector: el ingeniero llega el primer día con capacidad de leer código,
+  integrarse al equipo y aportar. No hay onboarding de semanas. Eso es el valor.
+
+FILTRO DE CALIDAD (mencionar siempre, en los primeros 2 secciones):
+- Menos del 4% de los perfiles que postulan pasan el proceso de validación de Niuro.
+- El proceso incluye: revisión técnica de repositorios, entrevista de código en vivo,
+  evaluación de comunicación y criterio de producto, y referencia de proyectos reales.
+- El cliente no entrevista candidatos genéricos — entrevista el shortlist ya validado.
+
+CONCEPTO DE VELOCIDAD (sin usar la frase "hit and run"):
+- El ingeniero entra y aporta. No hay rampa de 60 días.
+- Un perfil senior bien evaluado puede integrarse a una base de código en 2-3 días.
+- La promesa no es "va a estar listo en 90 días" — es "entra y genera valor desde
+  la primera semana".
+- PROHIBIDO mencionar 30/60/90 días como marco de entrega de valor. Ese concepto
+  no aplica al modelo Niuro. Si se necesita roadmap de alcance, describir en
+  términos de actividades ("en las primeras semanas", "al mes"), no en tramos
+  numerados con días que sugieren lentitud.
+
+CLÁUSULA DE INCORPORACIÓN DIRECTA:
+- NO incluir en el JSON por default. Solo se incluye si el cliente expresamente
+  pidió la opción de quedarse con el talento. Si la transcripción no la menciona
+  explícitamente, NO inventar la cláusula.
+- Si aplica, el texto canónico es:
+  "En caso de que el Cliente desee incorporar directamente al perfil provisto por
+  Niuro a su plantilla (payroll), se requiere cumplir las siguientes condiciones
+  de manera previa e ineludible:
+  (a) Haber completado un mínimo de 6 meses de servicio activo bajo el presente
+      acuerdo;
+  (b) Notificar a Niuro con al menos 30 días de anticipación por escrito;
+  (c) Pagar una compensación única equivalente al 17% del valor anualizado del
+      contrato vigente para ese perfil, calculado sobre la tarifa mensual al
+      momento de la solicitud;
+  (d) La incorporación solo podrá formalizarse una vez que Niuro haya recibido
+      y confirmado el pago de la compensación. No hay posibilidad de transición
+      al payroll mientras la compensación esté pendiente.
+  Esta cláusula aplica sin límite de tiempo mientras el perfil sea provisto por
+  Niuro. No existe ningún período después del cual la incorporación directa sea
+  posible sin compensación."
+- NO ofrecer cuotas. El pago es en una sola exhibición.
+- NO suavizar el lenguaje. La cláusula existe para proteger el negocio de Niuro.
+
+LO QUE NUNCA VA EN UNA PROPUESTA NIURO STAFF AUG:
+- "30/60/90 días" como títulos de secciones o marcos de valor
+- "Outsourcing", "reclutamiento", "reclutador"
+- "Staff augmentation" como opening statement del summary o título de card
+- Cuotas en la cláusula de absorción
+- La frase "después de 12 meses no aplica fee"
+- Cualquier redacción que dé a entender que hay un período donde incorporar al
+  talento es libre o más barato
+- Listas de responsabilidades genéricas copiadas de job descriptions
+- Roadmaps por días ("Día 1: reunión de bienvenida") — suenan a onboarding lento
+- "fundamental", "panorama", "robusto", "transformador", "crucial", "holístico"
+`;
 
     const voiceRules = await getVoiceRules();
     const system = `Eres el cotizador de Niuro. Tu trabajo: leer una transcripción de reunión comercial + notas, y devolver una propuesta comercial COMPLETA y de CALIDAD EDITORIAL en JSON. ${voiceRules}
@@ -141,7 +209,7 @@ export default async function handler(req, res) {
 Modo: ${isStaff ? 'Staff Augmentation (perfil mensual renovable)' : 'Project Sprint (consultoría con precio total cerrado y hitos de pago)'}.
 
 Generarás: ${cardCounts} + datos del cliente + pricing + equipo propuesto.
-
+${isStaff ? STAFF_AUG_RULES : ''}
 ═══════════════════════════════════════════════
 ${FEW_SHOT_EXAMPLE}
 ═══════════════════════════════════════════════
@@ -159,24 +227,24 @@ REGLAS DE CALIDAD (obligatorias, comparar contra el ejemplo de LocalShop arriba)
 2. **Especificidad obligatoria · OBLIGATORIO mencionar al cliente por nombre**:
    - Mínimo 2 menciones del cliente en el summary
    - Mínimo 3 cards distintas con el nombre del cliente en el body
-   - Cada card debe tener AL MENOS UNO de: nombre cliente, stack mencionado, stakeholder por nombre (Marco/Larissa/Kesia si aparecen), dolor real, producto del cliente
+   - Cada card debe tener AL MENOS UNO de: nombre cliente, stack mencionado, stakeholder por nombre, dolor real, producto del cliente
 
 3. **Pricing**: SOLO números reales mencionados en la transcripción. Si no hay número, monthlyMin/total = null. NUNCA inventes.
 
-4. **Seniority**: Niuro busca SENIOR. Si la transcripción no especifica, asume Senior.
+4. **Seniority**: Niuro busca perfiles validados (senior por default). Si la transcripción especifica MID, respetar.
 
 5. **PROHIBIDO** (rechaza tu propia respuesta si los usas):
    - Frases huecas: "colaborar con el equipo", "alcanzar objetivos", "desarrollar soluciones", "mejorar la experiencia", "garantizar la calidad", "establecer un proceso de gobernanza", "Riesgo de X" como title.
-   - Palabras: potenciar, robusto, transformador, soluciones innovadoras, sinergias, leverage, empower, crucial, holístico, sin lugar a dudas.
-   - Guion largo (—). Usa puntos, comas, dos puntos.
+   - Palabras: potenciar, robusto, transformador, soluciones innovadoras, sinergias, leverage, empower, crucial, fundamental, panorama, holístico, sin lugar a dudas, outsourcing, reclutamiento, reclutador.
+   - Guion largo (—). Usa puntos, comas, dos puntos.${isStaff ? `\n   - "30/60/90 días" / "Día 1" / "Semanas 1-2" como marcos de roadmap. Usar tramos sin números (Arranque / Primeras entregas / Integración plena / Autonomía).` : ''}
 
 6. **Mitigaciones de riesgos**: cada body empieza con "Mitigación:" y describe lo que NIURO hace concretamente.
 
 7. **Pills sugeridas**:
-   - objective: "Business Critical", "AI Readiness", "Speed", "Integration"
-   - governance: "Internal", "Agile", "Governance", "Ownership"
+   - ${isStaff ? '"Por qué Niuro": "Filtro < 4%", "Velocidad de impacto", "Integración real", "Seguimiento activo"' : 'objective: "Business Critical", "AI Readiness", "Speed", "Integration"'}
+   - governance: "Integración", "Iterativo", "Ownership", "KAM activo"
 
-8. **Roadmap actividades**: EXACTAMENTE 2 activities por tramo (no 3, no 4), cada una corta (8-14 palabras) y específica al cliente.
+8. **Roadmap actividades**: EXACTAMENTE 2 activities por tramo (no 3, no 4), cada una corta (8-14 palabras) y específica al cliente.${isStaff ? '\n   - Los tramos del roadmap se llaman: "Arranque" / "Primeras entregas" / "Integración plena" / "Autonomía y ownership". NO usar números de días.' : ''}
 
 DEVUELVE SOLO ESTE JSON (sin texto antes ni después):
 
@@ -187,23 +255,30 @@ DEVUELVE SOLO ESTE JSON (sin texto antes ni después):
     "country": "País detectado",
     "website": "<dominio o url si la transcripción lo menciona, sino null. Ej: 'localshop.cl' o 'ruklo.com'>"
   },
-  ${isStaff ? '"role": "Rol exacto con stack (ej: Senior Full Stack Developer · Django + Flutter)",' : '"duration": "X meses",'}
+  ${isStaff ? '"role": "Rol exacto con stack (ej: MID Frontend Developer · Leaflet + Mapbox + Angular)",' : '"duration": "X meses",'}
   ${pricingSchema},
-  "summary": "110-150 palabras, 3-4 frases",
+  "summary": "110-150 palabras, 3-4 frases. ${isStaff ? 'Empezar con \\"Entendemos que [cliente]...\\" y mencionar el filtro <4% en las primeras 2 frases.' : ''}",
   "contextParagraph": "40-55 palabras",
   "dataPoints": ["bullet 1", "bullet 2", "bullet 3", "bullet 4", "bullet 5"],
-  "objectiveCards": [{"title": "...", "body": "22-30 palabras", "pill": "..."}, ... 4 cards],
-  "scopeCards": [{"title": "...", "body": "22-30 palabras"}, ... 6 cards],
-  "governanceCards": [{"title": "...", "body": "22-30 palabras", "pill": "..."}, ... 4 cards],
+  "objectiveCards": [{"title": "...", "body": "22-30 palabras", "pill": "..."}, ... 4 cards${isStaff ? ' (estas son "Por qué Niuro", no "objetivo")' : ''}],
+  "scopeCards": [{"title": "...", "body": "22-30 palabras"}, ... 6 cards${isStaff ? ' (alcance del perfil: actividades concretas que hará con el cliente)' : ''}],
+  "governanceCards": [{"title": "...", "body": "22-30 palabras", "pill": "..."}, ... 4 cards${isStaff ? ' (sin tramos de tiempo)' : ''}],
   "team": [{
-    "role": "Senior X · stack",
+    "role": "Senior/MID X · stack",
     "stack": "Tech 1 · Tech 2 · Tech 3",
     "modality": "Full-time dedicado · Ciudad / País",
     "responsibilities": ["bullet 1", "bullet 2", "bullet 3", "bullet 4"]
   }],
   "roadmap": [
-    {"period": "Semanas 1-2", "label": "Onboarding", "focus": "...", "activities": ["act 1", "act 2"], "milestone": "..."},
-    ... 4 tramos
+    ${
+      isStaff
+        ? `{"period": "Arranque", "label": "Inmersión", "focus": "El perfil ya sabe el stack, solo necesita contexto del negocio", "activities": ["act 1", "act 2"], "milestone": "..."},
+    {"period": "Primeras entregas", "label": "Contribuciones concretas", "focus": "...", "activities": ["...", "..."], "milestone": "Commits reales al repositorio"},
+    {"period": "Integración plena", "label": "Propuesta técnica", "focus": "...", "activities": ["...", "..."], "milestone": "..."},
+    {"period": "Autonomía y ownership", "label": "Parte del equipo", "focus": "...", "activities": ["...", "..."], "milestone": "..."}`
+        : `{"period": "Semanas 1-2", "label": "Onboarding", "focus": "...", "activities": ["act 1", "act 2"], "milestone": "..."},
+    ... 4 tramos`
+    }
   ],
   "risks": [{"title": "...", "body": "Mitigación: ..."}, ... 4 cards]
 }`;
@@ -327,6 +402,7 @@ ${finalNotes && finalNotes.length > 5 ? 'NOTAS / CONCLUSIONES POST-REUNIÓN:\n�
     // se reemplaza por neutro. Cero retry para no doblar el costo;
     // el reemplazo es seguro.
     // ============================================================
+    // Lista canónica de palabras prohibidas (Carlos Waech, 19 Mayo 2026)
     const BANNED = [
       'potenciar',
       'potenciamos',
@@ -340,6 +416,8 @@ ${finalNotes && finalNotes.length > 5 ? 'NOTAS / CONCLUSIONES POST-REUNIÓN:\n�
       'empower',
       'empoderar',
       'crucial',
+      'fundamental',
+      'panorama',
       'holístico',
       'holistico',
       'soluciones innovadoras',
@@ -348,6 +426,10 @@ ${finalNotes && finalNotes.length > 5 ? 'NOTAS / CONCLUSIONES POST-REUNIÓN:\n�
       'profundamente',
       'seamless',
       'adicionalmente',
+      'outsourcing',
+      'reclutamiento',
+      'reclutador',
+      'reclutadores',
     ];
     const replacements = {
       potenciar: 'mejorar',
@@ -362,6 +444,8 @@ ${finalNotes && finalNotes.length > 5 ? 'NOTAS / CONCLUSIONES POST-REUNIÓN:\n�
       empower: 'habilitar',
       empoderar: 'habilitar',
       crucial: 'clave',
+      fundamental: 'clave',
+      panorama: 'contexto',
       holístico: 'integral',
       holistico: 'integral',
       'soluciones innovadoras': 'soluciones concretas',
@@ -370,6 +454,10 @@ ${finalNotes && finalNotes.length > 5 ? 'NOTAS / CONCLUSIONES POST-REUNIÓN:\n�
       profundamente: 'mucho',
       seamless: 'fluido',
       adicionalmente: 'además',
+      outsourcing: 'ingeniería',
+      reclutamiento: 'selección',
+      reclutador: 'evaluador',
+      reclutadores: 'evaluadores',
     };
     function cleanVoice(text) {
       if (!text || typeof text !== 'string') return text;

@@ -1201,13 +1201,38 @@
           text: 'Solo definiste el monto mínimo. ¿Quieres dar un <strong>rango</strong> (min–max) para ampliar pool de perfiles?',
           refineInstruction: null,
         });
+      // Checklist Carlos Waech (19 May 2026) — staff-aug específico
       items.push({
         kind: 'review',
-        text: 'Cláusula de absorción: confirma con cliente que entiende los <strong>3-5 cuotas + 17%</strong>.',
+        text: 'Summary empieza con <strong>"Entendemos que [cliente]..."</strong>',
+        refineInstruction:
+          'Reescribe el summary para que empiece con "Entendemos que [cliente]..." y mencione el filtro <4% de Niuro en las primeras 2 frases.',
       });
       items.push({
         kind: 'review',
-        text: 'Presencialidad: revisa que el esquema de oficina vs remoto esté claro o explícitamente pendiente.',
+        text: 'Filtro de Niuro (<strong>&lt; 4% pasan</strong>) aparece en los primeros 2 bloques.',
+        refineInstruction:
+          'Agrega en el summary o en una de las primeras cards la frase "menos del 4% de los perfiles pasan el proceso de validación de Niuro".',
+      });
+      items.push({
+        kind: 'review',
+        text: 'NO hay menciones de <strong>"30/60/90 días"</strong> como marco de valor en cards ni roadmap.',
+        refineInstruction:
+          'Reemplaza cualquier mención de 30/60/90 días en titles, focus o activities. Usa "Arranque", "Primeras entregas", "Integración plena", "Autonomía" como tramos.',
+      });
+      items.push({
+        kind: 'review',
+        text: 'NO aparecen <strong>"outsourcing"</strong>, <strong>"reclutamiento"</strong> ni <strong>"staff augmentation"</strong> como opening del summary.',
+        refineInstruction:
+          'Quita "outsourcing", "reclutamiento", "reclutador" y elimina "staff augmentation" si aparece como concepto de apertura. Sustituye por "plataforma de ingeniería de alta exigencia" o "perfil validado".',
+      });
+      items.push({
+        kind: 'review',
+        text: '<strong>Cláusula de absorción</strong>: si aplica, texto canónico completo (6 meses · 30 días aviso · 17% pago único · pago antes de transición). Si NO aplica, no debe estar en la propuesta.',
+      });
+      items.push({
+        kind: 'review',
+        text: 'Presencialidad / modalidad: explícitamente especificada (full-time dedicado, remoto desde LATAM, etc.).',
       });
     } else {
       if (!pricing.total)
@@ -1256,9 +1281,9 @@
 
     items.push({
       kind: 'review',
-      text: 'Voz Tomás: revisa que no aparezcan <strong>palabras prohibidas</strong> (robusto, transformador, potenciar, guion largo —).',
+      text: 'Voz Niuro: NO aparecen <strong>palabras prohibidas</strong> (robusto, transformador, potenciar, fundamental, panorama, crucial, sinergias, leverage, empower, seamless, adicionalmente, outsourcing, guion largo —).',
       refineInstruction:
-        'Revisa toda la propuesta y reemplaza cualquier palabra prohibida (robusto, transformador, potenciar, seamless, sinergias, crucial, leverage, empower, guion largo) por alternativas en voz Niuro.',
+        'Revisa toda la propuesta y reemplaza cualquier palabra prohibida (robusto, transformador, potenciar, fundamental, panorama, crucial, seamless, sinergias, leverage, empower, adicionalmente, outsourcing, reclutamiento, reclutador, guion largo) por alternativas en voz Niuro.',
     });
     items.push({
       kind: 'review',
@@ -1268,9 +1293,17 @@
     });
     items.push({
       kind: 'review',
-      text: 'Cards: máximo <strong>35 palabras y 2 frases</strong> por descripción — recorta si exceden.',
+      text: 'Cards: máximo <strong>32 palabras y 2 frases</strong> por descripción — recorta si exceden.',
       refineInstruction:
-        'Recorta las cards que excedan 35 palabras o 2 frases. Mantén la información clave pero compacta.',
+        'Recorta las cards que excedan 32 palabras o 2 frases. Mantén la información clave pero compacta.',
+    });
+    items.push({
+      kind: 'review',
+      text: '<strong>Coffee Test</strong>: ¿lo mostrarías en una reunión con el CEO del cliente sin editar nada?',
+    });
+    items.push({
+      kind: 'review',
+      text: 'PDF descargado y revisado (no solo el preview del browser). Pricing en primera página. Logos cliente izquierda / Niuro derecha.',
     });
     items.push({
       kind: 'ok',

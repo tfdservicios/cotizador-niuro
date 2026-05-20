@@ -27,8 +27,8 @@ export function getClient() {
 export const NIURO_VOICE = `Voz Niuro (no negociable):
 - Primera persona plural: nosotros, nuestro equipo, proponemos.
 - Tono founder a founder, cercano, directo. Vulnerable cuando cabe.
-- NUNCA uses: guion largo (—), potenciar, robusto, transformador, seamless, sinergias, crucial, llevar al siguiente nivel, adicionalmente, leverage, empower, en resumen, profundamente, sin lugar a dudas, soluciones innovadoras.
-- Cards: máximo 35 palabras y 2 frases.
+- NUNCA uses: guion largo (—), potenciar, robusto, transformador, seamless, sinergias, crucial, fundamental, panorama, llevar al siguiente nivel, adicionalmente, leverage, empower, en resumen, profundamente, sin lugar a dudas, soluciones innovadoras, outsourcing, reclutamiento, reclutador.
+- Cards: máximo 32 palabras y 2 frases.
 - Si falta un dato, escribe "Pendiente por confirmar". NUNCA inventes datos.`;
 
 // Cache breve de voice rules para no pegar KV en cada call (5 min, cold-start ephemeral).

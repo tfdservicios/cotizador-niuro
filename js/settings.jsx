@@ -8,9 +8,9 @@ const DEFAULT_VOICE = {
   voiceLine:
     "Tomás Ffrench-Davis, MD Niuro México. Founder chileno en CDMX, 15 años emprendiendo. Habla founder a founder, no consultora. Primera persona plural ('nosotros', 'proponemos'). Cercano, cálido, con onda. Vulnerable cuando cabe.",
   banned:
-    'potenciar, robusto, transformador, seamless, sinergias, crucial, llevar al siguiente nivel, adicionalmente, leverage, empower, en resumen, profundamente, sin lugar a dudas, soluciones innovadoras',
+    'potenciar, robusto, transformador, seamless, sinergias, crucial, fundamental, panorama, llevar al siguiente nivel, adicionalmente, leverage, empower, en resumen, profundamente, sin lugar a dudas, soluciones innovadoras, outsourcing, reclutamiento, reclutador',
   rules:
-    "• Nada de guion largo (—). Usa puntos, comas, dos puntos, paréntesis.\n• Tuteo siempre. Nombre de pila.\n• Cards máximo 32 palabras y 2 frases.\n• Si falta un dato, escribe 'Pendiente por confirmar', nunca inventes.",
+    '• Nada de guion largo (—). Usa puntos, comas, dos puntos, paréntesis.\n• Tuteo siempre. Nombre de pila.\n• Cards máximo 32 palabras y 2 frases.\n• Si falta un dato, escribe \'Pendiente por confirmar\', nunca inventes.\n• Staff Aug: NO mencionar "30/60/90 días" como marco de valor. Usar tramos sin números (Arranque / Primeras entregas / Integración plena / Autonomía).\n• Staff Aug: mencionar siempre el filtro de Niuro (menos del 4% pasan el proceso).\n• Staff Aug: la cláusula de absorción es 17% pago único, sin cuotas. Solo se incluye si el cliente la pidió.',
 };
 
 const DEFAULT_ENTITIES = {
