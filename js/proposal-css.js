@@ -587,6 +587,9 @@ p { margin: 0; }
 }
 .special-card h3 { font-size: 12.5px; font-weight: 700; margin: 4px 0 0; line-height: 1.3; color: var(--warn-deep); font-family: var(--font-head); letter-spacing: -0.01em; }
 .special-card p { font-size: 11px; color: var(--ink-2); margin: 8px 0 0; line-height: 1.6; }
+.special-card ul { margin: 8px 0 0; padding-left: 20px; list-style: none; }
+.special-card ul li { font-size: 11px; color: var(--ink-2); line-height: 1.6; padding-left: 4px; margin-bottom: 4px; position: relative; }
+.special-card ul li::before { content: ''; position: absolute; left: -14px; top: 8px; width: 4px; height: 4px; background: var(--warn-ink); border-radius: 50%; }
 .special-card .card-icon {
   background-color: rgba(178, 58, 26, 0.12);
   color: var(--warn-ink);

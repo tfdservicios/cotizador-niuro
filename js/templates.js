@@ -162,145 +162,143 @@
         : [
             {
               icon: '▤',
-              title: `Rol crítico para ${clientName !== P ? clientName : 'el negocio'}`,
-              body:
-                'Buscamos un perfil que entienda el dolor real de negocio y que su trabajo impacte directamente la calidad y velocidad de la operación. ' +
-                P,
-              pill: 'Business Critical',
+              title: `El filtro de Niuro`,
+              body: `Menos del 4% de los perfiles que postulan pasan nuestro proceso. ${clientName !== P ? clientName : 'El cliente'} no entrevista candidatos genéricos, entrevista el shortlist ya validado.`,
+              pill: 'Filtro < 4%',
             },
             {
               icon: '✦',
-              title: 'Seniority con visión de IA aplicada',
-              body: 'Priorizamos candidatos con base sólida en el stack solicitado, pero con criterio para incorporar IA en procesos clave donde tenga sentido de negocio.',
-              pill: 'AI Readiness',
+              title: 'Velocidad de impacto',
+              body: 'El perfil llega sabiendo el stack. No hay rampa de 60 días. Un ingeniero validado se integra a la base de código en días, no semanas.',
+              pill: 'Velocidad de impacto',
             },
             {
               icon: '↗',
-              title: 'Velocidad sin sacrificar validación',
-              body: 'Activamos un proceso que combina matching asistido por IA, filtro humano, evaluación de soft skills y validación técnica para shortlistar perfiles en 6 a 10 días.',
-              pill: 'Speed',
+              title: 'Integración real al equipo',
+              body: `El ingeniero trabaja como parte del equipo de ${clientName !== P ? clientName : 'el cliente'}, con ownership real, no como proveedor externo de horas.`,
+              pill: 'Integración real',
             },
             {
               icon: '◍',
-              title: 'Integración real con el equipo',
-              body: 'Diseñamos el servicio para que el perfil opere como parte del equipo, alineado con stakeholders clave y con la dinámica de trabajo del cliente.',
-              pill: 'Integration',
+              title: 'Seguimiento activo',
+              body: 'Hacemos seguimiento del engagement durante todo el contrato. No entregamos el perfil y desaparecemos: KAM dedicado por cuenta.',
+              pill: 'Seguimiento activo',
             },
           ];
 
+    // Scope cards fallback — actividades concretas del perfil, sin tramos por días.
     const scopeCards =
       p.cards && p.cards.scope && p.cards.scope.length === 6
         ? p.cards.scope
         : [
             {
               icon: '⌁',
-              title: 'Onboarding de negocio y accesos (30 días)',
-              body: 'Alineamos contexto de negocio, stakeholders, herramientas, repositorios y expectativas para que el perfil entre con claridad operativa desde el día uno.',
+              title: 'Contribución técnica directa',
+              body: 'Desarrollo sobre componentes críticos del stack. El perfil llega sabiendo, los primeros commits son reales, no de onboarding.',
             },
             {
               icon: '⌕',
-              title: 'Discovery técnico y priorización (30 días)',
-              body: 'Revisamos arquitectura, deuda técnica y backlog inmediato, identificando quick wins y definiendo un plan realista de ejecución.',
+              title: 'Definición técnica de funcionalidades',
+              body: 'Diseño e implementación de nuevas funcionalidades desde la propuesta hasta el despliegue, en conjunto con producto y UX.',
             },
             {
               icon: '✳',
-              title: 'Primeras entregas y validación (60 días)',
-              body: 'Ejecutamos los entregables priorizados con foco en estabilidad y mantenibilidad, incorporando automatización donde tenga sentido.',
+              title: 'Trabajo con stack específico del cliente',
+              body: 'El dominio del stack solicitado es criterio de entrada al proceso de selección de Niuro, no algo que se aprende en el trabajo.',
             },
             {
               icon: '⌘',
-              title: 'Optimización del core técnico (60 días)',
-              body: 'Trabajo directo sobre los componentes críticos del stack, con foco en performance, calidad de código y trazabilidad.',
+              title: 'Optimización del core técnico',
+              body: 'Foco en performance, calidad de código y trazabilidad sobre los componentes que más impactan el producto.',
             },
             {
               icon: '◫',
-              title: 'Estabilización operativa y buenas prácticas (90 días)',
-              body: 'Consolidamos rituales, criterios de calidad y documentación mínima para reducir dependencia táctica y dar previsibilidad al delivery.',
+              title: 'Colaboración multidisciplinaria',
+              body: 'Trabajo conjunto con equipos de producto, UX y backend. Comunicación y criterio de producto evaluados antes del shortlist.',
             },
             {
               icon: '↗',
-              title: 'Visibilidad para decisiones de negocio (90 días)',
-              body: 'Dejamos capacidad instalada, claridad sobre el roadmap y una base técnica más fuerte para decidir nuevas contrataciones y prioridades.',
+              title: 'Aporte de criterio, no solo ejecución',
+              body: 'El perfil propone, no solo implementa. Priorizamos ingenieros con visión de producto, no implementadores ciegos.',
             },
           ];
 
+    // Governance cards fallback — sin tramos de tiempo (Carlos Waech, 19 May 2026).
     const govCards =
       p.cards && p.cards.governance && p.cards.governance.length === 4
         ? p.cards.governance
         : [
             {
               icon: '⌖',
-              title: 'Integración al equipo',
-              body: 'El perfil opera como parte del equipo, con interacción directa con los stakeholders clave del cliente.',
-              pill: 'Internal',
+              title: 'Integración directa al equipo',
+              body: 'El perfil opera como parte del equipo del cliente, no como proveedor externo. Interacción diaria con stakeholders clave.',
+              pill: 'Integración',
             },
             {
               icon: '◴',
-              title: 'Cadencia operativa',
-              body: 'Búsqueda con shortlist en 6 a 10 días y seguimiento semanal de integración, prioridades y performance para no perder tracción tras la contratación.',
-              pill: 'Agile',
+              title: 'Iteración con feedback continuo',
+              body: 'Metodología iterativa. No esperamos al mes 3 para validar: ajustes y mejoras se aplican desde la primera semana.',
+              pill: 'Iterativo',
             },
             {
               icon: '◔',
-              title: 'Gobernanza y reporting',
-              body: 'Visibilidad ejecutiva sobre avance, riesgos y bloqueos. El cliente toma decisiones rápido, con información clara y sin perder control del servicio.',
-              pill: 'Governance',
+              title: 'Ownership y autonomía desde el día uno',
+              body: 'El perfil tiene responsabilidad propia sobre su área. No reportamos horas, reportamos impacto y entregas.',
+              pill: 'Ownership',
             },
             {
               icon: '◆',
-              title: 'Ownership del servicio',
-              body: 'No nos limitamos a presentar candidatos. Acompañamos la relación, hacemos seguimiento técnico y de encaje, y actuamos rápido si vemos señales de desalineación.',
-              pill: 'Ownership',
+              title: 'KAM activo de Niuro',
+              body: 'Seguimiento semanal del engagement por parte del KAM de la cuenta, no solo en caso de problema. Actuamos rápido ante señales tempranas.',
+              pill: 'KAM activo',
             },
           ];
 
+    // Roadmap fallback (Carlos Waech, 19 May 2026):
+    // Tramos sin números de días — el perfil ya sabe el stack, no hay onboarding lento.
     const roadmap =
       p.roadmap && p.roadmap.length === 4
         ? p.roadmap
         : [
             {
-              period: 'Semanas 1-2',
-              label: 'Onboarding',
-              focus: 'Contexto, accesos y criterios de trabajo',
+              period: 'Arranque',
+              label: 'Inmersión',
+              focus: 'El perfil ya sabe el stack, solo necesita contexto del negocio',
               activities: [
-                'Alineación con stakeholders clave y objetivos del rol.',
-                'Accesos a herramientas, repositorios, flujos y documentación.',
-                'Confirmación del esquema operativo esperado.',
+                'Accesos, repositorios y alineación con stakeholders.',
+                'Lectura de la base de código y contexto del producto.',
               ],
-              milestone: 'Base operativa alineada',
+              milestone: 'Contexto cubierto',
             },
             {
-              period: 'Semanas 3-4',
-              label: 'Discovery',
-              focus: 'Diagnóstico técnico y priorización',
+              period: 'Primeras entregas',
+              label: 'Contribuciones concretas',
+              focus: 'Commits reales al repositorio en las primeras semanas',
               activities: [
-                'Revisión de arquitectura y backlog relevante.',
-                'Identificación de quick wins en el stack.',
-                'Definición de plan 30 / 60 / 90 con foco en impacto real.',
-              ],
-              milestone: 'Diagnóstico entregado',
-            },
-            {
-              period: 'Semanas 5-8',
-              label: 'Ejecución',
-              focus: 'Implementación y optimización',
-              activities: [
-                'Desarrollo sobre componentes críticos del stack.',
-                'Primeras iniciativas de automatización.',
-                'Seguimiento ejecutivo de riesgos y velocidad.',
+                'Quick wins identificados y resueltos.',
+                'Primeras iteraciones sobre componentes críticos.',
               ],
               milestone: 'Primer impacto visible',
             },
             {
-              period: 'Semanas 9-12',
-              label: 'Stabilization',
-              focus: 'Consolidación y siguiente etapa',
+              period: 'Integración plena',
+              label: 'Propuesta técnica',
+              focus: 'El perfil propone, no solo ejecuta',
               activities: [
-                'Documentación mínima, rituales y criterios sostenibles.',
-                'Revisión del desempeño del perfil.',
-                'Definición del roadmap del siguiente trimestre.',
+                'Definición técnica de nuevas funcionalidades.',
+                'Trabajo conjunto con producto, UX y backend.',
               ],
-              milestone: 'Operación estabilizada',
+              milestone: 'Ownership técnico compartido',
+            },
+            {
+              period: 'Autonomía y ownership',
+              label: 'Parte del equipo',
+              focus: 'Responsabilidad propia sobre su área',
+              activities: [
+                'Liderazgo técnico en su scope dentro del producto.',
+                'Mentoría informal y elevación del estándar del equipo.',
+              ],
+              milestone: 'Integración plena',
             },
           ];
 
@@ -361,20 +359,19 @@
             },
           ];
 
-    // Absorption clause computation
+    // Absorption clause computation — pago único, sin cuotas (Carlos Waech, 19 May 2026)
     let absorptionExample = '';
     if (monthlyMin) {
       const annualized = monthlyMin * 12;
       const comp = Math.round(annualized * 0.17);
-      const perInstallment3 = Math.round(comp / 3);
       absorptionExample = `
         <div style="margin-top: 10px">
           <div style="font-size: 10px; font-weight: 700; margin-bottom: 5px; color: #111827;">Ejemplo aplicado (base referencial ${fmtAmount(monthlyMin, currency)} / mes):</div>
           <ul>
             <li>Tarifa mensual referencial: ${fmtAmount(monthlyMin, currency)}</li>
             <li>Valor anualizado del contrato: ${fmtAmount(annualized, currency)}</li>
-            <li>Compensación por absorción: <strong>${fmtAmount(comp, currency)}</strong></li>
-            <li>En 3 cuotas: <strong>${fmtAmount(perInstallment3, currency)} / mes</strong></li>
+            <li>Compensación por incorporación directa: <strong>${fmtAmount(comp, currency)}</strong></li>
+            <li>Forma de pago: <strong>una sola exhibición, previa a la transición al payroll</strong></li>
           </ul>
         </div>`;
     }
@@ -410,7 +407,7 @@
     <div class="page">
       <div class="section-title">
         <div class="section-icon-box">${SECTION_ICONS.objective}</div>
-        1. Objetivo y enfoque del servicio
+        1. Por qué Niuro
       </div>
       <div class="grid-2">
         ${objectiveCards
@@ -431,7 +428,7 @@
 
       <div class="section-title">
         <div class="section-icon-box">${SECTION_ICONS.scope}</div>
-        2. Alcance del servicio (30 / 60 / 90 días)
+        2. Alcance del perfil
       </div>
       <div class="grid-2">
         ${scopeCards
@@ -453,7 +450,7 @@
     <div class="page">
       <div class="section-title">
         <div class="section-icon-box">${SECTION_ICONS.govern}</div>
-        3. Forma de trabajo, gobernanza y reporting
+        3. Cómo trabajamos
       </div>
       <div class="grid-2">
         ${govCards
@@ -474,7 +471,7 @@
 
       <div class="section-title">
         <div class="section-icon-box">${SECTION_ICONS.roadmap}</div>
-        Roadmap de Ejecución (30 / 60 / 90 días)
+        Roadmap de Ejecución
       </div>
       <table>
         <thead>
@@ -570,7 +567,7 @@
           </tr>
           <tr>
             <td><div class="bold">Modalidad</div><div class="text-xs text-muted">Full-time dedicado</div></td>
-            <td><ul><li>Dedicación mensual renovable bajo estructura de staff augmentation.</li><li>Esquema final de presencialidad: ${P}.</li></ul></td>
+            <td><ul><li>Dedicación mensual renovable. El perfil opera como parte del equipo del cliente, con ownership real desde el primer día.</li><li>Esquema final de presencialidad: ${P}.</li></ul></td>
             <td><strong>Semana 1</strong></td><td>A validar con cliente</td>
           </tr>
           <tr>
@@ -589,19 +586,25 @@
       <div class="special-card">
         <div class="card-header">
           <div class="card-icon">${ICONS.fileSign}</div>
-          <h3>Cláusula de absorción del perfil</h3>
+          <h3>Cláusula de incorporación directa al payroll del Cliente</h3>
         </div>
         <p>
-          En caso de que el Cliente desee incorporar directamente a su payroll al profesional provisto por Niuro antes de cumplir <strong>12 meses de servicio</strong>, deberá notificarnos con al menos 30 días de antelación y abonar una compensación equivalente al <strong>17% del valor total anualizado del contrato de servicios</strong> vigente para ese perfil.
+          En caso de que el Cliente desee incorporar directamente al perfil provisto por Niuro a su plantilla (payroll), se requiere cumplir las siguientes condiciones de manera previa e ineludible:
         </p>
+        <ul>
+          <li>(a) Haber completado un mínimo de <strong>6 meses de servicio activo</strong> bajo el presente acuerdo.</li>
+          <li>(b) Notificar a Niuro con al menos <strong>30 días de anticipación por escrito</strong>.</li>
+          <li>(c) Pagar una <strong>compensación única equivalente al 17%</strong> del valor anualizado del contrato vigente para ese perfil, calculado sobre la tarifa mensual al momento de la solicitud.</li>
+          <li>(d) La incorporación solo podrá formalizarse <strong>una vez que Niuro haya recibido y confirmado el pago</strong>. No hay posibilidad de transición al payroll mientras la compensación esté pendiente.</li>
+        </ul>
         <p>
-          Esta compensación podrá pagarse en <strong>3 a 5 cuotas mensuales iguales</strong>, según lo que acuerden las partes. Si la absorción ocurre después de los 12 meses de servicio, no aplicará fee adicional por incorporación directa.
+          Esta cláusula aplica <strong>sin límite de tiempo</strong> mientras el perfil sea provisto por Niuro. No existe ningún período después del cual la incorporación directa sea posible sin compensación.
         </p>
         ${absorptionExample}
       </div>
 
       <div class="disclaimer">
-        <p>Esta propuesta está sujeta a dependencias del cliente, incluyendo entrega oportuna de accesos, definición del esquema operativo esperado, feedback ágil y disponibilidad de los stakeholders clave para entrevistas, onboarding y seguimiento. Cualquier alcance fuera del servicio de staff augmentation —incluyendo perfiles adicionales, cambios sustantivos de alcance o requerimientos no contemplados en esta propuesta— se cotizará por separado.</p>
+        <p>Esta propuesta está sujeta a dependencias del cliente, incluyendo entrega oportuna de accesos, definición del esquema operativo esperado, feedback ágil y disponibilidad de los stakeholders clave para entrevistas, onboarding y seguimiento. Cualquier alcance fuera del servicio de ingeniería (incluyendo perfiles adicionales, cambios sustantivos de alcance o requerimientos no contemplados en esta propuesta) se cotizará por separado.</p>
       </div>
     </div>`;
   }
@@ -963,7 +966,7 @@
     <div class="page">
       <div class="section-title">
         <div class="section-icon-box">${SECTION_ICONS.roadmap}</div>
-        Roadmap de Ejecución (Plan 30/60/90 días)
+        Roadmap de Ejecución del Sprint
       </div>
       <table>
         <thead><tr><th style="width:15%">Tramo</th><th style="width:20%">Enfoque</th><th style="width:45%">Actividades clave</th><th style="width:20%">Entregables</th></tr></thead>
