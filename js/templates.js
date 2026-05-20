@@ -359,11 +359,24 @@
             },
           ];
 
-    // Absorption clause computation — pago único, sin cuotas (Carlos Waech, 19 May 2026)
+    // Cláusula de incorporación directa al payroll (Carlos Waech, 19 May 2026).
+    // OPCIONAL: solo se renderiza si proposal.absorption.enabled === true.
+    // Variantes según installments: 1 (pago único, default), 3 o 5 cuotas mensuales.
+    const absorptionCfg = p.absorption || { enabled: false, installments: 1 };
+    const absorptionEnabled = absorptionCfg.enabled === true;
+    const absorptionInstallments = [1, 3, 5].includes(absorptionCfg.installments)
+      ? absorptionCfg.installments
+      : 1;
+
     let absorptionExample = '';
-    if (monthlyMin) {
+    if (absorptionEnabled && monthlyMin) {
       const annualized = monthlyMin * 12;
       const comp = Math.round(annualized * 0.17);
+      const perInstallment = Math.round(comp / absorptionInstallments);
+      const paymentLine =
+        absorptionInstallments === 1
+          ? `<li>Forma de pago: <strong>una sola exhibición, previa a la transición al payroll</strong></li>`
+          : `<li>Forma de pago: <strong>${absorptionInstallments} cuotas mensuales iguales de ${fmtAmount(perInstallment, currency)}</strong>, comenzando previo a la transición</li>`;
       absorptionExample = `
         <div style="margin-top: 10px">
           <div style="font-size: 10px; font-weight: 700; margin-bottom: 5px; color: #111827;">Ejemplo aplicado (base referencial ${fmtAmount(monthlyMin, currency)} / mes):</div>
@@ -371,7 +384,7 @@
             <li>Tarifa mensual referencial: ${fmtAmount(monthlyMin, currency)}</li>
             <li>Valor anualizado del contrato: ${fmtAmount(annualized, currency)}</li>
             <li>Compensación por incorporación directa: <strong>${fmtAmount(comp, currency)}</strong></li>
-            <li>Forma de pago: <strong>una sola exhibición, previa a la transición al payroll</strong></li>
+            ${paymentLine}
           </ul>
         </div>`;
     }
@@ -583,6 +596,9 @@
         </tbody>
       </table>
 
+      ${
+        absorptionEnabled
+          ? `
       <div class="special-card">
         <div class="card-header">
           <div class="card-icon">${ICONS.fileSign}</div>
@@ -594,14 +610,21 @@
         <ul>
           <li>(a) Haber completado un mínimo de <strong>6 meses de servicio activo</strong> bajo el presente acuerdo.</li>
           <li>(b) Notificar a Niuro con al menos <strong>30 días de anticipación por escrito</strong>.</li>
-          <li>(c) Pagar una <strong>compensación única equivalente al 17%</strong> del valor anualizado del contrato vigente para ese perfil, calculado sobre la tarifa mensual al momento de la solicitud.</li>
-          <li>(d) La incorporación solo podrá formalizarse <strong>una vez que Niuro haya recibido y confirmado el pago</strong>. No hay posibilidad de transición al payroll mientras la compensación esté pendiente.</li>
+          <li>(c) Pagar una <strong>compensación equivalente al 17%</strong> del valor anualizado del contrato vigente para ese perfil, calculado sobre la tarifa mensual al momento de la solicitud${
+            absorptionInstallments === 1
+              ? ', en <strong>una sola exhibición</strong>'
+              : `, pagadero en <strong>${absorptionInstallments} cuotas mensuales iguales</strong>`
+          }.</li>
+          <li>(d) La incorporación solo podrá formalizarse <strong>una vez que Niuro haya recibido y confirmado el pago${absorptionInstallments === 1 ? '' : ' completo de las cuotas acordadas'}</strong>. No hay posibilidad de transición al payroll mientras la compensación esté pendiente.</li>
         </ul>
         <p>
           Esta cláusula aplica <strong>sin límite de tiempo</strong> mientras el perfil sea provisto por Niuro. No existe ningún período después del cual la incorporación directa sea posible sin compensación.
         </p>
         ${absorptionExample}
       </div>
+      `
+          : ''
+      }
 
       <div class="disclaimer">
         <p>Esta propuesta está sujeta a dependencias del cliente, incluyendo entrega oportuna de accesos, definición del esquema operativo esperado, feedback ágil y disponibilidad de los stakeholders clave para entrevistas, onboarding y seguimiento. Cualquier alcance fuera del servicio de ingeniería (incluyendo perfiles adicionales, cambios sustantivos de alcance o requerimientos no contemplados en esta propuesta) se cotizará por separado.</p>

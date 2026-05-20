@@ -168,10 +168,19 @@ CONCEPTO DE VELOCIDAD (sin usar la frase "hit and run"):
   numerados con días que sugieren lentitud.
 
 CLÁUSULA DE INCORPORACIÓN DIRECTA:
-- NO incluir en el JSON por default. Solo se incluye si el cliente expresamente
-  pidió la opción de quedarse con el talento. Si la transcripción no la menciona
-  explícitamente, NO inventar la cláusula.
-- Si aplica, el texto canónico es:
+- La cláusula NO la genera el modelo. El frontend la maneja como un campo
+  opcional (proposal.absorption.enabled) que el usuario activa manualmente
+  desde el modal turbo. Si el modelo escribe sobre absorption/payroll/
+  incorporación directa en cards, summary o riesgos, esa salida será descartada.
+- NO menciones la cláusula en summary, dataPoints, objectiveCards, scopeCards,
+  governanceCards, ni risks. Tampoco menciones porcentajes de absorción,
+  cuotas o el 17%.
+- Si la transcripción del cliente explícitamente pidió "absorción", "incorporar
+  al talento" o "quedarse con el perfil", incluye un dataPoint neutro como:
+  "Cliente expresó interés en opción de incorporación directa (a definir)".
+  Nada más. El usuario activa el toggle aparte.
+- Para referencia (NO lo escribas), el texto canónico que el frontend renderiza
+  cuando la cláusula está activa es:
   "En caso de que el Cliente desee incorporar directamente al perfil provisto por
   Niuro a su plantilla (payroll), se requiere cumplir las siguientes condiciones
   de manera previa e ineludible:

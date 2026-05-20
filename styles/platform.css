@@ -1630,6 +1630,98 @@ input, textarea, select { font-family: inherit; color: inherit; }
 .turbo-counter .warn { color: var(--niuro-red); }
 
 /* ============================================================
+   Turbo modal · cláusula de incorporación directa (opcional)
+   ============================================================ */
+.turbo-absorption {
+  background: var(--niuro-parchment);
+  border: 1px solid var(--niuro-light-warm-gray);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.turbo-absorption-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+.turbo-absorption-toggle input[type='checkbox'] {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  cursor: pointer;
+  accent-color: var(--niuro-cobalt);
+}
+.turbo-absorption-label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+  color: var(--niuro-navy);
+}
+.turbo-absorption-label strong { font-weight: 700; }
+.turbo-absorption-sub {
+  font-size: 11.5px;
+  color: var(--niuro-warm-gray);
+  line-height: 1.5;
+}
+.turbo-absorption-options {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--niuro-light-warm-gray);
+}
+.turbo-absorption-options-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--niuro-warm-gray);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 8px;
+}
+.turbo-absorption-segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.turbo-absorption-pill {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--niuro-white);
+  border: 1px solid var(--niuro-light-warm-gray);
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    box-shadow 0.15s;
+}
+.turbo-absorption-pill:hover {
+  border-color: var(--niuro-cobalt);
+}
+.turbo-absorption-pill.active {
+  border-color: var(--niuro-cobalt);
+  background: rgba(59, 95, 229, 0.06);
+  box-shadow: 0 0 0 1px var(--niuro-cobalt) inset;
+}
+.turbo-absorption-pill:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.turbo-absorption-pill-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--niuro-navy);
+}
+.turbo-absorption-pill-hint {
+  font-size: 10.5px;
+  color: var(--niuro-warm-gray);
+}
+
+/* ============================================================
    Turbo modal · logo del cliente (dropzone + preview)
    ============================================================ */
 .turbo-logo-dropzone {

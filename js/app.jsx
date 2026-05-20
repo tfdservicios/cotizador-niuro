@@ -65,6 +65,10 @@ function emptyProposal(mode) {
     roadmap: null,
     team: null,
     risks: null,
+    // Cláusula de incorporación directa al payroll (Carlos Waech, 19 May 2026)
+    // Por default está apagada. Se activa explícitamente desde el modal turbo o el editor.
+    // installments: 1 (pago único, recomendado) | 3 | 5 (cuotas mensuales).
+    absorption: { enabled: false, installments: 1 },
     generated: false,
   };
 }

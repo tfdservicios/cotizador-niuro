@@ -596,6 +596,14 @@ function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
   const [turboNotes, setTurboNotes] = useState('');
   const [turboLoading, setTurboLoading] = useState(false);
   const [turboError, setTurboError] = useState(null);
+  // Cláusula de incorporación directa: opcional, configurable desde el modal turbo.
+  // Si la propuesta ya tiene absorption configurado (regenerar), pre-cargar ese valor.
+  const [turboAbsorptionEnabled, setTurboAbsorptionEnabled] = useState(
+    !!initialProposal?.absorption?.enabled
+  );
+  const [turboAbsorptionInstallments, setTurboAbsorptionInstallments] = useState(
+    initialProposal?.absorption?.installments || 1
+  );
 
   // ── Status management ────────────────────────────────────────
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
@@ -1468,6 +1476,11 @@ function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
             }))
           : prev.team,
         risks: (result.risks || []).map((r) => ({ ...r, icon: '!' })),
+        // Cláusula de incorporación directa: aplica config elegida en el modal turbo.
+        absorption: {
+          enabled: turboAbsorptionEnabled,
+          installments: turboAbsorptionInstallments,
+        },
         generated: true,
       }));
       setShowTurboModal(false);
@@ -2405,6 +2418,53 @@ function Builder({ initialProposal, setRoute, onSave, proposalCss }) {
                 rows={4}
                 disabled={turboLoading}
               />
+            </div>
+
+            <div className="turbo-field">
+              <div className="turbo-field-label">
+                <span>Cláusula de incorporación directa al payroll</span>
+                <span className="hint">opcional · 17% del valor anualizado</span>
+              </div>
+              <div className="turbo-absorption">
+                <label className="turbo-absorption-toggle">
+                  <input
+                    type="checkbox"
+                    checked={turboAbsorptionEnabled}
+                    onChange={(e) => setTurboAbsorptionEnabled(e.target.checked)}
+                    disabled={turboLoading}
+                  />
+                  <span className="turbo-absorption-label">
+                    <strong>Incluir cláusula</strong>
+                    <span className="turbo-absorption-sub">
+                      Solo actívala si el cliente pidió la opción de quedarse con el talento. Si no
+                      la pidió, dejarla fuera.
+                    </span>
+                  </span>
+                </label>
+                {turboAbsorptionEnabled && (
+                  <div className="turbo-absorption-options">
+                    <div className="turbo-absorption-options-label">Forma de pago:</div>
+                    <div className="turbo-absorption-segmented">
+                      {[
+                        { value: 1, label: 'Pago único', hint: 'recomendado' },
+                        { value: 3, label: '3 cuotas', hint: 'mensuales' },
+                        { value: 5, label: '5 cuotas', hint: 'mensuales' },
+                      ].map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          className={`turbo-absorption-pill ${turboAbsorptionInstallments === opt.value ? 'active' : ''}`}
+                          onClick={() => setTurboAbsorptionInstallments(opt.value)}
+                          disabled={turboLoading}
+                        >
+                          <span className="turbo-absorption-pill-label">{opt.label}</span>
+                          <span className="turbo-absorption-pill-hint">{opt.hint}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="turbo-field">
